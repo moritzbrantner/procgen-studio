@@ -8,7 +8,7 @@
     "test": "bun test"
   },
   "dependencies": {
-    "fflate": "0.8.2",
+    "fflate": "0.8.4",
     "three": "0.187.0"
   }
 }
