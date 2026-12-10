@@ -1,3 +1,39 @@
 # Procedural Generation Studio
 
-A local workbench for editing procedural workflows, running them against their owning repositories, and inspecting the results. The first project is Greyhaven's R077 district.
+Open a procedural graph, edit its parameters, run it against its producer, then inspect or download the result. The same project adapter runs in a browser workbench or from the command line. The Studio can also export the editor as a self-contained HTML file.
+
+## Run Greyhaven
+
+Use Bun and working checkouts of Workflow Editor, Workflow Runner, Asset Tooling and MMORPG. The R077 adapter uses the existing MMORPG terrain authoring environment, its fetched assets and the producer’s Blender toolchain. Build Workflow Editor’s distribution and example stylesheet and Workflow Runner’s distribution in their own checkouts. The [R077 generation guide](https://github.com/moenarch-games/mmorpg/blob/agent/r077-wooded-hills/docs/reviews/r077-wooded-hills/README.md) includes the asset and district setup.
+
+From this directory, with those repositories checked out alongside it, run:
+
+```sh
+bun src/cli.mjs studio --project ../mmorpg/web/scripts/r077-workflow/project.mjs \
+  --workflow-editor ../workflow-editor --workflow-runner ../workflow-runner \
+  --asset-tooling ../asset-tooling --out ../artifacts/r077-studio --port 4777
+```
+
+Open the local address printed by the command. In the regional graph, **Plan the hamlet** feeds **Fit a kitchen garden**. The garden places one vegetable bed on either side of the path for each selected pair. Bake the district and choose **Vegetable beds** or **Garden gate** in its viewer. Save the graph to keep your choices.
+
+Use `editor` instead of `studio` to export an offline editor into the output directory. Use `bake --workflow path/to/workflow.json` for headless replay. The project selects its own default graph and publishes its own completed run after verification.
+
+## Project boundary
+
+A local adapter exports `openProject(options, studioRoot)` and optionally an `options` table for project-specific CLI flags. It supplies the default workflow path, output directory, document-size limit and these functions:
+
+| Function | Responsibility |
+| --- | --- |
+| `compile(text)` | Validate a saved document and compile it for the project. Its result includes the restored document file as `file`. |
+| `author(file)` | Render the project’s editor. The shared author embeds the project’s node templates, graph and presentation in Workflow Editor’s workbench. |
+| `bake(compiled, id, onEvent)` | Execute the graph with the producer, verify its outputs, and publish the run under `out/runs/<id>`. |
+| `completed(id)` | Return the verified viewer, receipt and downloadable artifact URLs for a finished run. This also restores runs after restarting the host. |
+| `offline(id, products)` | Optionally package the project’s verified offline distribution. |
+
+The Studio owns its local HTTP interface, run controls, artifact delivery and shared workbench. Workflow Editor owns DAG authoring and persistence. Workflow Runner executes the graph. Producers supply the mathematics and assets. The game owns its regional placement, gameplay and acceptance decisions. Production Studio retains its review and approval process.
+
+## Verification
+
+Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP.
+
+The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
