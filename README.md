@@ -2,6 +2,17 @@
 
 Open a procedural graph, edit its parameters, run it against its producer, then inspect or download the result. The same project adapter runs in a browser workbench or from the command line. The Studio can also export the editor as a self-contained HTML file.
 
+## Inspect a house plan
+
+The bundled Outpost project draws the wall modules, entrance and floor panel layout returned by Asset Tooling. It runs without a regional terrain or Blender. Use an Asset Tooling checkout with the [Outpost batch planner](https://github.com/moritzbrantner/asset-tooling/pull/1090) and built sibling Workflow Editor and Workflow Runner checkouts.
+
+```sh
+bun src/cli.mjs studio --project projects/outpost/project.mjs \
+  --asset-tooling ../asset-tooling --out ../artifacts/outpost-plans --port 4784
+```
+
+Open the editor, change the house options, then run the graph. The viewer and downloadable plan are based on the producer’s metre-space geometry.
+
 ## Run Greyhaven
 
 Use Bun and working checkouts of Workflow Editor, Workflow Runner, Asset Tooling and MMORPG. The R077 adapter uses the existing MMORPG terrain authoring environment, its fetched assets and the producer’s Blender toolchain. Build Workflow Editor’s distribution and example stylesheet and Workflow Runner’s distribution in their own checkouts. The [R077 generation guide](https://github.com/moenarch-games/mmorpg/blob/agent/r077-wooded-hills/docs/reviews/r077-wooded-hills/README.md) includes the asset and district setup.
