@@ -2,6 +2,8 @@
 
 Open a procedural graph, edit its parameters, run it against its producer, then inspect or download the result. The same project adapter runs in a browser workbench or from the command line. The Studio can also export the editor as a self-contained HTML file.
 
+[Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
+
 ## Author settlement props
 
 Build a graph from Asset Tooling’s 92 settlement props, change the vegetable-bed crop seed and inspect the resulting textured models together on a one-metre grid. Saved workflows cover a garden and market, interior furniture, and street infrastructure. The inspector includes the normal game bundle, a preview GLB, the replay recipe, descriptor and generation receipt for each selected prop. [Open the settlement workflows and capability inventory](projects/settlement/README.md)
@@ -55,3 +57,7 @@ The Studio owns its local HTTP interface, run controls, artifact delivery and sh
 Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP.
 
 The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
+
+## Publish a showcase snapshot
+
+Pages serves completed runs. The [showcase release](https://github.com/moritzbrantner/procgen-studio/releases/tag/pages-showcase-v1) records their source revisions. To prepare a new release, run `bash scripts/pack-showcase.sh R077_RUN FURNITURE_RUN OUTPOST_RUN COVER_DIR OUTPUT.tar.gz` on verified runs. The cover directory supplies `greyhaven.jpg`, `furniture.jpg` and `house.jpg` from the corresponding viewers. Publish the archive as `showcase.tar.gz` under the new versioned tag and update the release tag in the Pages workflow and the checksum in [site/showcase.sha256](site/showcase.sha256).
