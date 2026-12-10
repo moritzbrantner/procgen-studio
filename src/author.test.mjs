@@ -19,3 +19,18 @@ test('project adapter builds a self-contained editor and safely embeds workflow 
     expect(html).toContain('id="third-party-licenses"');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
+
+test('a project can derive its catalog from producer data and import local templates', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'procgen-catalog-'));
+  try {
+    const catalog = join(dir, 'catalog.ts');
+    await writeFile(catalog, "export const example = {kind:'producer.derived-template'};");
+    const render = await buildAuthor({ editor, catalog, catalogSource: `
+      import { example } from './catalog.ts';
+      export const nodeTemplates = [example];
+      export const nodeKinds = nodeTemplates.map(node => node.kind);
+      export const upgradeDocument = value => value;` });
+    expect(render({ document: { nodes: [], edges: [] } })).toContain('producer.derived-template');
+    await expect(buildAuthor({ editor, catalogSource: {} })).rejects.toThrow('Catalog source');
+  } finally { await rm(dir, { recursive: true, force: true }); }
+});

@@ -1,0 +1,149 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-10T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "vegetable-bed",
+        "kind": "settlement.props.vegetable-bed",
+        "label": "Vegetable Bed",
+        "x": 70,
+        "y": 50,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "cropSeed": 1402
+        }
+      },
+      {
+        "id": "crate",
+        "kind": "settlement.props.crate",
+        "label": "Crate",
+        "x": 70,
+        "y": 225,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "bench",
+        "kind": "settlement.props.bench",
+        "label": "Bench",
+        "x": 70,
+        "y": 400,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "review",
+        "kind": "settlement.showcase",
+        "label": "Inspect generated props",
+        "x": 470,
+        "y": 225,
+        "inputs": [
+          {
+            "id": "assets",
+            "label": "Generated props",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "object",
+                "properties": {
+                  "kind": {
+                    "type": {
+                      "kind": "literal",
+                      "value": "settlement.asset"
+                    }
+                  }
+                }
+              }
+            },
+            "cardinality": {
+              "min": 1
+            }
+          }
+        ],
+        "outputs": [],
+        "data": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "vegetable-bed-to-review",
+        "sourceNodeId": "vegetable-bed",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "crate-to-review",
+        "sourceNodeId": "crate",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "bench-to-review",
+        "sourceNodeId": "bench",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 15,
+      "zoom": 0.9
+    }
+  }
+}

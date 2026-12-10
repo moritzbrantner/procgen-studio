@@ -1,5 +1,6 @@
 import { realpath } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
+import { downloadRoles } from './asset-downloads.ts';
 
 const runId = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
 const poll = new RegExp('^/api/runs/(' + runId + ')$');
@@ -17,6 +18,7 @@ async function runFile(out, id, name) {
 
 export function serveStudio(project, initial, port) {
   const jobs = new Map();
+  const cancellations = new Map();
   let active = false;
   const server = Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: project.maxDocumentBytes, async fetch(request) {
     const url = new URL(request.url);
@@ -37,17 +39,28 @@ export function serveStudio(project, initial, port) {
         if (active) return json({ error: 'A workflow is already running' }, 409);
         const id = crypto.randomUUID();
         const job = { status: 'running', events: [] };
+        const controller = project.supportsCancellation ? new AbortController() : undefined;
+        if (controller) cancellations.set(id, controller);
         active = true;
         jobs.set(id, job);
         if (jobs.size > 64) jobs.delete(jobs.keys().next().value);
-        void Promise.resolve().then(() => project.bake(compiled, id, label => job.events.push(label))).then(async () => {
+        void Promise.resolve().then(() => project.bake(compiled, id, label => job.events.push(label), { signal: controller?.signal })).then(async () => {
+          cancellations.delete(id);
           const outcome = await project.completed(id);
           if (!outcome) throw new Error('The build produced no completed run');
           Object.assign(job, outcome, { events: job.events });
-        }).catch(error => Object.assign(job, { status: 'failed', error: message(error) })).finally(() => { active = false; });
-        return json({ id }, 202);
+        }).catch(error => Object.assign(job, controller?.signal.aborted ? { status: 'cancelled' } :
+          { status: 'failed', error: message(error) })).finally(() => { cancellations.delete(id); active = false; });
+        return json({ id, cancellable: Boolean(controller) }, 202);
       }
       const match = poll.exec(url.pathname);
+      if (request.method === 'DELETE' && match) {
+        if (request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) return json({ error: 'Foreign origin' }, 403);
+        const controller = cancellations.get(match[1]);
+        if (!controller) return json({ error: 'No cancellable run at this address' }, 409);
+        controller.abort();
+        return json({ status: 'cancelling' }, 202);
+      }
       if (request.method === 'GET' && match) {
         const result = jobs.get(match[1]) ?? await project.completed(match[1]);
         return result ? json(result) : json({ error: 'Unknown run' }, 404);
@@ -63,13 +76,13 @@ export function serveStudio(project, initial, port) {
         return new Response(Bun.file(archive), { headers: { 'Content-Type': 'application/zip',
           'Content-Disposition': 'attachment; filename="' + (project.offlineFilename ?? basename(archive)) + '"' } });
       }
-      const product = run.assetOutputs?.find(item => item.recipe === url.pathname || item.archive === url.pathname);
+      const product = run.assetOutputs?.find(item => downloadRoles.some(role => item[role] === url.pathname));
       if (name !== 'workflow.json' && url.pathname !== run.viewer && url.pathname !== run.receipt && !product) {
         return json({ error: 'Unknown artifact' }, 404);
       }
       const file = await runFile(project.out, id, name);
       if (!product) return new Response(file);
-      const filename = basename(name).replace(/^recipe\.json$/, product.key + '.recipe.json').replace(/[^a-zA-Z0-9._-]/g, '_');
+      const filename = basename(name).replace(/^(recipe|descriptor|provenance|receipt)\.json$|^model\.glb$/, base => product.key + '.' + base).replace(/[^a-zA-Z0-9._-]/g, '_');
       return new Response(file, { headers: { 'Content-Disposition': 'attachment; filename="' + filename + '"' } });
     } catch (error) { return json({ error: message(error) }, error.code === 'ENOENT' ? 404 : 400); }
   } });

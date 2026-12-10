@@ -12,16 +12,12 @@ import {
 } from "@moritzbrantner/workflow-editor/react";
 import { nodeKinds, nodeTemplates, upgradeDocument } from "procgen:catalog";
 import project from "procgen:project";
+import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloads";
 
 type WorkflowData = Record<string, unknown>;
 type WorkflowFile = ReturnType<typeof parseWorkflowEditorDocumentFile<WorkflowData, WorkflowData>>;
-type AssetOutput = {
-  key: string;
-  archive?: string;
-  recipe?: string;
-};
 type RunStatus = {
-  status: "running" | "succeeded" | "failed";
+  status: "running" | "succeeded" | "failed" | "cancelled";
   events: string[];
   error?: string;
   viewer?: string;
@@ -90,23 +86,21 @@ function readAssetOutputs(value: unknown): AssetOutput[] {
     if (!entry || typeof entry !== "object") {
       return [];
     }
-    const { key, archive, recipe } = entry;
+    const { key } = entry;
     if (typeof key !== "string" || !/^[a-z0-9][a-z0-9._-]{0,127}$/iu.test(key)) {
       return [];
     }
-    return [
-      {
-        key,
-        ...(typeof archive === "string" ? { archive } : {}),
-        ...(typeof recipe === "string" ? { recipe } : {}),
-      },
-    ];
+    const product: AssetOutput = { key };
+    for (const role of downloadRoles) {
+      if (typeof entry[role] === "string") product[role] = entry[role];
+    }
+    return [product];
   });
 }
 
 function readStatus(value: Record<string, unknown>): RunStatus {
   const { status, events, error, viewer, receipt, offline, assetOutputs } = value;
-  if (status !== "running" && status !== "succeeded" && status !== "failed") {
+  if (status !== "running" && status !== "succeeded" && status !== "failed" && status !== "cancelled") {
     throw new TypeError("The local bake server returned an unknown status.");
   }
   if (
@@ -161,6 +155,7 @@ function StudioEditor({
   );
   const [error, setError] = useState<string>();
   const [outcome, setOutcome] = useState<RunStatus>();
+  const [cancelPath, setCancelPath] = useState<string>();
   const [submitted, setSubmitted] = useState<WorkflowEditorDocument>();
   const inputRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef<AbortController>(null);
@@ -257,9 +252,14 @@ function StudioEditor({
       }
       setMessage(project.building);
       const runPath = `/api/runs/${encodeURIComponent(response.id)}`;
+      if (response.cancellable === true) setCancelPath(runPath);
       while (!controller.signal.aborted) {
         const status = readStatus(await request(runPath, controller.signal));
         setOutcome(status);
+        if (status.status === "cancelled") {
+          setMessage("Workflow cancelled.");
+          break;
+        }
         if (status.status === "succeeded") {
           setMessage(project.built);
           break;
@@ -276,7 +276,19 @@ function StudioEditor({
         setError(messageFor(reason));
       }
     } finally {
+      setCancelPath(undefined);
       requestRef.current = null;
+    }
+  }
+
+  async function cancel() {
+    const signal = requestRef.current?.signal;
+    if (!cancelPath || !signal) return;
+    try {
+      await request(cancelPath, signal, { method: "DELETE" });
+      setCancelPath(undefined);
+    } catch (reason) {
+      if (requestRef.current) setError(messageFor(reason));
     }
   }
 
@@ -314,6 +326,7 @@ function StudioEditor({
               {running ? project.buildingAction : project.buildAction}
             </button>
           )}
+          {running && cancelPath && <button type="button" onClick={() => void cancel()}>Cancel run</button>}
         </div>
       </header>
       <section className="r077-status" aria-label="Build status">
@@ -336,17 +349,17 @@ function StudioEditor({
         {assetOutputs.length > 0 && (
           <details>
             <summary>Generated assets ({assetOutputs.length})</summary>
-            {assetOutputs.map(({ key, archive, recipe }) => {
-              const archiveLink = localLink(archive);
-              const recipeLink = localLink(recipe);
-              return (
-                <div key={key}>
-                  <span>{key} </span>
-                  {archiveLink && <a href={archiveLink} aria-label={`Download ${key}`} download>Download asset</a>}{" "}
-                  {recipeLink && <a href={recipeLink} aria-label={`Download ${key} recipe`} download>Download recipe</a>}
-                </div>
-              );
-            })}
+            {assetOutputs.map(product => (
+              <div key={product.key}>
+                <span>{product.key} </span>
+                {downloadRoles.map(role => {
+                  const href = localLink(product[role]);
+                  const label = downloadLabels[role];
+                  const suffix = role === "archive" ? "" : ` ${label}`;
+                  return href && <span key={role}><a href={href} aria-label={`Download ${product.key}${suffix}`} download>Download {label}</a>{" "}</span>;
+                })}
+              </div>
+            ))}
           </details>
         )}
         {outcome && outcome.events.length > 0 && (

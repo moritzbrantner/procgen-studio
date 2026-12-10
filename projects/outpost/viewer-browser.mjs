@@ -1,16 +1,16 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { createModelStage } from '../../src/model-viewer/stage.mjs';
 
 const viewport = document.querySelector('#viewport');
 const status = document.querySelector('#status');
 const modelButton = document.querySelector('#model-tab');
 const planButton = document.querySelector('#plan-tab');
 const plan = document.querySelector('#plan');
-let renderer, controls, camera, scene;
+let renderer, controls, camera, scene, stage;
 
 function render() {
-  if (renderer && scene && camera && !viewport.hidden) renderer.render(scene, camera);
+  stage?.render();
 }
 
 function showPlan(show) {
@@ -24,38 +24,16 @@ modelButton.addEventListener('click', () => showPlan(false));
 planButton.addEventListener('click', () => showPlan(true));
 
 function resize() {
-  const { clientWidth: width, clientHeight: height } = viewport;
-  if (!width || !height) return;
-  camera.aspect = width / height;
-  camera.updateProjectionMatrix();
-  renderer.setSize(width, height, false);
-  render();
+  stage?.resize();
 }
 
 try {
   const bytes = Uint8Array.from(atob(document.querySelector('#model-data').textContent.trim()), c => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
   document.querySelector('#download').href = url;
-  renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  viewport.appendChild(renderer.domElement);
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color('#d9dfd9');
-  scene.add(new THREE.HemisphereLight(0xe9f3ff, 0x746550, 2));
-  const sun = new THREE.DirectionalLight(0xffedce, 3);
-  sun.position.set(6, 12, 8);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.00015;
-  scene.add(sun);
-  camera = new THREE.PerspectiveCamera(40, 1, 0.01, 10000);
-  controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = false;
+  stage = createModelStage(viewport, '3D house model. Drag to orbit, scroll to zoom, or use arrow keys to rotate.');
+  ({ renderer, scene, camera, controls } = stage);
+  const { sun } = stage;
   const gltf = await new GLTFLoader().loadAsync(url);
   scene.add(gltf.scene);
   const planData = JSON.parse(document.querySelector('#viewer-plan').textContent);
@@ -118,27 +96,10 @@ try {
   controls.minDistance = radius * 0.15;
   controls.maxDistance = radius * 20;
   camera.updateProjectionMatrix();
-  controls.addEventListener('change', render);
   document.querySelector('#reset').addEventListener('click', () => {
     if (viewport.hidden) showPlan(false);
     fit();
   });
-  renderer.domElement.tabIndex = 0;
-  renderer.domElement.setAttribute('aria-label', '3D house model. Drag to orbit, scroll to zoom, or use arrow keys to rotate.');
-  renderer.domElement.addEventListener('keydown', event => {
-    if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-    event.preventDefault();
-    const offset = camera.position.clone().sub(controls.target);
-    const spherical = new THREE.Spherical().setFromVector3(offset);
-    if (event.key === 'ArrowLeft') spherical.theta -= 0.15;
-    if (event.key === 'ArrowRight') spherical.theta += 0.15;
-    if (event.key === 'ArrowUp') spherical.phi -= 0.15;
-    if (event.key === 'ArrowDown') spherical.phi += 0.15;
-    spherical.makeSafe();
-    camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
-    controls.update();
-  });
-  new ResizeObserver(resize).observe(viewport);
   resize();
   fit();
   status.textContent = '';

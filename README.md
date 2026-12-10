@@ -2,6 +2,10 @@
 
 Open a procedural graph, edit its parameters, run it against its producer, then inspect or download the result. The same project adapter runs in a browser workbench or from the command line. The Studio can also export the editor as a self-contained HTML file.
 
+## Author settlement props
+
+Build a graph from Asset Tooling’s 92 settlement props, change the vegetable-bed crop seed and inspect the resulting textured models together on a one-metre grid. Saved workflows cover a garden and market, interior furniture, and street infrastructure. The inspector includes the normal game bundle, a preview GLB, the replay recipe, descriptor and generation receipt for each selected prop. [Open the settlement workflows and capability inventory](projects/settlement/README.md)
+
 ## Build an Outpost house
 
 The Outpost graph connects a house family to roof, porch and layout choices. Asset Tooling assembles the real textured modules. Inspect the result in 3D, hide the roof to see the floor panels, and download the GLB or the complete offline project.
