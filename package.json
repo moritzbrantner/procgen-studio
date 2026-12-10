@@ -1,0 +1,14 @@
+{
+  "name": "@moritzbrantner/procgen-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "bun src/cli.mjs",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "fflate": "0.8.2",
+    "three": "0.187.0"
+  }
+}

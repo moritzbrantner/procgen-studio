@@ -1,0 +1,368 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-10T17:18:11.305Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "roof",
+        "x": 45,
+        "y": 85,
+        "kind": "outpost.roof",
+        "label": "Roof material",
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "roof",
+            "label": "Roof material",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.roof"
+                  }
+                },
+                "roof": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "shingle"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "slate"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "roof": "shingle"
+        },
+        "status": "idle"
+      },
+      {
+        "id": "attachment",
+        "x": 45,
+        "y": 290,
+        "kind": "outpost.attachment",
+        "label": "Side attachment",
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "attachment",
+            "label": "Side attachment",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.attachment"
+                  }
+                },
+                "attachment": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "none"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "side-porch"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "attachment": "none"
+        },
+        "status": "idle"
+      },
+      {
+        "id": "layout",
+        "x": 45,
+        "y": 495,
+        "kind": "outpost.layout",
+        "label": "Layout seed",
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "layout",
+            "label": "Layout seed",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.layout"
+                  }
+                },
+                "layoutSeed": {
+                  "type": {
+                    "kind": "number"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "layoutSeed": 7
+        }
+      },
+      {
+        "id": "house",
+        "x": 435,
+        "y": 220,
+        "kind": "outpost.house",
+        "label": "Plan an Outpost house",
+        "inputs": [
+          {
+            "id": "roof",
+            "label": "Roof material",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.roof"
+                  }
+                },
+                "roof": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "shingle"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "slate"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "optional": true
+          },
+          {
+            "id": "attachment",
+            "label": "Side attachment",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.attachment"
+                  }
+                },
+                "attachment": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "none"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "side-porch"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "optional": true
+          },
+          {
+            "id": "layout",
+            "label": "Layout seed",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.layout"
+                  }
+                },
+                "layoutSeed": {
+                  "type": {
+                    "kind": "number"
+                  }
+                }
+              }
+            },
+            "optional": true
+          },
+          {
+            "id": "paint",
+            "label": "Plank paint",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.plank-paint"
+                  }
+                },
+                "color": {
+                  "type": {
+                    "kind": "string"
+                  }
+                }
+              }
+            },
+            "optional": true
+          }
+        ],
+        "outputs": [
+          {
+            "id": "plan",
+            "label": "House request",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.request"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "family": "gable-house",
+          "entry": "recessed",
+          "flooring": "planks"
+        },
+        "status": "idle"
+      },
+      {
+        "id": "model",
+        "x": 825,
+        "y": 220,
+        "kind": "outpost.model",
+        "label": "Build the house model",
+        "inputs": [
+          {
+            "id": "plan",
+            "label": "House request",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.request"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [],
+        "data": {}
+      },
+      {
+        "id": "outpost.plank-paint",
+        "label": "Plank paint",
+        "kind": "outpost.plank-paint",
+        "category": "House design",
+        "x": 379,
+        "y": 36,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "paint",
+            "label": "Plank paint",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.plank-paint"
+                  }
+                },
+                "color": {
+                  "type": {
+                    "kind": "string"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "color": "#5b6b7a"
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "roof-to-house",
+        "sourceNodeId": "roof",
+        "sourcePortId": "roof",
+        "targetNodeId": "house",
+        "targetPortId": "roof"
+      },
+      {
+        "id": "attachment-to-house",
+        "sourceNodeId": "attachment",
+        "sourcePortId": "attachment",
+        "targetNodeId": "house",
+        "targetPortId": "attachment"
+      },
+      {
+        "id": "layout-to-house",
+        "sourceNodeId": "layout",
+        "sourcePortId": "layout",
+        "targetNodeId": "house",
+        "targetPortId": "layout"
+      },
+      {
+        "id": "house-to-model",
+        "sourceNodeId": "house",
+        "sourcePortId": "plan",
+        "targetNodeId": "model",
+        "targetPortId": "plan"
+      },
+      {
+        "id": "outpost.plank-paint:paint->house:paint",
+        "sourceNodeId": "outpost.plank-paint",
+        "sourcePortId": "paint",
+        "targetNodeId": "house",
+        "targetPortId": "paint"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 10,
+      "zoom": 0.82
+    }
+  }
+}
