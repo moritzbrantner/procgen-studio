@@ -27,7 +27,13 @@ export async function runStudio(args, defaultAdapter) {
     await Bun.write(output, project.author(compiled.file));
     console.log(output);
   } else if (action === 'bake') {
-    console.log(await project.bake(compiled, crypto.randomUUID(), line => console.error(line)));
+    const controller = new AbortController();
+    const stop = () => controller.abort(new Error('Workflow interrupted'));
+    const signals = project.supportsCancellation ? ['SIGINT', 'SIGTERM'] : [];
+    for (const signal of signals) process.once(signal, stop);
+    try {
+      console.log(await project.bake(compiled, crypto.randomUUID(), line => console.error(line), { signal: controller.signal }));
+    } finally { for (const signal of signals) process.removeListener(signal, stop); }
   } else {
     const server = serveStudio(project, compiled.file, port);
     console.log(new URL('/studio', server.url).href);

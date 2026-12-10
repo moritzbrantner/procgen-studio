@@ -1,0 +1,147 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-10T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "bed",
+        "kind": "settlement.props.bed",
+        "label": "Bed",
+        "x": 70,
+        "y": 50,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "table",
+        "kind": "settlement.props.table",
+        "label": "Table",
+        "x": 70,
+        "y": 225,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "chair",
+        "kind": "settlement.props.chair",
+        "label": "Chair",
+        "x": 70,
+        "y": 400,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "review",
+        "kind": "settlement.showcase",
+        "label": "Inspect generated props",
+        "x": 470,
+        "y": 225,
+        "inputs": [
+          {
+            "id": "assets",
+            "label": "Generated props",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "object",
+                "properties": {
+                  "kind": {
+                    "type": {
+                      "kind": "literal",
+                      "value": "settlement.asset"
+                    }
+                  }
+                }
+              }
+            },
+            "cardinality": {
+              "min": 1
+            }
+          }
+        ],
+        "outputs": [],
+        "data": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "bed-to-review",
+        "sourceNodeId": "bed",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "table-to-review",
+        "sourceNodeId": "table",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "chair-to-review",
+        "sourceNodeId": "chair",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 15,
+      "zoom": 0.9
+    }
+  }
+}

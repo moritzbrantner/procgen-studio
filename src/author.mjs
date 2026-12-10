@@ -1,11 +1,14 @@
 import { readFile, readdir } from 'node:fs/promises';
-import { isAbsolute, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 
 // Derived from MMORPG r077-workflow author, Copyright (c) 2026 Moritz Brantner, MIT.
 // A trusted project supplies its catalog and presentation; workflow data stays untrusted.
 export async function buildAuthor(config) {
-  if (!isAbsolute(config.editor) || !isAbsolute(config.catalog)) throw new Error('Editor and catalog must be absolute paths');
+  if (!isAbsolute(config.editor) || (config.catalog !== undefined && !isAbsolute(config.catalog))) throw new Error('Editor and catalog must be absolute paths');
+  const generated = config.catalogSource !== undefined;
+  if (generated && typeof config.catalogSource !== 'string') throw new TypeError('Catalog source must be a string');
+  if (!generated && !config.catalog) throw new Error('The project must supply a catalog');
   const project = {
     title: 'Procedural workflow', graphLabel: 'Workflow graph', catalogName: 'project', saveName: 'workflow.json',
     hostedHint: 'Select a node to edit its settings, then run the workflow.',
@@ -22,7 +25,10 @@ export async function buildAuthor(config) {
     entrypoints: [entry], target: 'browser', minify: true, metafile: true,
     define: { 'process.env.NODE_ENV': JSON.stringify('production'), __dirname: JSON.stringify('/studio'), __filename: JSON.stringify('/studio/editor.js') },
     plugins: [{ name: 'project-workbench', setup(build) {
-      build.onResolve({ filter: /^procgen:catalog$/ }, () => ({ path: config.catalog }));
+      const generatedPath = join(config.catalog ? dirname(config.catalog) : import.meta.dir, '.procgen-catalog.generated.ts');
+      build.onResolve({ filter: /^procgen:catalog$/ }, () => ({ path: generated ? generatedPath : config.catalog }));
+      if (generated) build.onLoad({ filter: /\.procgen-catalog\.generated\.ts$/ }, ({ path }) =>
+        path === generatedPath ? { contents: config.catalogSource, loader: 'ts' } : undefined);
       build.onResolve({ filter: /^procgen:project$/ }, () => ({ path: 'presentation', namespace: 'procgen-project' }));
       build.onLoad({ filter: /.*/, namespace: 'procgen-project' }, () => ({ contents: 'export default ' + JSON.stringify(project), loader: 'js' }));
       build.onResolve({ filter: /^@moritzbrantner\/workflow-editor\/(core|react|persistence)$/ },

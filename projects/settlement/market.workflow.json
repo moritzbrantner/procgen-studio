@@ -1,0 +1,279 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-10T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "crate",
+        "kind": "settlement.props.crate",
+        "label": "Crate",
+        "x": 70,
+        "y": 50,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "barrel",
+        "kind": "settlement.props.barrel",
+        "label": "Barrel",
+        "x": 70,
+        "y": 225,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "bench",
+        "kind": "settlement.props.bench",
+        "label": "Bench",
+        "x": 70,
+        "y": 400,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "stall",
+        "kind": "settlement.props.stall",
+        "label": "Stall",
+        "x": 70,
+        "y": 575,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "lantern-post",
+        "kind": "settlement.props.lantern-post",
+        "label": "Lantern Post",
+        "x": 70,
+        "y": 750,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "footbridge",
+        "kind": "settlement.props.footbridge",
+        "label": "Footbridge",
+        "x": 70,
+        "y": 925,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "fence",
+        "kind": "settlement.props.fence",
+        "label": "Fence",
+        "x": 70,
+        "y": 1100,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {}
+      },
+      {
+        "id": "review",
+        "kind": "settlement.showcase",
+        "label": "Inspect generated props",
+        "x": 470,
+        "y": 575,
+        "inputs": [
+          {
+            "id": "assets",
+            "label": "Generated props",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "object",
+                "properties": {
+                  "kind": {
+                    "type": {
+                      "kind": "literal",
+                      "value": "settlement.asset"
+                    }
+                  }
+                }
+              }
+            },
+            "cardinality": {
+              "min": 1
+            }
+          }
+        ],
+        "outputs": [],
+        "data": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "crate-to-review",
+        "sourceNodeId": "crate",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "barrel-to-review",
+        "sourceNodeId": "barrel",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "bench-to-review",
+        "sourceNodeId": "bench",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "stall-to-review",
+        "sourceNodeId": "stall",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "lantern-post-to-review",
+        "sourceNodeId": "lantern-post",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "footbridge-to-review",
+        "sourceNodeId": "footbridge",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "fence-to-review",
+        "sourceNodeId": "fence",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 15,
+      "zoom": 0.65
+    }
+  }
+}

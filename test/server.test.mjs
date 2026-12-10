@@ -21,10 +21,11 @@ afterEach(async () => {
   scratch.clear();
 });
 
-function fixture(out, { beforeCompile, beforeBake } = {}) {
+function fixture(out, { beforeCompile, beforeBake, supportsCancellation } = {}) {
   const runDirectory = id => join(out, 'runs', id);
   return {
     out,
+    supportsCancellation,
     maxDocumentBytes: 8192,
     author: graph => '<main>Ribbon editor ' + graph.nodes[0].segments + '</main>',
     async compile(source) {
@@ -34,9 +35,9 @@ function fixture(out, { beforeCompile, beforeBake } = {}) {
       await beforeCompile?.();
       return { file };
     },
-    async bake({ file }, id, emit) {
+    async bake({ file }, id, emit, { signal }) {
       emit('Assemble ribbon');
-      await beforeBake?.();
+      await beforeBake?.(signal);
       const run = runDirectory(id);
       const path = '/runs/' + id;
       const segments = file.nodes[0].segments;
@@ -46,13 +47,17 @@ function fixture(out, { beforeCompile, beforeBake } = {}) {
         Bun.write(join(run, 'viewer.html'), '<main>Ribbon ' + segments + '</main>'),
         Bun.write(join(run, 'ribbon', 'recipe.json'), JSON.stringify({ segments })),
         Bun.write(join(run, 'ribbon', 'parts.txt'), 'ribbon ' + segments),
+        Bun.write(join(run, 'ribbon', 'model.glb'), Buffer.from([0x67, 0x6c, 0x54, 0x46])),
+        Bun.write(join(run, 'ribbon', 'descriptor.json'), JSON.stringify({ segments })),
+        Bun.write(join(run, 'ribbon', 'provenance.json'), JSON.stringify({ producer: 'ribbon' })),
         Bun.write(join(run, 'offline.zip'), archive),
         Bun.write(join(run, 'intermediate.log'), 'fixture build log'),
       ]);
       await Bun.write(join(run, 'receipt.json'), JSON.stringify({
         status: 'completed', events: ['Assemble ribbon'], viewer: path + '/viewer.html',
         receipt: path + '/receipt.json', offline: path + '/offline.zip',
-        assetOutputs: [{ key: 'ribbon', recipe: path + '/ribbon/recipe.json', archive: path + '/ribbon/parts.txt' }],
+        assetOutputs: [{ key: 'ribbon', recipe: path + '/ribbon/recipe.json', archive: path + '/ribbon/parts.txt',
+          model: path + '/ribbon/model.glb', descriptor: path + '/ribbon/descriptor.json', provenance: path + '/ribbon/provenance.json' }],
       }));
     },
     async completed(id) {
@@ -119,10 +124,42 @@ test('reopens a saved independent workflow and serves its products after restart
   const parts = await restarted.get(product.archive);
   expect(parts.headers.get('Content-Disposition')).toBe('attachment; filename="parts.txt"');
   expect(await parts.text()).toBe('ribbon 3');
+  for (const [role, filename, content] of [
+    ['model', 'ribbon.model.glb', 'glTF'],
+    ['descriptor', 'ribbon.descriptor.json', '{"segments":3}'],
+    ['provenance', 'ribbon.provenance.json', '{"producer":"ribbon"}'],
+  ]) {
+    const response = await restarted.get(product[role]);
+    expect(response.headers.get('Content-Disposition')).toBe('attachment; filename="' + filename + '"');
+    expect(await response.text()).toBe(content);
+  }
   const offline = await restarted.get(outcome.offline);
   expect(offline.headers.get('Content-Type')).toBe('application/zip');
   expect(offline.headers.get('Content-Disposition')).toBe('attachment; filename="offline.zip"');
   expect(Buffer.from(await offline.arrayBuffer())).toEqual(archive);
+});
+
+test('cancellation reaches an opted-in project and publishes no partial output', async () => {
+  let first = true;
+  const studio = await start({ supportsCancellation: true, beforeBake(signal) {
+    if (first) {
+      first = false;
+      return new Promise((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+        signal.throwIfAborted();
+      });
+    }
+  } });
+  const { id, cancellable } = await (await submit(studio)).json();
+  expect(cancellable).toBe(true);
+  const path = '/api/runs/' + id;
+  expect((await studio.get(path, { method: 'DELETE', headers: { Origin: 'https://foreign.example' } })).status).toBe(403);
+  expect((await studio.get(path, { method: 'DELETE' })).status).toBe(202);
+  await waitForRun(studio, id, 'cancelled');
+  expect((await studio.get('/runs/' + id + '/workflow.json')).status).toBe(404);
+  expect((await studio.get(path, { method: 'DELETE' })).status).toBe(409);
+  const next = await (await submit(studio)).json();
+  await waitForRun(studio, next.id, 'completed');
 });
 
 test('rejects invalid submissions and limits reads to published files inside the run', async () => {
