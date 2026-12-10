@@ -60,9 +60,10 @@ function isVec3(value) {
   return Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 }
 
-async function verifyEvidence(assets, entry, settings, built, { recipe, descriptor, provenance, lineage, model }) {
-  const args = { schemaVersion: 1, prop: entry.id, ...settings };
-  if (recipe?.schema !== 'settlement-prop-recipe-v1' || recipe.prop !== entry.id || recipe.cropSeed !== settings.cropSeed ||
+async function verifyEvidence(assets, entry, args, built, { recipe, descriptor, provenance, lineage, model }) {
+  const { cropSeed, furniture } = args;
+  if (recipe?.schema !== 'settlement-prop-recipe-v1' || recipe.prop !== entry.id || recipe.cropSeed !== cropSeed ||
+      !isDeepStrictEqual(recipe.furniture, furniture) ||
       recipe.source?.blenderVersion !== built.blenderVersion || !isDeepStrictEqual(lineage?.recipe, recipe)) {
     throw new Error('Invalid settlement recipe or lineage');
   }
@@ -98,8 +99,14 @@ async function verifyEvidence(assets, entry, settings, built, { recipe, descript
 }
 
 async function snapshot(assets, cache, target, entry, settings) {
+  const { cropSeed, ...parameters } = settings;
+  const furniture = Object.keys(parameters).length ? parameters : undefined;
+  const args = { schemaVersion: 1, prop: entry.id,
+    ...(cropSeed === undefined ? {} : { cropSeed }), ...(furniture === undefined ? {} : { furniture }) };
   const built = await runJson(['bun', script(assets), '--prop', entry.id,
-    ...(settings.cropSeed === undefined ? [] : ['--crop-seed', String(settings.cropSeed)]), '--out', cache], assets);
+    ...(cropSeed === undefined ? [] : ['--crop-seed', String(cropSeed)]),
+    ...(furniture === undefined ? [] : ['--settings', JSON.stringify(furniture)]),
+    '--out', cache], assets);
   if (typeof built?.blenderVersion !== 'string' || (built.producerRevision !== null && typeof built.producerRevision !== 'string') ||
       !isObject(built.model) || !Array.isArray(built.model.materials) || !isObject(built.artifacts) ||
       ![0, 1].includes(built.generation?.executed) || ![0, 1].includes(built.generation?.reused) ||
@@ -123,7 +130,7 @@ async function snapshot(assets, cache, target, entry, settings) {
     return [name, data];
   })));
   const recipe = json(bytes.recipe), descriptor = json(bytes.descriptor);
-  await verifyEvidence(assets, entry, settings, built, { recipe, descriptor, model: bytes.model,
+  await verifyEvidence(assets, entry, args, built, { recipe, descriptor, model: bytes.model,
     provenance: json(bytes.provenance), lineage: json(bytes.lineage) });
   const files = Object.fromEntries(await Promise.all(Object.entries(names).map(async ([name, filename]) => {
     await Bun.write(join(target, filename), bytes[name]);

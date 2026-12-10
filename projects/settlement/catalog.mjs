@@ -8,6 +8,48 @@ export const showcase = {
 
 export const isObject = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
 const assetId = /^[a-z]+(?:-[a-z]+)*$/;
+const furnitureIds = new Set(['table', 'bench', 'stool']);
+const furnitureFields = {
+  seed: 'integer', length: 'number', width: 'number', height: 'number',
+  plankCount: 'integer', plankThickness: 'number', beamThickness: 'number',
+  taper: 'number', splay: 'number', runner: 'boolean',
+};
+const numericCheck = type => type === 'integer' ? Number.isSafeInteger : Number.isFinite;
+const matchingKeys = (object, keys) => Object.keys(object).every(key => keys.includes(key));
+
+function parameterSchema(asset) {
+  const schema = asset.parameterSchema;
+  const furniture = schema?.['x-opt-in'] === true && furnitureIds.has(asset.id);
+  if (!isObject(schema) || schema.type !== 'object' || schema.additionalProperties !== false || !isObject(schema.properties) ||
+      !matchingKeys(schema, ['type', 'additionalProperties', 'properties', ...(furniture ? ['x-opt-in'] : [])])) {
+    throw new Error('Invalid parameter schema for ' + asset.key);
+  }
+  return { schema, furniture };
+}
+
+function inspectorField(asset, name, field, furniture) {
+  const expected = furniture && Object.hasOwn(furnitureFields, name) ? furnitureFields[name] :
+    asset.id === 'vegetable-bed' && name === 'cropSeed' ? 'integer' : undefined;
+  const numeric = expected !== 'boolean';
+  const check = numericCheck(expected);
+  const readOnly = furniture && name === 'runner' && asset.id !== 'table';
+  if (!expected || !isObject(field) || field.type !== expected ||
+      !matchingKeys(field, ['type', 'title', 'description', 'default', ...(numeric ? ['minimum', 'maximum'] : [])]) ||
+      (Object.hasOwn(field, 'title') && (typeof field.title !== 'string' || !field.title.trim())) ||
+      (Object.hasOwn(field, 'description') && typeof field.description !== 'string') ||
+      (numeric ? !check(field.minimum) || !check(field.maximum) || !check(field.default) ||
+        field.default < field.minimum || field.default > field.maximum : typeof field.default !== 'boolean') ||
+      (readOnly && field.default !== false)) {
+    throw new Error('Unsupported parameter schema for ' + asset.key + '.' + name);
+  }
+  return {
+    path: name, label: field.title ?? (name === 'cropSeed' ? 'Crop seed' : name), kind: numeric ? 'number' : 'boolean',
+    defaultValue: field.default, required: true,
+    ...(numeric ? { min: field.minimum, max: field.maximum } : {}),
+    ...(readOnly ? { readOnly: true } : {}),
+    ...(field.description === undefined ? {} : { description: field.description }),
+  };
+}
 
 export function createSettlementCatalog(value) {
   if (!isObject(value) || value.schema !== 'settlement-prop-catalog-v1' || !Array.isArray(value.assets) || !value.assets.length) {
@@ -22,24 +64,13 @@ export function createSettlementCatalog(value) {
         !Number.isSafeInteger(asset.triangleBudget) || asset.triangleBudget < 1) {
       throw new Error('Invalid settlement prop catalog entry');
     }
-    const schema = asset.parameterSchema;
-    if (!isObject(schema) || schema.type !== 'object' || schema.additionalProperties !== false || !isObject(schema.properties)) {
-      throw new Error('Invalid parameter schema for ' + asset.key);
+    const { schema, furniture } = parameterSchema(asset);
+    const fields = Object.entries(schema.properties);
+    const inspectorFields = fields.map(([name, field]) => inspectorField(asset, name, field, furniture));
+    if (furniture && fields.length !== Object.keys(furnitureFields).length) {
+      throw new Error('Incomplete furniture parameter schema for ' + asset.key);
     }
-    const inspectorFields = [];
-    const data = {};
-    for (const [name, field] of Object.entries(schema.properties)) {
-      // The selected-prop CLI currently accepts only this integer setting. Refuse unexplained controls.
-      if (name !== 'cropSeed' || !isObject(field) || field.type !== 'integer' ||
-          !Number.isSafeInteger(field.minimum) || !Number.isSafeInteger(field.maximum) ||
-          !Number.isSafeInteger(field.default) || field.default < field.minimum || field.default > field.maximum) {
-        throw new Error('Unsupported parameter schema for ' + asset.key + '.' + name);
-      }
-      data[name] = field.default;
-      inspectorFields.push({ path: name, label: field.title ?? 'Crop seed', kind: 'number', defaultValue: field.default,
-        min: field.minimum, max: field.maximum, required: true,
-        ...(typeof field.description === 'string' ? { description: field.description } : {}) });
-    }
+    const data = Object.fromEntries(fields.map(([name, field]) => [name, field.default]));
     entries.set(asset.key, asset);
     templates.set(asset.key, { id: asset.key, kind: asset.key, label: asset.label, category: asset.family,
       data, inputs: [], outputs: [output], inspectorFields });
@@ -49,15 +80,21 @@ export function createSettlementCatalog(value) {
 
 export function settlementSettings(entry, data) {
   if (!isObject(data)) throw new Error('Settlement prop settings must be an object');
-  const { properties } = entry.parameterSchema;
-  for (const key of Object.keys(data)) {
+  const { properties, 'x-opt-in': optIn } = entry.parameterSchema;
+  const keys = Object.keys(data);
+  if (optIn && !keys.length) return {};
+  for (const key of keys) {
     if (!Object.hasOwn(properties, key)) throw new Error('Unsupported parameter ' + key + ' on ' + entry.id);
   }
   const settings = {};
   for (const [key, schema] of Object.entries(properties)) {
     const value = Object.hasOwn(data, key) ? data[key] : schema.default;
-    if (!Number.isSafeInteger(value) || value < schema.minimum || value > schema.maximum) {
-      throw new Error(`${entry.label} ${key} must be an integer from ${schema.minimum} to ${schema.maximum}`);
+    if (schema.type === 'boolean') {
+      if (typeof value !== 'boolean') throw new Error(`${entry.label} ${key} must be a boolean`);
+      if (key === 'runner' && entry.id !== 'table' && value) throw new Error(`${entry.label} runner must be false`);
+    } else if (!numericCheck(schema.type)(value) || value < schema.minimum || value > schema.maximum) {
+      const expected = schema.type === 'integer' ? 'an integer' : 'a number';
+      throw new Error(`${entry.label} ${key} must be ${expected} from ${schema.minimum} to ${schema.maximum}`);
     }
     settings[key] = value;
   }

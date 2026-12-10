@@ -1,0 +1,203 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-10T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "runner-table",
+        "kind": "settlement.props.table",
+        "label": "Table with runner",
+        "x": 70,
+        "y": 50,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "length": 1.75,
+          "width": 0.84,
+          "height": 0.76,
+          "runner": true,
+          "seed": 3221,
+          "plankCount": 5
+        }
+      },
+      {
+        "id": "long-table",
+        "kind": "settlement.props.table",
+        "label": "Long table",
+        "x": 70,
+        "y": 205,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "length": 2.2,
+          "width": 1.0,
+          "runner": false,
+          "seed": 812,
+          "plankThickness": 0.07
+        }
+      },
+      {
+        "id": "bench",
+        "kind": "settlement.props.bench",
+        "label": "Plank bench",
+        "x": 70,
+        "y": 360,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "length": 1.7,
+          "width": 0.43,
+          "seed": 801,
+          "splay": 0.055
+        }
+      },
+      {
+        "id": "stool",
+        "kind": "settlement.props.stool",
+        "label": "Plank stool",
+        "x": 70,
+        "y": 515,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "asset",
+            "label": "Generated prop",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "settlement.asset"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "length": 0.5,
+          "width": 0.42,
+          "height": 0.45,
+          "seed": 20
+        }
+      },
+      {
+        "id": "review",
+        "kind": "settlement.showcase",
+        "label": "Inspect generated props",
+        "x": 470,
+        "y": 225,
+        "inputs": [
+          {
+            "id": "assets",
+            "label": "Generated props",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "object",
+                "properties": {
+                  "kind": {
+                    "type": {
+                      "kind": "literal",
+                      "value": "settlement.asset"
+                    }
+                  }
+                }
+              }
+            },
+            "cardinality": {
+              "min": 1
+            }
+          }
+        ],
+        "outputs": [],
+        "data": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "runner-table-to-review",
+        "sourceNodeId": "runner-table",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "long-table-to-review",
+        "sourceNodeId": "long-table",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "bench-to-review",
+        "sourceNodeId": "bench",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      },
+      {
+        "id": "stool-to-review",
+        "sourceNodeId": "stool",
+        "sourcePortId": "asset",
+        "targetNodeId": "review",
+        "targetPortId": "assets"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 15,
+      "zoom": 0.9
+    }
+  }
+}
