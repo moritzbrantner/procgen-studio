@@ -4,7 +4,10 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { buildAuthor } from '../../src/author.mjs';
-import { houseSettings, nodeTemplates } from './catalog.ts';
+import { zipSync } from 'fflate';
+import { designValue, houseRequest, houseSettings, nodeTemplates, upgradeDocument } from './catalog.ts';
+import { buildHouseViewer } from './viewer.mjs';
+import { previewPlan } from './plan.mjs';
 
 export const options = Object.fromEntries(['asset-tooling', 'workflow-editor', 'workflow-runner'].map(key => [key, { type: 'string' }]));
 const maxDocumentBytes = 256 * 1024;
@@ -12,26 +15,20 @@ const save = (path, value) => Bun.write(path, JSON.stringify(value, null, 2) + '
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
 const load = (root, name) => import(pathToFileURL(join(root, 'dist', name + '.js')).href);
 
-function preview(plan, request) {
-  const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-  const w = plan.footprint.width / 2 + 1, d = plan.footprint.depth / 2 + 1;
-  const scale = 48;
-  const floor = (plan.floor?.tiles ?? []).map(tile => {
-    const [x, , z] = tile.translation, [sx, , sz] = tile.scale;
-    return `<rect x="${(x - sx / 2 + w) * scale}" y="${(d - z - sz / 2) * scale}" width="${sx * scale}" height="${sz * scale}" fill="#c79b61" stroke="#946d42" stroke-width=".5"/>`;
-  }).join('');
-  const widths = { wall: 2, 'wall-half': 1, 'wall-window': 2, 'wall-door': 2, 'wall-hearth': 3, 'partition-door': 7 };
-  const walls = plan.items.map(item => {
-    const key = item.key.replace('outpost.kit.', ''), width = widths[key];
-    if (!width) return '';
-    const angle = item.yawDegrees * Math.PI / 180, [x, , z] = item.translation;
-    const dx = Math.cos(angle) * width / 2, dz = -Math.sin(angle) * width / 2;
-    const colour = key === 'wall-door' ? '#b54d29' : key === 'wall-window' ? '#4389a5' : '#383329';
-    return `<line x1="${(x - dx + w) * scale}" y1="${(d - z + dz) * scale}" x2="${(x + dx + w) * scale}" y2="${(d - z - dz) * scale}" stroke="${colour}" stroke-width="7" stroke-linecap="square"/>`;
-  }).join('');
-  const entry = plan.entry?.threshold ?? plan.steps[0]?.translation;
-  const door = entry ? `<circle cx="${(entry[0] + w) * scale}" cy="${(d - entry[2]) * scale}" r="5" fill="#b54d29"/>` : '';
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Outpost house plan</title><style>body{font:16px system-ui;margin:2rem;color:#222}svg{max-width:100%;height:auto;background:#ece9df;border:1px solid #bbb} .legend{display:flex;gap:1.5rem;flex-wrap:wrap}</style><h1>Outpost house plan</h1><p>${escape(request.variant)} · ${escape(request.set.entryProfile)} entry · ${escape(request.set.flooring)} floor</p><p>Top-down projection of producer module transforms; the entrance faces the top of the drawing. This is a plan diagram, not a rendered building.</p><div class="legend"><span>Dark: wall</span><span>Blue: window</span><span>Orange: doorway</span><span>Wood: plank panels</span></div><svg role="img" aria-label="Outpost house plan" viewBox="0 0 ${w * 2 * scale} ${d * 2 * scale}">${floor}${walls}${door}</svg><p><a href="workflow.html">Edit this workflow</a></p></html>`;
+const templates = new Map(nodeTemplates.map(template => [template.kind, template]));
+const terminals = new Set(['outpost.preview', 'outpost.model']);
+const designNodes = nodeTemplates.filter(template => !terminals.has(template.kind) && template.kind !== 'outpost.house');
+
+async function runProducer(assets, mode, request, workspace) {
+  const script = ['bun', join(assets, 'scripts/build-outpost-house.ts'), mode];
+  // The regional adapter also locks the producer workspace across local Studio and CLI processes.
+  const args = workspace ? ['flock', join(workspace, '.build.lock'), ...script, '--out', workspace] : script;
+  const child = Bun.spawn(args, { cwd: assets, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
+  child.stdin.write(JSON.stringify(request));
+  child.stdin.end();
+  const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
+  if (code !== 0) throw new Error('Outpost ' + mode + ' failed: ' + stderr.trim());
+  return JSON.parse(stdout);
 }
 
 export async function openProject(values, studio) {
@@ -44,31 +41,41 @@ export async function openProject(values, studio) {
     load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(runnerRoot, 'index'),
     buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.ts'), project: {
       title: 'Outpost house workflow', catalogName: 'Outpost', saveName: 'outpost.workflow.json', graphLabel: 'Outpost workflow graph',
-      hostedHint: 'Choose a house family, entry and floor, then run the workflow.',
+      hostedHint: 'Connect the design choices to the house and run the workflow.',
       offlineHint: 'Edit the house plan and save the workflow for the local studio.',
-      viewerAction: 'Open house plan',
+      viewerAction: 'Inspect house', offlineAction: 'Download house project',
     } }),
   ]);
   function compile(text) {
     if (Buffer.byteLength(text) > maxDocumentBytes) throw new Error('Workflow exceeds 256 KiB');
     const file = persistence.parseWorkflowEditorDocumentFile(text);
-    const document = persistence.restoreWorkflowEditorDocumentFile(file).document;
-    if (document.nodes.length !== 2 || document.edges.length !== 1) throw new Error('Connect exactly one house to one preview');
-    for (const template of nodeTemplates) {
-      const matches = document.nodes.filter(node => node.kind === template.kind);
-      if (matches.length !== 1) throw new Error('Connect exactly one house to one preview');
-      const node = matches[0];
-      if (node.workflowRef || node.composition) throw new Error('Unsupported node composition');
+    const document = upgradeDocument(persistence.restoreWorkflowEditorDocumentFile(file).document);
+    const nodes = new Map(document.nodes.map(node => [node.id, node]));
+    if (nodes.size !== document.nodes.length) throw new Error('Duplicate node ID');
+    const houses = document.nodes.filter(node => node.kind === 'outpost.house');
+    const ends = document.nodes.filter(node => terminals.has(node.kind));
+    if (houses.length !== 1 || ends.length !== 1) throw new Error('Connect one house to one model or plan output');
+    for (const node of nodes.values()) {
+      const template = templates.get(node.kind);
+      if (!template || node.workflowRef || node.composition) throw new Error('Unsupported Outpost node: ' + node.kind);
       for (const side of ['inputs', 'outputs']) {
-        if (!isDeepStrictEqual(node[side], template[side] ?? [])) throw new Error('Invalid ports on ' + node.label);
+        if (!isDeepStrictEqual(node[side] ?? [], template[side] ?? [])) throw new Error('Invalid ports on ' + node.label);
       }
       if (node.kind === 'outpost.house') houseSettings(node.data);
-      else if (!isDeepStrictEqual(node.data, {})) throw new Error('Preview has no settings');
+      else if (!terminals.has(node.kind)) designValue(node.kind, node.data);
+      else if (!isDeepStrictEqual(node.data, {})) throw new Error('The output has no settings');
     }
-    const house = document.nodes.find(node => node.kind === 'outpost.house');
-    const viewer = document.nodes.find(node => node.kind === 'outpost.preview');
-    const edge = document.edges[0];
-    if (edge.sourceNodeId !== house.id || edge.sourcePortId !== 'plan' || edge.targetNodeId !== viewer.id || edge.targetPortId !== 'plan') throw new Error('Connect the house plan to the preview');
+    const connected = new Set();
+    for (const edge of document.edges) {
+      const source = nodes.get(edge.sourceNodeId), target = nodes.get(edge.targetNodeId);
+      if (!source?.outputs?.some(port => port.id === edge.sourcePortId) || !target?.inputs?.some(port => port.id === edge.targetPortId)) {
+        throw new Error('Connection has an unknown endpoint');
+      }
+      const input = JSON.stringify([target.id, edge.targetPortId]);
+      if (connected.has(input)) throw new Error('Input already connected: ' + target.label + ' / ' + edge.targetPortId);
+      connected.add(input);
+    }
+    if (!connected.has(JSON.stringify([ends[0].id, 'plan']))) throw new Error('Connect the house to the output');
     const incompatible = core.analyzeWorkflowEditorPortTypes(document).find(item => item.type === 'incompatible-port-type');
     if (incompatible) throw new Error('Incompatible workflow connection');
     return { file: { ...file, document }, graph: compiler.compileWorkflowEditorDocument(document) };
@@ -79,23 +86,41 @@ export async function openProject(values, studio) {
     await mkdir(stage);
     try {
       const runner = runtime.createWorkflowRunner();
-      runner.registerExecutor('outpost.house', async ({ node }) => {
-        const settings = houseSettings(node.data);
-        const request = { variant: settings.family, set: { entryProfile: settings.entry, flooring: settings.flooring, partition: null } };
+      let model;
+      for (const design of designNodes) {
+        runner.registerExecutor(design.kind, async ({ node }) => ({
+          outputs: { [design.outputs[0].id]: designValue(design.kind, node.data) },
+        }));
+      }
+      runner.registerExecutor('outpost.house', async ({ node, inputs }) => {
+        const request = houseRequest(node.data, inputs);
         notify('Plan the house with Asset Tooling');
-        const child = Bun.spawn(['bun', join(assets, 'scripts/build-outpost-house.ts'), 'plan'], { cwd: assets, stdin: 'pipe', stdout: 'pipe', stderr: 'pipe' });
-        child.stdin.write(JSON.stringify({ requests: [request] })); child.stdin.end();
-        const [code, stdout, stderr] = await Promise.all([child.exited, new Response(child.stdout).text(), new Response(child.stderr).text()]);
-        if (code !== 0) throw new Error('Outpost planner failed: ' + stderr.trim());
-        const { plans } = JSON.parse(stdout);
+        const { plans } = await runProducer(assets, 'plan', { requests: [request] });
         if (!Array.isArray(plans) || plans.length !== 1 || !plans[0]?.plan) throw new Error('Invalid Outpost planner response');
         await save(join(stage, 'recipe.json'), request);
         await save(join(stage, 'plan.json'), plans[0]);
         return { outputs: { plan: { kind: 'outpost.request', request, result: plans[0] } } };
       });
       runner.registerExecutor('outpost.preview', async ({ inputs }) => {
-        notify('Render the plan');
-        await Bun.write(join(stage, 'explore.html'), preview(inputs.plan.result.plan, inputs.plan.request));
+        notify('Draw the floor plan');
+        await Bun.write(join(stage, 'explore.html'), previewPlan(inputs.plan.result.plan, inputs.plan.request));
+        return { outputs: {} };
+      });
+      runner.registerExecutor('outpost.model', async ({ inputs }) => {
+        const { request, result } = inputs.plan;
+        notify('Assemble the Outpost modules with Asset Tooling');
+        const workspace = join(out, '.asset-workspaces', 'outpost-house');
+        await mkdir(workspace, { recursive: true });
+        const built = await runProducer(assets, 'model', request, workspace);
+        if (!isDeepStrictEqual(built.plan, result.plan)) throw new Error('The model was built from a different floor plan');
+        const glb = await readFile(built.path);
+        if (glb.length !== built.byteLength || hash(glb) !== built.sha256) throw new Error('House model differs from producer output');
+        await Bun.write(join(stage, 'house.glb'), glb);
+        model = { sha256: built.sha256, byteLength: glb.length, triangles: built.triangles, materials: built.materials,
+          producerRevision: built.producerRevision, blenderVersion: built.blenderVersion,
+          executed: built.executed, reused: built.reused, preserved: built.preserved, seconds: built.seconds };
+        notify('Build the 3D inspector');
+        await Bun.write(join(stage, 'explore.html'), await buildHouseViewer({ glb, plan: result.plan, planHtml: previewPlan(result.plan, request, { embedded: true }), request }));
         return { outputs: {} };
       });
       const request = { runId: id, workflow: graph, input: {} };
@@ -105,7 +130,12 @@ export async function openProject(values, studio) {
       await Bun.write(join(stage, 'workflow.html'), author(file));
       await save(join(stage, 'workflow.receipt.json'), { evidence: runtime.createWorkflowRunEvidence(request, result),
         workflowSha256: hash(await readFile(join(stage, 'workflow.json'))), planSha256: hash(await readFile(join(stage, 'plan.json'))),
-        recipeSha256: hash(await readFile(join(stage, 'recipe.json'))) });
+        recipeSha256: hash(await readFile(join(stage, 'recipe.json'))), ...(model ? { model } : {}) });
+      if (model) {
+        const names = ['house.glb', 'recipe.json', 'plan.json', 'explore.html', 'workflow.json', 'workflow.html', 'workflow.receipt.json'];
+        const files = await Promise.all(names.map(async name => [name, await readFile(join(stage, name))]));
+        await Bun.write(join(stage, 'house-project.zip'), zipSync(Object.fromEntries(files), { level: 4 }));
+      }
       await rename(stage, target);
       return target;
     } finally { await rm(stage, { recursive: true, force: true }); }
@@ -114,8 +144,12 @@ export async function openProject(values, studio) {
     const receipt = Bun.file(join(out, 'runs', id, 'workflow.receipt.json'));
     if (!await receipt.exists()) return undefined;
     const prefix = `/runs/${id}/`;
+    const { model } = await receipt.json();
+    const assetOutputs = [{ key: 'outpost-plan', archive: prefix + 'plan.json', recipe: prefix + 'recipe.json' }];
+    if (model) assetOutputs.unshift({ key: 'outpost-house', archive: prefix + 'house.glb', recipe: prefix + 'recipe.json' });
     return { status: 'succeeded', events: [], viewer: prefix + 'explore.html', receipt: prefix + 'workflow.receipt.json',
-      assetOutputs: [{ key: 'outpost-plan', archive: prefix + 'plan.json', recipe: prefix + 'recipe.json' }] };
+      ...(model ? { offline: prefix + 'house-project.zip' } : {}), assetOutputs };
   }
-  return { out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, author, compile, bake, completed };
+  return { out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, author, compile, bake, completed,
+    offline: id => join(out, 'runs', id, 'house-project.zip'), offlineFilename: 'outpost-house-project.zip' };
 }

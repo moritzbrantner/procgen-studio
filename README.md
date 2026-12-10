@@ -2,16 +2,19 @@
 
 Open a procedural graph, edit its parameters, run it against its producer, then inspect or download the result. The same project adapter runs in a browser workbench or from the command line. The Studio can also export the editor as a self-contained HTML file.
 
-## Inspect a house plan
+## Build an Outpost house
 
-The bundled Outpost project draws the wall modules, entrance and floor panel layout returned by Asset Tooling. It runs without a regional terrain or Blender. Use an Asset Tooling checkout with the [Outpost batch planner](https://github.com/moritzbrantner/asset-tooling/pull/1090) and built sibling Workflow Editor and Workflow Runner checkouts.
+The Outpost graph connects a house family to roof, porch and layout choices. Asset Tooling assembles the real textured modules. Inspect the result in 3D, hide the roof to see the floor panels, and download the GLB or the complete offline project.
+
+Install Studio dependencies and use built sibling Workflow Editor and Workflow Runner checkouts. Point Asset Tooling at its pinned Blender executable. [House workflow, prerequisites and replay](projects/outpost/README.md)
 
 ```sh
-bun src/cli.mjs studio --project projects/outpost/project.mjs \
-  --asset-tooling ../asset-tooling --out ../artifacts/outpost-plans --port 4784
+bun install --frozen-lockfile
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/outpost/project.mjs \
+  --asset-tooling ../asset-tooling --out ../artifacts/outpost --port 4784
 ```
 
-Open the editor, change the house options, then run the graph. The viewer and downloadable plan are based on the producer’s metre-space geometry.
+For a plan-only session, add `--workflow projects/outpost/plan.workflow.json`. This uses the same planner without invoking Blender.
 
 ## Run Greyhaven
 

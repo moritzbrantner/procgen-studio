@@ -1,0 +1,79 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-10T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "house",
+        "kind": "outpost.house",
+        "label": "Plan an Outpost house",
+        "x": 80,
+        "y": 120,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "plan",
+            "label": "House request",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.request"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "family": "long-house",
+          "entry": "flush",
+          "flooring": "earth"
+        }
+      },
+      {
+        "id": "preview",
+        "kind": "outpost.preview",
+        "label": "Preview the plan",
+        "x": 470,
+        "y": 120,
+        "inputs": [
+          {
+            "id": "plan",
+            "label": "House request",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "outpost.request"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [],
+        "data": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "house-to-preview",
+        "sourceNodeId": "house",
+        "sourcePortId": "plan",
+        "targetNodeId": "preview",
+        "targetPortId": "plan"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 10,
+      "zoom": 0.9
+    }
+  }
+}

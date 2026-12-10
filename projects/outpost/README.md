@@ -1,19 +1,39 @@
-# Outpost house plan example
+# Outpost house workflow
 
-This project uses Asset Tooling's Outpost house planner through its `plan` CLI; it does not generate a building or require Blender. The graph selects a house family, front entry and floor, then produces a top-down diagram of the returned wall and floor transforms. The diagram is a plan view, not a 3D render. A run also contains the producer's JSON plan, the request recipe, workflow snapshot and receipt.
+The bundled graph builds a Greyhaven timber longhouse from Asset Tooling’s Outpost modules. It starts with slate, a covered side porch, a recessed entrance and a plank floor. The model comes with the producer’s floor plan, the source request and the editable workflow.
 
-From the Procgen Studio checkout, with built sibling `workflow-editor` and `workflow-runner` checkouts and an `asset-tooling` checkout containing `scripts/build-outpost-house.ts plan`:
+![Slate longhouse with a covered side porch and shingled gable house, both exported from the workflow](review/houses.jpg)
 
-```sh
-bun src/cli.mjs studio --project projects/outpost/project.mjs
-```
+## Build and inspect
 
-Open the printed local URL, select **Plan an Outpost house**, change the inspector fields and run the workflow. Expand **Generated assets** to download the plan and recipe. The viewer and receipt links are beside it. `editor` writes a standalone authoring page and `bake` runs the saved workflow headlessly; both take the same `--project` option. Use `--out <directory>`, `--workflow <file>`, `--asset-tooling <checkout>`, `--workflow-editor <checkout>`, and `--workflow-runner <checkout>` to override defaults. Sibling checkouts need to be built; Workflow Editor's example stylesheet must also be built.
+Install the Studio dependencies with `bun install --frozen-lockfile`. Build the sibling Workflow Editor (including its example stylesheet) and Workflow Runner. Use an Asset Tooling checkout with the Outpost `plan` and `model` commands, its Git LFS assets and its pinned Blender toolchain. The local host uses `flock` to coordinate concurrent builds in the same producer workspace. [Outpost house recipe and toolchain](https://github.com/moritzbrantner/asset-tooling/blob/agent/published-scene-composition/docs/outpost-house-recipe.md)
 
-To exercise the real planner contract in tests:
+From the Studio checkout, run:
 
 ```sh
-OUTPOST_ASSET_TOOLING=/absolute/path/to/asset-tooling bun test projects/outpost/project.test.mjs
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio \
+  --project projects/outpost/project.mjs --asset-tooling ../asset-tooling \
+  --out ../artifacts/outpost --port 4784
 ```
 
-The adapter requests the canonical Asset Tooling plan and draws its results; house layout and validation remain in Asset Tooling. No game repository or game assets are required.
+Open the printed address. Select **Plan an Outpost house** to choose a family, entrance and floor. Connect **Roof material**, **Side attachment** and **Layout seed** to override those settings. To recolor the painted wood, add **Plank paint** from the node palette, choose a hex color and connect it to the house. Disconnect a design input to inherit the producer’s value for that family. The planner checks the combined request.
+
+**Run workflow** assembles the model. In **Inspect house**, drag to orbit, zoom to inspect the joints, hide the roof to inspect the floor and use **Floor plan** to compare the enclosure and porch footprint. **Download GLB** saves the full textured model. **Download house project** includes both interactive pages, the GLB, the plan, the source request, the workflow and the run receipt. Extract the ZIP and open `explore.html` in a WebGL 2 browser. `workflow.html` lets you edit and save a project offline.
+
+## Replay
+
+For a headless replay, pass the saved workflow to the same adapter:
+
+```sh
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs bake \
+  --project projects/outpost/project.mjs --workflow /path/to/workflow.json \
+  --asset-tooling ../asset-tooling --out ../artifacts/outpost
+```
+
+The stable output directory preserves the producer’s component cache between builds. The receipt records the model SHA-256, stored mesh triangle count, materials and executed or reused stages. Repeated instances of a mesh can draw more triangles than the stored count.
+
+Open [the painted gable house workflow](painted-gable.workflow.json) for the second house pictured above. It switches the family and roof, removes the porch and wires a blue-grey plank color into the house.
+
+For a quick plan without Blender, run the same command with `--workflow projects/outpost/plan.workflow.json`. Saved two-node house-to-plan projects also open in the current Studio.
+
+To run the producer integration tests, set `OUTPOST_ASSET_TOOLING` to its absolute checkout path and run `bun test projects/outpost/project.test.mjs`. Set `OUTPOST_MODEL_TEST=1` and `ASSET_TOOLING_BLENDER` to also test the complete model, offline packaging and component reuse on replay.
