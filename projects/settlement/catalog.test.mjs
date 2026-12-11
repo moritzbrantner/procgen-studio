@@ -26,3 +26,37 @@ test('rejects unknown producer schema and conflicting catalog identities', () =>
   unsupported.assets[1].parameterSchema.properties.width = { type: 'number', default: 10 };
   expect(() => createSettlementCatalog(unsupported)).toThrow(/unsupported parameter schema/i);
 });
+
+test('furniture templates opt in through catalogue defaults while empty saved nodes stay curated', () => {
+  const { entries, templates } = createSettlementCatalog(fixtureCatalog);
+  const table = entries.get('settlement.props.table');
+  const template = templates.get(table.key);
+  expect(template.inspectorFields).toContainEqual({
+    path: 'length', label: 'Length', kind: 'number', defaultValue: 1.5, min: 0.3, max: 4, required: true,
+  });
+  expect(template.inspectorFields).toContainEqual({
+    path: 'runner', label: 'Runner', kind: 'boolean', defaultValue: false, required: true,
+  });
+  expect(settlementSettings(table, {})).toEqual({});
+  expect(settlementSettings(table, { length: 1.375, runner: true })).toEqual({ ...template.data, length: 1.375, runner: true });
+  expect(() => settlementSettings(table, { width: 3 })).toThrow(/width.*0.2.*2/i);
+  expect(() => settlementSettings(table, { plankCount: 3.5 })).toThrow(/plankCount.*integer/i);
+  expect(() => settlementSettings(table, { runner: 'false' })).toThrow(/runner.*boolean/i);
+  expect(() => settlementSettings(table, { material: 'wood' })).toThrow(/unsupported parameter/i);
+  expect(() => settlementSettings(entries.get('settlement.props.stool'), { runner: true })).toThrow(/runner.*false/i);
+});
+
+test('rejects invalid catalogue declarations for known furniture properties', () => {
+  for (const replacement of [
+    { type: 'number', minimum: 0.3, maximum: 4, default: 5 },
+    { type: 'number', minimum: 4, maximum: 0.3, default: 1 },
+    { type: 'string', default: 'wide' },
+  ]) {
+    const bad = structuredClone(fixtureCatalog);
+    bad.assets.find(entry => entry.id === 'table').parameterSchema.properties.length = replacement;
+    expect(() => createSettlementCatalog(bad)).toThrow(/schema.*table.length/i);
+  }
+  const bad = structuredClone(fixtureCatalog);
+  bad.assets.find(entry => entry.id === 'bench').parameterSchema.properties.material = { type: 'boolean', default: false };
+  expect(() => createSettlementCatalog(bad)).toThrow(/schema.*bench.material/i);
+});

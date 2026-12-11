@@ -96,11 +96,11 @@ export async function openProject(values, studio) {
     await mkdir(stage);
     try {
       const runner = runtime.createWorkflowRunner();
-      const order = new Map(file.document.nodes.map((node, i) => [node.id, i]));
+      const nodes = new Map(file.document.nodes.map((node, index) => [node.id, { index, label: node.label }]));
       let products;
       for (const entry of catalog.entries.values()) {
         runner.registerExecutor(entry.key, async ({ node, signal: executionSignal }) => {
-          const index = order.get(node.id);
+          const { index, label } = nodes.get(node.id);
           const directory = productDirectory(index, entry.id);
           const destination = join(stage, directory), propCache = join(cache, entry.id);
           await Promise.all([mkdir(destination, { recursive: true }), mkdir(propCache, { recursive: true })]);
@@ -110,7 +110,7 @@ export async function openProject(values, studio) {
           const files = Object.fromEntries(Object.entries(result.files).map(([name, ref]) => [name, { ...ref, path: directory + '/' + ref.path }]));
           notify((generation.reused ? 'Reused ' : 'Built ') + entry.label);
           return { outputs: { asset: { kind: 'settlement.asset', nodeId: node.id, index, assetId: entry.id, key: entry.key,
-            label: entry.label, family: entry.family, files, generation, model, producerRevision, blenderVersion } } };
+            label, family: entry.family, files, generation, model, producerRevision, blenderVersion } } };
         });
       }
       runner.registerExecutor(showcase.kind, async ({ inputs }) => {
