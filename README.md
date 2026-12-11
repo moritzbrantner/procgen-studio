@@ -31,6 +31,15 @@ bun src/cli.mjs studio --project projects/field-path/project.mjs --asset-tooling
   --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled --out ../artifacts/field-path --port 4785
 ```
 
+## Compose Geometry Nodes groups
+
+Build geometry from the groups in Asset Tooling's reviewed Geometry Nodes library, such as Scatter on Surface, Curve to Mesh and Boolean Cut. The palette offers every group the library can run. A group's inputs are inspector settings and ports, and its geometry ports connect meshes, curves and point clouds to the next group. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the cache. Select a node after a run to see its geometry, including curves and points, in 3D and download it with its receipt. A graph saved against an older group interface is reported when it is opened. [Geometry workflow, prerequisites and replay](projects/geometry/README.md)
+
+```sh
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
+  --asset-tooling ../asset-tooling --out ../artifacts/geometry --port 4786
+```
+
 ## Run Greyhaven
 
 Use Bun and working checkouts of Workflow Editor, Workflow Runner, Asset Tooling and MMORPG. The R077 adapter uses the existing MMORPG terrain authoring environment, its fetched assets and the producer’s Blender toolchain. Build Workflow Editor’s distribution and example stylesheet and Workflow Runner’s distribution in their own checkouts. The [R077 generation guide](https://github.com/moenarch-games/mmorpg/blob/agent/r077-wooded-hills/docs/reviews/r077-wooded-hills/README.md) includes the asset and district setup.
@@ -73,6 +82,8 @@ A local adapter exports `openProject(options, studioRoot)` and optionally an `op
 | `metrics(id)` | Optionally return up to 32 flat values, such as triangle counts or areas, for the variation comparison table. |
 
 A viewer embedded in the comparison page links its camera by posting `{ type: 'procgen-studio:camera', position, target }` to its parent after the person moves the camera, and by applying `{ type: 'procgen-studio:set-camera', position, target }`. Viewers built on the shared model stage do this already; [`src/model-viewer/camera-link.mjs`](src/model-viewer/camera-link.mjs) implements the protocol for other OrbitControls viewers.
+
+A project catalog may also export `reviewDocument(document)`, which returns messages that the editor shows when a graph is opened, and `knownKind(kind)`, which accepts saved node kinds beyond its templates. The Geometry catalog uses both to report changed group interfaces. With the `nodeViewerAction` presentation text, the editor adds a link for the selected node that opens the run's viewer at `#node=<id>`.
 
 The Studio owns its local HTTP interface, run controls, artifact delivery and shared workbench. Workflow Editor owns DAG authoring and persistence. Workflow Runner executes the graph. Producers supply the mathematics and assets. The game owns its regional placement, gameplay and acceptance decisions. Production Studio retains its review and approval process.
 

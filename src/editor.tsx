@@ -10,7 +10,7 @@ import {
   WorkflowWorkbench,
   type WorkflowWorkbenchPanelState,
 } from "@moritzbrantner/workflow-editor/react";
-import { nodeKinds, nodeTemplates, upgradeDocument } from "procgen:catalog";
+import * as catalog from "procgen:catalog";
 import project from "procgen:project";
 import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloads";
 import { VariationsPanel } from "./variations-panel";
@@ -27,13 +27,23 @@ type RunStatus = {
   assetOutputs?: AssetOutput[];
 };
 
+const { nodeKinds, nodeTemplates, upgradeDocument } = catalog;
+// Optional catalog hooks: a catalog may accept node kinds beyond its templates (so a saved node whose template left the
+// producer still opens) and may review a document, returning messages to show when it is opened.
+const optional = catalog as {
+  knownKind?: (kind: string) => boolean;
+  reviewDocument?: (document: WorkflowEditorDocument) => string[];
+};
+const knownKind = (kind: string | undefined) =>
+  typeof kind === "string" && (optional.knownKind ? optional.knownKind(kind) : nodeKinds.some((known) => known === kind));
+const reviewProjectFile = (file: WorkflowFile) => optional.reviewDocument?.(file.document) ?? [];
 const maxWorkflowBytes = 256 * 1024;
 const messageFor = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function parseProjectFile(text: string): WorkflowFile {
   const file = parseWorkflowEditorDocumentFile<WorkflowData, WorkflowData>(text);
   const unsupported = file.document.nodes.find(
-    (node) => !nodeKinds.some((kind) => kind === node.kind),
+    (node) => !knownKind(node.kind),
   );
   if (unsupported) {
     throw new Error(`The ${project.catalogName} catalog does not have a node called ${unsupported.kind}.`);
@@ -155,6 +165,8 @@ function StudioEditor({
     hosted ? project.hostedHint : project.offlineHint,
   );
   const [error, setError] = useState<string>();
+  const [review, setReview] = useState<string[]>(() => reviewProjectFile(initial));
+  const [selectedNode, setSelectedNode] = useState<{ id: string; label: string }>();
   const [outcome, setOutcome] = useState<RunStatus>();
   const [cancelPath, setCancelPath] = useState<string>();
   const [submitted, setSubmitted] = useState<WorkflowEditorDocument>();
@@ -215,6 +227,7 @@ function StudioEditor({
       setFile(restored);
       setDocument(restored.document);
       setRevision((value) => value + 1);
+      setReview(reviewProjectFile(restored));
       setMessage(`Opened ${selected.name}.`);
       setError(undefined);
     } catch (reason) {
@@ -299,6 +312,10 @@ function StudioEditor({
   const offline = outcome?.status === "succeeded" ? localLink(outcome.offline) : undefined;
   const assetOutputs = outcome?.status === "succeeded" ? (outcome.assetOutputs ?? []) : [];
   const running = outcome?.status === "running";
+  const nodeViewer =
+    viewer && project.nodeViewerAction && selectedNode && submitted === document
+      ? `${viewer}#node=${encodeURIComponent(selectedNode.id)}`
+      : undefined;
   return (
     <div className="r077-shell">
       <header className="r077-header">
@@ -336,6 +353,18 @@ function StudioEditor({
         {error && <p role="alert">{error}</p>}
         {submitted && submitted !== document && (
           <p>The canvas has edits beyond the submitted workflow.</p>
+        )}
+        {review.length > 0 && (
+          <ul className="r077-review" role="alert" aria-label="Library review">
+            {review.map((entry, index) => (
+              <li key={index}>{entry}</li>
+            ))}
+          </ul>
+        )}
+        {nodeViewer && selectedNode && (
+          <a href={nodeViewer} target="_blank" rel="noopener" aria-label={`${project.nodeViewerAction}: ${selectedNode.label}`}>
+            {project.nodeViewerAction}: {selectedNode.label}
+          </a>
         )}
         {viewer && (
           <a href={viewer} target="_blank" rel="noopener">
@@ -390,6 +419,9 @@ function StudioEditor({
           document={document}
           nodeTemplates={nodeTemplates}
           onDocumentChange={setDocument}
+          onSelectionChange={(selection) =>
+            setSelectedNode(selection?.type === "node" ? { id: selection.id, label: selection.node.label } : undefined)
+          }
           overlayBehavior={{ palette: { controlledState: palette, onStateChange: setPalette } }}
           showGraphStats={false}
           showShortcutHint={false}
