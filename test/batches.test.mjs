@@ -1,7 +1,9 @@
 import { afterEach, expect, spyOn, test } from 'bun:test';
 import { mkdtemp, mkdir, readdir, rm } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { prepareBatch, readBatch, runBatch } from '../src/batches.mjs';
 import { runStudio } from '../src/cli.mjs';
 import { serveStudio } from '../src/server.mjs';
 
@@ -175,6 +177,7 @@ test('rejects the whole request before baking when any variation is invalid', as
 test('holds the single build slot and stops the remaining variations when cancelled', async () => {
   const release = Promise.withResolvers();
   const studio = await start({ supportsCancellation: true, beforeBake: ({ signal }) => new Promise((resolve, reject) => {
+    if (signal.aborted) return reject(signal.reason);
     signal.addEventListener('abort', () => reject(signal.reason), { once: true });
     release.promise.then(resolve);
   }) });
@@ -191,6 +194,45 @@ test('holds the single build slot and stops the remaining variations when cancel
   release.resolve();
   const next = await (await post(studio, { workflow, axes: [{ key: 'lantern.panes', values: '1,2' }] })).json();
   expect((await waitForBatch(studio, next.id)).variations.every(entry => entry.status === 'succeeded')).toBe(true);
+});
+
+async function scratchProject(options) {
+  const out = await mkdtemp(join(tmpdir(), 'procgen-lantern-'));
+  scratch.add(out);
+  return lanternProject(out, options);
+}
+
+test('publishes each batch state only after it is saved, so a restart never goes back', async () => {
+  const project = await scratchProject();
+  const prepared = await prepareBatch(project, workflow, [{ key: 'lantern.panes', values: '1, 2' }]);
+  const id = crypto.randomUUID();
+  const file = join(project.out, 'batches', id + '.json');
+  const statuses = manifest => manifest && [manifest.status, ...manifest.variations.map(entry => entry.status)];
+  const states = [];
+  const final = await runBatch(project, prepared, { id, onChange: manifest => {
+    // Read synchronously: what a restarted host would find at this instant, beside what clients are shown.
+    states.push([statuses(manifest), existsSync(file) ? statuses(JSON.parse(readFileSync(file, 'utf8'))) : undefined]);
+  } });
+  expect(final.status).toBe('completed');
+  // The initial state is shown before anything is saved; every later state is already on disk when shown.
+  expect(states[0]).toEqual([['running', 'pending', 'pending'], undefined]);
+  for (const [shown, saved] of states.slice(1)) expect(saved).toEqual(shown);
+  expect(states.at(-1)[0]).toEqual(['completed', 'succeeded', 'succeeded']);
+  expect((await readBatch(project.out, id)).status).toBe('completed');
+});
+
+test('does not start a variation whose cancellation arrived while its state was being saved', async () => {
+  const baked = [];
+  const project = await scratchProject({ beforeBake: ({ panes }) => { baked.push(panes); } });
+  const prepared = await prepareBatch(project, workflow, [{ key: 'lantern.panes', values: '1, 2, 3' }]);
+  const controller = new AbortController();
+  const final = await runBatch(project, prepared, { id: crypto.randomUUID(), signal: controller.signal, onChange: manifest => {
+    // Cancel at the moment the first variation is recorded as running, before its bake begins.
+    if (manifest.variations[0].status === 'running') controller.abort(new Error('Variations cancelled'));
+  } });
+  expect(baked).toEqual([]);
+  expect(final.status).toBe('cancelled');
+  expect(final.variations.map(entry => entry.status)).toEqual(['cancelled', 'cancelled', 'cancelled']);
 });
 
 test('reports a batch left running by a stopped host as interrupted', async () => {
