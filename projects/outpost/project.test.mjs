@@ -30,12 +30,19 @@ function differences(a, b, path = '') {
   return [path];
 }
 
-/** The shipped house graph (long house, recessed entry, plank floor, slate, side porch, layout seed) ending at the plan preview. */
-function planOnly(shipped, layoutSeed) {
+/**
+ * The shipped house graph (long house, recessed entry, plank floor, slate, side porch, layout seed) ending at the plan preview.
+ * `design` optionally replaces node data: `house` ({ family, entry, flooring }), `roof` and `attachment`.
+ */
+function planOnly(shipped, layoutSeed, design = {}) {
   const file = structuredClone(shipped);
-  Object.assign(file.document.nodes.find(node => node.kind === 'outpost.model'), { id: 'preview', kind: 'outpost.preview', label: 'Preview the plan' });
+  const node = kind => file.document.nodes.find(node => node.kind === kind);
+  Object.assign(node('outpost.model'), { id: 'preview', kind: 'outpost.preview', label: 'Preview the plan' });
   Object.assign(file.document.edges.find(edge => edge.targetNodeId === 'model'), { id: 'house-to-preview', targetNodeId: 'preview' });
-  file.document.nodes.find(node => node.kind === 'outpost.layout').data.layoutSeed = layoutSeed;
+  node('outpost.layout').data.layoutSeed = layoutSeed;
+  Object.assign(node('outpost.house').data, design.house);
+  if (design.roof) node('outpost.roof').data.roof = design.roof;
+  if (design.attachment) node('outpost.attachment').data.attachment = design.attachment;
   return file;
 }
 
@@ -205,6 +212,166 @@ test.skipIf(!assets)('the layout seed rearranges the long house\'s three counted
     const copies = seeds.map(() => structuredClone(first));
     expect(backWallArrangements(copies).length).toBe(1);
     expect(() => expectDiverseBackWalls(copies)).toThrow();
+  } finally { await rm(out, { recursive: true, force: true }); }
+}, 120_000);
+
+/** Area of a simple [x, z] polygon (shoelace formula). */
+const polygonArea = outline => Math.abs(outline.reduce((sum, [x1, z1], index) => {
+  const [x2, z2] = outline[(index + 1) % outline.length];
+  return sum + x1 * z2 - x2 * z1;
+}, 0)) / 2;
+
+/** The wall enclosure's area: the traced enclosure where the plan records one (a recessed entry), otherwise the full width × depth rectangle. */
+const enclosedArea = plan => plan.footprint.enclosedOutline ? polygonArea(plan.footprint.enclosedOutline) : plan.footprint.width * plan.footprint.depth;
+
+/** A floor tile's covered area: local x/z bounds are −0.5…0.5 m, so its scale gives its size. */
+const tileArea = tile => tile.scale[0] * tile.scale[2];
+
+const designBaseline = { house: { family: 'long-house', entry: 'flush', flooring: 'earth' }, roof: 'shingle', attachment: 'none' };
+const baselineRecipe = { variant: 'long-house',
+  set: { entryProfile: 'flush', flooring: 'earth', partition: null, roof: 'shingle', attachment: 'none' }, seeds: { layout: 7 } };
+const recipeWith = change => ({ ...baselineRecipe, ...change, set: { ...baselineRecipe.set, ...change.set } });
+
+/**
+ * One exposed categorical setting each, changed alone from the baseline. `check(baseline, changed)` asserts the setting's intended effect.
+ * Expected values come from the issue and Asset Tooling's published Outpost recipe contract (docs/outpost-house-recipe.md), not from the changed run.
+ */
+const designSettings = {
+  entry: {
+    design: { house: { entry: 'recessed' } }, recipe: recipeWith({ set: { entryProfile: 'recessed' } }), path: 'set.entryProfile',
+    check(baseline, changed) {
+      const [a, b] = [baseline.plan.plan, changed.plan.plan];
+      const door = plan => plan.items.find(item => item.key === 'outpost.kit.wall-door');
+      // The flush doorway stands on the 6 m deep long house's front facade (z = 3); the 2 m door module spans x ± 1.
+      const [x, , facade] = door(a).translation;
+      expect(a.entry).toBeUndefined();
+      expect(facade).toBe(3);
+      // Recessed: the threshold moves one metre in from the facade and the steps lead to it.
+      expect(b.entry).toEqual({ depth: 1, facadeZ: facade, left: x - 1, right: x + 1, outerThreshold: [x, 0, facade], threshold: [x, 0, facade - 1] });
+      expect(door(b).translation).toEqual([x, 0, facade - 1]);
+      expect(b.steps).toEqual([{ translation: [x, 0, facade - 1], yawDegrees: 0 }]);
+      // The 2 m wide, 1 m deep bay leaves the 10 × 6 m enclosure 2 m² smaller, inside the same overall footprint.
+      expect(enclosedArea(a)).toBe(60);
+      expect(enclosedArea(b)).toBe(58);
+      expect([b.footprint.width, b.footprint.depth]).toEqual([10, 6]);
+    },
+  },
+  floor: {
+    design: { house: { flooring: 'planks' } }, recipe: recipeWith({ set: { flooring: 'planks' } }), path: 'set.flooring',
+    check(baseline, changed) {
+      const [a, b] = [baseline.plan.plan, changed.plan.plan];
+      // Earth has no plank floor.
+      expect(a.floor).toBeUndefined();
+      expect(b.floor?.material).toBe('planks');
+      // Planks fill the 10 × 6 m enclosure inset 0.32 m to the walls' inner faces with positive-area tiles inside it.
+      expect(b.floor.outline).toEqual([[-4.68, -2.68], [4.68, -2.68], [4.68, 2.68], [-4.68, 2.68]]);
+      expect(b.floor.tiles.length).toBeGreaterThan(0);
+      for (const tile of b.floor.tiles) {
+        expect(tileArea(tile)).toBeGreaterThan(0);
+        expect(Math.abs(tile.translation[0]) + tile.scale[0] / 2).toBeLessThanOrEqual(4.68 + 1e-9);
+        expect(Math.abs(tile.translation[2]) + tile.scale[2] / 2).toBeLessThanOrEqual(2.68 + 1e-9);
+      }
+      expect(b.floor.tiles.reduce((sum, tile) => sum + tileArea(tile), 0)).toBeCloseTo(9.36 * 5.36, 6);
+      // Walls and every other placed item stay where they were; only the floor is added.
+      expect(differences(a.items, b.items)).toEqual([]);
+      expect(differences(baseline.plan, changed.plan)).toEqual(['plan.floor']);
+    },
+  },
+  roof: {
+    design: { roof: 'slate' }, recipe: recipeWith({ set: { roof: 'slate' } }), path: 'set.roof',
+    check(baseline, changed) {
+      // The wrapped plan's roofing selection changes; the plan and its roof parts are structurally identical.
+      expect(baseline.plan.roof).toBe('shingle');
+      expect(changed.plan.roof).toBe('slate');
+      expect(differences(baseline.plan, changed.plan)).toEqual(['roof']);
+    },
+  },
+  attachment: {
+    design: { attachment: 'side-porch' }, recipe: recipeWith({ set: { attachment: 'side-porch' } }), path: 'set.attachment',
+    check(baseline, changed) {
+      const [a, b] = [baseline.plan.plan, changed.plan.plan];
+      expect(a.porch).toBeUndefined();
+      // An open porch on the side opposite the right-hand chimney, 2 m out from the rear 3.365 m of the 6 m deep side wall.
+      expect(a.chimney).toBe('right');
+      expect(b.porch?.side).toBe('left');
+      [-7, -3, -5, -3 + 3.365].forEach((bound, index) => expect(b.porch.bounds[index]).toBeCloseTo(bound, 9));
+      expect([b.porch.eaveHeight, b.porch.ridgeHeight]).toEqual([3.1, 3.58]);
+      // Two supports and one porch roof (the narrow roof scaled [1, 0.25, 0.5]) are added, each marked as the attachment.
+      expect(b.porch.supports).toHaveLength(2);
+      const added = b.items.filter(item => item.attachment === 'side-porch');
+      expect(added.map(item => item.key).sort()).toEqual(['outpost.kit.corner', 'outpost.kit.corner', 'outpost.kit.roof']);
+      expect(added.find(item => item.key === 'outpost.kit.roof').scale).toEqual([1, 0.25, 0.5]);
+      expect(added.filter(item => item.key === 'outpost.kit.corner').map(item => item.translation)).toEqual(b.porch.supports);
+      // One footing pad for each support, standing under it.
+      const pads = b.foundations.filter(foundation => foundation.attachment === 'side-porch');
+      expect(pads).toHaveLength(2);
+      const distance = ([x1, , z1], [x2, , z2]) => Math.hypot(x1 - x2, z1 - z2);
+      const nearest = pads.map(pad => b.porch.supports.reduce((best, support, index) =>
+        distance(pad.translation, support) < distance(pad.translation, b.porch.supports[best]) ? index : best, 0));
+      expect(nearest.sort()).toEqual([0, 1]);
+      pads.forEach((pad, index) => expect(distance(pad.translation, b.porch.supports[nearest[index]])).toBeLessThan(0.5));
+      // The entrance and the indoor enclosure are unchanged: every original item and footing keeps its transform.
+      for (const field of ['entry', 'doorway', 'steps', 'chimney', 'elevations']) expect(differences(a[field], b[field])).toEqual([]);
+      expect(differences(a.items, b.items.filter(item => !item.attachment))).toEqual([]);
+      expect(differences(a.foundations, b.foundations.filter(foundation => !foundation.attachment))).toEqual([]);
+      expect([b.footprint.width, b.footprint.depth, b.footprint.enclosedOutline]).toEqual([10, 6, undefined]);
+      expect(enclosedArea(b)).toBe(60);
+      expect(differences(baseline.plan, changed.plan).every(path => /^plan\.(footprint\.outline|items|foundations|porch)(\.|$)/.test(path))).toBe(true);
+    },
+  },
+  family: {
+    design: { house: { family: 'gable-house' } }, recipe: recipeWith({ variant: 'gable-house' }), path: 'variant',
+    check(baseline, changed) {
+      const [a, b] = [baseline.plan.plan, changed.plan.plan];
+      // Long house: 10 × 6 m, eaves-front (the ridge along the front). Gable house: 6 × 9 m, gable-front (the ridge running back).
+      expect([a.footprint.width, a.footprint.depth, a.roofline, a.frame.yaw]).toEqual([10, 6, 'eaves-front', 0]);
+      expect([b.footprint.width, b.footprint.depth, b.roofline]).toEqual([6, 9, 'gable-front']);
+      expect(Math.abs(b.frame.yaw)).toBe(90);
+      expect(enclosedArea(b)).toBe(54);
+      // The other connected choices still apply to the new family: flush entry, earth floor, shingle, no porch.
+      for (const field of ['entry', 'floor', 'porch']) expect(b[field]).toBeUndefined();
+      expect(changed.plan.roof).toBe('shingle');
+    },
+  },
+};
+
+/** The measured effect of one run, for the log. */
+const measured = run => {
+  const plan = run.plan.plan;
+  return { variant: run.recipe.variant, footprint: `${plan.footprint.width}×${plan.footprint.depth}`, roofline: plan.roofline,
+    enclosedArea: enclosedArea(plan), threshold: (plan.entry?.threshold ?? plan.steps[0].translation).join(','),
+    floorTiles: plan.floor?.tiles.length ?? 0, floorArea: +(plan.floor?.tiles.reduce((sum, tile) => sum + tileArea(tile), 0) ?? 0).toFixed(4),
+    roof: run.plan.roof, porchSupports: plan.porch?.supports.length ?? 0,
+    attachedItems: plan.items.filter(item => item.attachment).length, attachedFootings: plan.foundations.filter(item => item.attachment).length };
+};
+
+test.skipIf(!assets)('each exposed design setting, changed alone from a flush long-house baseline, has its intended plan effect', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'procgen-outpost-design-'));
+  try {
+    const project = await openProject({ out, 'workflow-editor': editor, 'workflow-runner': runner, 'asset-tooling': resolve(assets) }, resolve(import.meta.dir, '../..'));
+    const shipped = JSON.parse(await readFile(project.workflow, 'utf8'));
+    const bake = async design => readRun(await project.bake(project.compile(JSON.stringify(planOnly(shipped, 7, design))), crypto.randomUUID()));
+    const baseline = await bake(designBaseline);
+    expect(baseline.recipe).toEqual(baselineRecipe);
+    const effects = { baseline: measured(baseline) };
+
+    for (const [name, setting] of Object.entries(designSettings)) {
+      const changed = await bake({ ...designBaseline, ...setting.design, house: { ...designBaseline.house, ...setting.design.house } });
+      // Exactly one input differs; the layout seed and every other choice reach the producer unchanged.
+      expect(changed.recipe).toEqual(setting.recipe);
+      expect(differences(baseline.recipe, changed.recipe)).toEqual([setting.path]);
+      expect(changed.recipe.seeds).toEqual({ layout: 7 });
+      try { setting.check(baseline, changed); } catch (error) { error.message = `${name}: ${error.message}`; throw error; }
+      effects[name] = measured(changed);
+
+      // Negative control: the unchanged baseline standing in for the changed run, as if the setting were ignored, fails the same check.
+      let ignored;
+      try { setting.check(baseline, baseline); } catch (error) { ignored = error; }
+      expect(ignored).toBeInstanceOf(Error);
+      console.log(`Outpost ${name} ignored, first failed check:`, ignored.message.split('\n').map(line => line.trim()).filter(Boolean).slice(0, 6).join(' '));
+    }
+    console.log('Outpost design effects (plan-only, layout seed 7):');
+    console.table(effects);
   } finally { await rm(out, { recursive: true, force: true }); }
 }, 120_000);
 
