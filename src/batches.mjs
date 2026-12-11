@@ -89,13 +89,16 @@ export async function runBatch(project, prepared, { id, emit = () => {}, signal,
     variations: prepared.variations.map(({ label, values }) => ({ label, values, status: 'pending' })),
   };
   // Serialise manifest writes; concurrent workers update different entries.
+  // Each state reaches onChange only after it is on disk, so a host restarted
+  // at any moment never reads an older status than a client has already seen.
   let writing = Promise.resolve();
   const save = () => {
     const snapshot = structuredClone(manifest);
-    onChange(snapshot);
-    writing = writing.then(() => writeManifest(project.out, snapshot));
+    writing = writing.then(() => writeManifest(project.out, snapshot)).then(() => onChange(snapshot));
     return writing;
   };
+  // The initial state has no earlier saved state to contradict, so it is published at once.
+  onChange(structuredClone(manifest));
   await save();
   let next = 0;
   async function worker() {
@@ -107,6 +110,8 @@ export async function runBatch(project, prepared, { id, emit = () => {}, signal,
       await save();
       emit(`Variation ${index + 1} of ${total}: ${entry.label}`);
       try {
+        // A cancellation that arrived while the manifest was being saved must not start a bake.
+        signal?.throwIfAborted();
         await project.bake(prepared.variations[index].compiled, entry.runId, line => emit(`[${entry.label}] ${line}`), { signal });
         const outcome = await project.completed(entry.runId);
         if (!outcome) throw new Error('The build produced no completed run');
