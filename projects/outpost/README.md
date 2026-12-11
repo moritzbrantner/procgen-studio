@@ -36,4 +36,4 @@ Open [the painted gable house workflow](painted-gable.workflow.json) for the sec
 
 For a quick plan without Blender, run the same command with `--workflow projects/outpost/plan.workflow.json`. Saved two-node house-to-plan projects also open in the current Studio.
 
-To run the producer integration tests, set `OUTPOST_ASSET_TOOLING` to its absolute checkout path and run `bun test projects/outpost/project.test.mjs`. Set `OUTPOST_MODEL_TEST=1` and `ASSET_TOOLING_BLENDER` to also test the complete model, offline packaging and component reuse on replay.
+To run the producer integration tests, set `OUTPOST_ASSET_TOOLING` to its absolute checkout path and run `bun test projects/outpost/project.test.mjs`. With the variable set, a missing planner or Workflow Editor or Runner build fails the file instead of skipping. The plan tests replay one saved plan-only house under two run IDs and require the same recipe and plan. Set `OUTPOST_MODEL_TEST=1` and `ASSET_TOOLING_BLENDER` to also test the complete model, offline packaging and component reuse on replay.
