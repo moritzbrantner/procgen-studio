@@ -2,9 +2,9 @@ import { test, expect } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { unzipSync } from 'fflate';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { openProject } from './project.mjs';
 
 const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? '../workflow-editor');
@@ -455,6 +455,65 @@ test.skipIf(!assets)('the producer\'s GEOS enclosure oracle accepts a Studio-bak
     expect(await readFile(join(run.dir, 'plan.json'), 'utf8')).toBe(run.planText);
   } finally { await rm(out, { recursive: true, force: true }); }
 }, 120_000);
+
+/** Every path under a Studio output directory (dot directories such as `.building-*` included) with its file's SHA-256, or null for a directory. */
+async function snapshot(dir) {
+  if (!existsSync(dir)) return {};
+  const paths = (await readdir(dir, { recursive: true })).sort();
+  return Object.fromEntries(await Promise.all(paths.map(async path => [path, (await stat(join(dir, path))).isDirectory()
+    ? null : createHash('sha256').update(await readFile(join(dir, path))).digest('hex')])));
+}
+
+test.skipIf(!assets)('the headless bake rejects an out-of-range or fractional layout seed without publishing a run', async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'procgen-outpost-bad-seed-'));
+  const out = join(temp, 'studio');
+  try {
+    const shipped = JSON.parse(await readFile(join(import.meta.dir, 'workflow.json'), 'utf8'));
+    /** `bun src/cli.mjs bake` as a subprocess on the plan-only graph with only the upstream layout seed replaced. */
+    const bake = async seed => {
+      const workflow = join(temp, `seed-${seed}.workflow.json`);
+      await writeFile(workflow, JSON.stringify(planOnly(shipped, seed), null, 2));
+      const result = Bun.spawnSync(['bun', 'src/cli.mjs', 'bake', '--project', 'projects/outpost/project.mjs', '--workflow', workflow, '--out', out,
+        '--asset-tooling', resolve(assets), '--workflow-editor', editor, '--workflow-runner', runner],
+      { cwd: resolve(import.meta.dir, '../..'), stdout: 'pipe', stderr: 'pipe' });
+      return { seed, exitCode: result.exitCode, stdout: result.stdout.toString().trim(), stderr: result.stderr.toString().trim() };
+    };
+    const sha256 = text => createHash('sha256').update(text).digest('hex');
+    const expectPublished = async (result, layout) => {
+      expect({ seed: result.seed, exitCode: result.exitCode, stderr: result.stderr })
+        .toEqual({ seed: layout, exitCode: 0, stderr: 'Plan the house with Asset Tooling\nDraw the floor plan' });
+      expect(result.stdout).toStartWith(join(out, 'runs') + '/');
+      const run = await readRun(result.stdout);
+      expect(run.recipe.seeds).toEqual({ layout });
+      expect(run.plan.plan.items.length).toBeGreaterThan(0);
+      expect([run.receipt.planSha256, run.receipt.recipeSha256]).toEqual([sha256(run.planText), sha256(run.recipeText)]);
+      expect(run.receipt.evidence.runId).toBe(result.stdout.split('/').at(-1));
+      return run;
+    };
+
+    // Positive control: seed 0 reaches the real planner and publishes plan, recipe and receipt, so missing prerequisites cannot pass as rejections.
+    const valid = await expectPublished(await bake(0), 0);
+    const before = await snapshot(out);
+    expect(Object.keys(before).filter(path => path.endsWith('workflow.receipt.json'))).toEqual([relative(out, join(valid.dir, 'workflow.receipt.json'))]);
+
+    // The producer's seed domain (Asset Tooling src/outpost-house-recipe.ts, SEED_MAX = 2 ** 31 - 1) is the integers 0..2147483647.
+    for (const seed of [-1, 0.5, 2147483648]) {
+      const rejected = await bake(seed);
+      console.log(`Outpost bake with layout seed ${seed}:`, JSON.stringify({ exitCode: rejected.exitCode, stdout: rejected.stdout, stderr: rejected.stderr }));
+      // Studio's graph check rejects it before the planner runs (no progress line), naming the setting and its allowed range.
+      expect(rejected).toEqual({ seed, exitCode: 1, stdout: '', stderr: 'Layout seed must be an integer from 0 to 2147483647' });
+      // Nothing published, staged or changed: the output tree, the valid run's files included byte for byte, is identical.
+      expect(differences(before, await snapshot(out))).toEqual([]);
+    }
+
+    // The documented maximum is accepted. Its run is the only change, which also shows that the snapshot comparison sees a published run.
+    const highest = await expectPublished(await bake(2147483647), 2147483647);
+    const added = differences(before, await snapshot(out));
+    expect(added).toContain(relative(out, join(highest.dir, 'workflow.receipt.json')));
+    expect(added.every(path => path.startsWith(relative(out, highest.dir)))).toBe(true);
+    expect(await readRun(valid.dir)).toEqual(valid);
+  } finally { await rm(temp, { recursive: true, force: true }); }
+}, 60_000);
 
 test('the shipped graph compiles to a model workflow and rejects duplicate wires', async () => {
   const project = await openProject({ 'workflow-editor': editor, 'workflow-runner': runner }, resolve(import.meta.dir, '../..'));
