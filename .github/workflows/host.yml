@@ -11,4 +11,4 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
-      - run: bun test ./test projects/outpost/catalog.test.ts projects/outpost/viewer.test.mjs projects/settlement/catalog.test.mjs projects/settlement/viewer.test.mjs
+      - run: bun test ./test projects/outpost/catalog.test.ts projects/outpost/viewer.test.mjs projects/settlement/catalog.test.mjs projects/settlement/viewer.test.mjs projects/field-path/wfc.test.mjs projects/field-path/viewer.test.mjs
