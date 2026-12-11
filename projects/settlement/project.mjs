@@ -119,7 +119,7 @@ export async function openProject(values, studio) {
         const shown = await Promise.all(products.map(async product => ({
           id: product.nodeId, assetId: product.assetId, label: product.label, family: product.family, status: 'generated',
           glb: await readFile(join(stage, product.files.model.path)), bounds: product.model.bounds,
-          downloads: Object.fromEntries(downloadRoles.map(name => [name, product.files[name].path])),
+          downloads: Object.fromEntries(downloadRoles.filter(name => product.files[name]).map(name => [name, product.files[name].path])),
         })));
         const inventory = [...catalog.entries.values()].filter(entry => !generated.has(entry.id)).map(entry => ({
           id: 'catalog:' + entry.id, assetId: entry.id, label: entry.label, family: entry.family, status: 'executable',
@@ -177,7 +177,7 @@ export async function openProject(values, studio) {
       }
       const key = unique.has(product.key) ? `${product.key}.${product.index + 1}` : product.key;
       unique.add(key);
-      return { key, ...Object.fromEntries(downloadRoles.map(name => [name, prefix + product.files[name].path])) };
+      return { key, ...Object.fromEntries(downloadRoles.filter(name => product.files[name]).map(name => [name, prefix + product.files[name].path])) };
     });
     if (Object.values(evidence.results).filter(result => result?.outputs?.asset).length !== products.length) {
       throw new Error('Incomplete settlement product receipt');

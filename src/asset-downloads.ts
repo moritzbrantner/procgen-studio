@@ -2,7 +2,9 @@ export const downloadLabels = {
   archive: "asset",
   recipe: "recipe",
   model: "GLB",
+  sidecar: "sidecar",
   descriptor: "descriptor",
+  receipt: "receipt",
   provenance: "provenance",
 } as const;
 

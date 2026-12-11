@@ -1,0 +1,229 @@
+{
+  "schema": "geometry-nodes-library-v1",
+  "library": {
+    "id": "asset-tooling.geometry-nodes",
+    "version": 1,
+    "path": "adapters/blender/geometry_nodes_library.py",
+    "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+  },
+  "blenderVersion": "5.3.0",
+  "groups": [
+    {
+      "description": "Scatter points over a mesh surface at a density, seeded. Points come out as a point cloud carrying each point's surface normal (`surface_normal`); Instances places the optional Instance geometry on every point, aligned to the surface when asked.",
+      "diagnostics": [],
+      "inputs": [
+        {
+          "default": null,
+          "description": "The mesh whose faces receive the points.",
+          "identifier": "Socket_0",
+          "max": null,
+          "min": null,
+          "name": "Surface",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": 10,
+          "description": "Points per square metre of surface.",
+          "identifier": "Socket_1",
+          "max": 10000,
+          "min": 0,
+          "name": "Density",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 0,
+          "description": "Random seed: another seed places the points elsewhere.",
+          "identifier": "Socket_2",
+          "max": 2147483647,
+          "min": 0,
+          "name": "Seed",
+          "subtype": null,
+          "supported": true,
+          "type": "INT"
+        },
+        {
+          "default": null,
+          "description": "Geometry placed on every point in Instances (optional).",
+          "identifier": "Socket_3",
+          "max": null,
+          "min": null,
+          "name": "Instance",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": 1,
+          "description": "Uniform scale of every instance.",
+          "identifier": "Socket_4",
+          "max": 1000,
+          "min": 0,
+          "name": "Instance Scale",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": true,
+          "description": "Rotate each instance so its +Z follows the surface normal.",
+          "identifier": "Socket_5",
+          "max": null,
+          "min": null,
+          "name": "Align to Normal",
+          "subtype": null,
+          "supported": true,
+          "type": "BOOLEAN"
+        }
+      ],
+      "name": "Scatter on Surface",
+      "outputs": [
+        {
+          "default": null,
+          "description": "The scattered points (a point cloud with `surface_normal`).",
+          "identifier": "Socket_6",
+          "max": null,
+          "min": null,
+          "name": "Points",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": null,
+          "description": "Instance placed on every point (instances).",
+          "identifier": "Socket_7",
+          "max": null,
+          "min": null,
+          "name": "Instances",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "supported": true
+    },
+    {
+      "description": "Sweep a round profile along every spline of a curve into a smooth-shaded tube mesh, with UVs: U runs along the curve and V around the profile (`UVMap`).",
+      "diagnostics": [],
+      "inputs": [
+        {
+          "default": null,
+          "description": "The curves to sweep along.",
+          "identifier": "Socket_0",
+          "max": null,
+          "min": null,
+          "name": "Curve",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": 0.1,
+          "description": "Tube radius in metres.",
+          "identifier": "Socket_1",
+          "max": 100,
+          "min": 0.001,
+          "name": "Radius",
+          "subtype": "DISTANCE",
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 8,
+          "description": "Vertices around the profile.",
+          "identifier": "Socket_2",
+          "max": 256,
+          "min": 3,
+          "name": "Resolution",
+          "subtype": null,
+          "supported": true,
+          "type": "INT"
+        },
+        {
+          "default": false,
+          "description": "Close the ends of open splines.",
+          "identifier": "Socket_3",
+          "max": null,
+          "min": null,
+          "name": "Fill Caps",
+          "subtype": null,
+          "supported": true,
+          "type": "BOOLEAN"
+        }
+      ],
+      "name": "Curve to Mesh",
+      "outputs": [
+        {
+          "default": null,
+          "description": "The swept tube mesh.",
+          "identifier": "Socket_4",
+          "max": null,
+          "min": null,
+          "name": "Mesh",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "supported": true
+    },
+    {
+      "description": "Cut the Cutter's volume out of the Mesh (an exact boolean difference). The result keeps the Mesh's materials and UVs and takes the Cutter's materials on the cut faces.",
+      "diagnostics": [],
+      "inputs": [
+        {
+          "default": null,
+          "description": "The closed mesh to cut.",
+          "identifier": "Socket_0",
+          "max": null,
+          "min": null,
+          "name": "Mesh",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": null,
+          "description": "The closed mesh whose volume is removed.",
+          "identifier": "Socket_1",
+          "max": null,
+          "min": null,
+          "name": "Cutter",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": false,
+          "description": "Tolerate meshes that are not closed, more slowly.",
+          "identifier": "Socket_2",
+          "max": null,
+          "min": null,
+          "name": "Hole Tolerant",
+          "subtype": null,
+          "supported": true,
+          "type": "BOOLEAN"
+        }
+      ],
+      "name": "Boolean Cut",
+      "outputs": [
+        {
+          "default": null,
+          "description": "The Mesh without the Cutter's volume.",
+          "identifier": "Socket_3",
+          "max": null,
+          "min": null,
+          "name": "Mesh",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "supported": true
+    }
+  ]
+}
