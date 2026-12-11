@@ -22,6 +22,15 @@ ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects
 
 For a plan-only session, add `--workflow projects/outpost/plan.workflow.json`. This uses the same planner without invoking Blender.
 
+## Lay out field paths
+
+Choose a grid size, layout seed, tile weights and pinned cells. Wave Function Collapse then generates a closed network of farm paths. The rust-kernels `wfc-simple-tiled` solver arranges Asset Tooling's 16 textured field-path tiles by their own connection metadata. The producer composes the layout image, and Studio shows it with each cell's tile code and the inputs needed to replay it. A contradiction or an exhausted solver budget fails the run with the reason. [Field-path workflow, prerequisites and replay](projects/field-path/README.md)
+
+```sh
+bun src/cli.mjs studio --project projects/field-path/project.mjs --asset-tooling ../asset-tooling \
+  --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled --out ../artifacts/field-path --port 4785
+```
+
 ## Run Greyhaven
 
 Use Bun and working checkouts of Workflow Editor, Workflow Runner, Asset Tooling and MMORPG. The R077 adapter uses the existing MMORPG terrain authoring environment, its fetched assets and the producer’s Blender toolchain. Build Workflow Editor’s distribution and example stylesheet and Workflow Runner’s distribution in their own checkouts. The [R077 generation guide](https://github.com/moenarch-games/mmorpg/blob/agent/r077-wooded-hills/docs/reviews/r077-wooded-hills/README.md) includes the asset and district setup.
@@ -69,7 +78,7 @@ The Studio owns its local HTTP interface, run controls, artifact delivery and sh
 
 ## Verification
 
-Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP.
+Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.mjs` (see each project's README).
 
 The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
 
