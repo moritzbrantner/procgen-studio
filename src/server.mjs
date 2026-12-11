@@ -1,9 +1,14 @@
 import { realpath } from 'node:fs/promises';
 import { basename, join, relative, sep } from 'node:path';
 import { downloadRoles } from './asset-downloads.ts';
+import { batchConcurrency, batchIdPattern, prepareBatch, readBatch, runBatch } from './batches.mjs';
+import { comparePage } from './compare.mjs';
 
 const runId = '[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}';
 const poll = new RegExp('^/api/runs/(' + runId + ')$');
+const batchPoll = new RegExp('^/api/batches/(' + runId + ')$');
+// A batch request carries the workflow plus a short list of varied settings.
+const batchOverheadBytes = 16 * 1024;
 const artifact = new RegExp('^/runs/(' + runId + ')/(.+)$');
 const json = (value, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 const message = error => error instanceof Error ? error.message : String(error);
@@ -16,15 +21,69 @@ async function runFile(out, id, name) {
   return Bun.file(target);
 }
 
+function refuseSubmission(request, url) {
+  if (request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) return json({ error: 'Foreign origin' }, 403);
+  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return json({ error: 'Expected JSON' }, 415);
+}
+
 export function serveStudio(project, initial, port) {
   const jobs = new Map();
   const cancellations = new Map();
+  const batches = new Map();
   let active = false;
-  const server = Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: project.maxDocumentBytes, async fetch(request) {
+  const tooLarge = () => json({ error: 'The workflow exceeds ' + project.maxDocumentBytes + ' bytes' }, 413);
+  const batchState = async id => {
+    const job = batches.get(id);
+    if (job) return { ...job.manifest, events: job.events, ...(job.error ? { status: 'failed', error: job.error } : {}) };
+    return readBatch(project.out, id);
+  };
+  const server = Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: project.maxDocumentBytes + batchOverheadBytes, async fetch(request) {
     const url = new URL(request.url);
     if (url.host !== server.url.host) return json({ error: 'Use the local studio address' }, 403);
     try {
       if (request.method === 'GET' && url.pathname === '/') return Response.redirect(new URL('/studio', server.url));
+      if (request.method === 'GET' && url.pathname === '/studio/compare') {
+        const id = url.searchParams.get('batch') ?? '';
+        if (!batchIdPattern.test(id)) return json({ error: 'Invalid batch ID' }, 400);
+        const manifest = await batchState(id);
+        if (!manifest) return json({ error: 'Unknown batch' }, 404);
+        return new Response(comparePage(manifest), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+      if (request.method === 'POST' && url.pathname === '/api/batches') {
+        const refused = refuseSubmission(request, url);
+        if (refused) return refused;
+        if (active) return json({ error: 'A workflow is already running' }, 409);
+        const body = JSON.parse(await request.text());
+        if (body === null || typeof body !== 'object' || Array.isArray(body)) throw new Error('Expected a workflow and the settings to vary');
+        if (Buffer.byteLength(JSON.stringify(body.workflow ?? null)) > project.maxDocumentBytes) return tooLarge();
+        const concurrency = batchConcurrency(body.concurrency, project);
+        const prepared = await prepareBatch(project, body.workflow, body.axes);
+        if (active) return json({ error: 'A workflow is already running' }, 409);
+        const id = crypto.randomUUID();
+        const controller = new AbortController();
+        const job = { manifest: undefined, events: [], controller };
+        active = true;
+        batches.set(id, job);
+        if (batches.size > 16) batches.delete(batches.keys().next().value);
+        void runBatch(project, prepared, { id, concurrency, signal: controller.signal,
+          emit: line => { if (job.events.length < 5000) job.events.push(line); },
+          onChange: manifest => { job.manifest = manifest; } })
+          .catch(error => { job.error = message(error); })
+          .finally(() => { job.controller = undefined; active = false; });
+        return json({ id, count: prepared.variations.length, compare: '/studio/compare?batch=' + id }, 202);
+      }
+      const batchMatch = batchPoll.exec(url.pathname);
+      if (request.method === 'GET' && batchMatch) {
+        const state = await batchState(batchMatch[1]);
+        return state ? json(state) : json({ error: 'Unknown batch' }, 404);
+      }
+      if (request.method === 'DELETE' && batchMatch) {
+        if (request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) return json({ error: 'Foreign origin' }, 403);
+        const controller = batches.get(batchMatch[1])?.controller;
+        if (!controller) return json({ error: 'No running batch at this address' }, 409);
+        controller.abort(new Error('Variations cancelled'));
+        return json({ status: 'cancelling' }, 202);
+      }
       if (request.method === 'GET' && url.pathname === '/studio') {
         const id = url.searchParams.get('run');
         const file = id && new RegExp('^' + runId + '$').test(id)
@@ -32,10 +91,12 @@ export function serveStudio(project, initial, port) {
         return new Response(project.author(file), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
       }
       if (request.method === 'POST' && url.pathname === '/api/runs') {
-        if (request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) return json({ error: 'Foreign origin' }, 403);
-        if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return json({ error: 'Expected JSON' }, 415);
+        const refused = refuseSubmission(request, url);
+        if (refused) return refused;
         if (active) return json({ error: 'A workflow is already running' }, 409);
-        const compiled = await project.compile(await request.text());
+        const text = await request.text();
+        if (Buffer.byteLength(text) > project.maxDocumentBytes) return tooLarge();
+        const compiled = await project.compile(text);
         if (active) return json({ error: 'A workflow is already running' }, 409);
         const id = crypto.randomUUID();
         const job = { status: 'running', events: [] };

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { linkCamera } from './camera-link.mjs';
 
 // A rendering surface shared by model inspectors. Domain-specific selection and
 // framing stay with the caller; this owns only rendering and camera input.
@@ -32,6 +33,7 @@ export function createModelStage(viewport, label) {
     render();
   };
   controls.addEventListener('change', render);
+  const shareCamera = linkCamera({ camera, controls, render });
   renderer.domElement.tabIndex = 0;
   renderer.domElement.setAttribute('aria-label', label);
   renderer.domElement.addEventListener('keydown', event => {
@@ -46,6 +48,7 @@ export function createModelStage(viewport, label) {
     spherical.makeSafe();
     camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
     controls.update();
+    shareCamera();
   });
   new ResizeObserver(resize).observe(viewport);
   return { renderer, scene, camera, controls, sun, render, resize };

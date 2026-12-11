@@ -186,5 +186,25 @@ export async function openProject(values, studio) {
     return { status: 'succeeded', events: [], viewer: prefix + 'explore.html', receipt: prefix + receiptName, assetOutputs };
   }
 
-  return { out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, supportsCancellation: true, author, compile, bake, completed };
+  async function metrics(id) {
+    // completed() verifies the receipt and every product file before anything is read here.
+    if (!await completed(id)) throw new Error('Unknown settlement run');
+    const root = join(out, 'runs', id);
+    const { products } = await Bun.file(join(root, receiptName)).json();
+    const props = await Promise.all(products.map(async product => ({
+      label: product.label,
+      triangles: (await Bun.file(join(root, product.files.descriptor.path)).json()).triangles,
+      bytes: product.files.model.byteLength,
+    })));
+    return {
+      Props: props.length,
+      Triangles: props.reduce((sum, prop) => sum + prop.triangles, 0),
+      'Model size (MB)': Math.round(props.reduce((sum, prop) => sum + prop.bytes, 0) / 1e4) / 100,
+      ...(props.length <= 8 ? Object.fromEntries(props.map((prop, index) => [
+        props.filter(other => other.label === prop.label).length > 1 ? `${prop.label} ${index + 1} triangles` : `${prop.label} triangles`,
+        prop.triangles,
+      ])) : {}),
+    };
+  }
+  return { out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, supportsCancellation: true, author, compile, bake, completed, metrics };
 }

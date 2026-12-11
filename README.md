@@ -38,6 +38,18 @@ Open the local address printed by the command. In the regional graph, **Plan the
 
 Use `editor` instead of `studio` to export an offline editor into the output directory. Use `bake --workflow path/to/workflow.json` for headless replay. The project selects its own default graph and publishes its own completed run after verification.
 
+## Compare variations
+
+Open **Variations** above the graph, add the settings you want to vary, and give each a list such as `77, 78, 79` or an inclusive range such as `0..10:2.5`. Studio bakes every combination, up to 16 runs, as ordinary verified runs. **Compare variations** opens a grid of the viewers with linked cameras and a table of the varied values and each project’s metrics. Columns that are the same in every finished variation are dimmed. Select **Use these values** to open a variation’s graph in the editor and save it.
+
+The same batch runs headlessly. Each `--vary` names a node ID and a setting path:
+
+```sh
+bun src/cli.mjs bake --project projects/outpost/project.mjs --vary house.family=long-house,hall-house --vary layout.layoutSeed=7..9
+```
+
+Every variation is compiled before anything bakes, so one invalid value, a setting fed by a connection or more than 16 combinations rejects the whole batch. A failed variation is recorded and the others continue. Variations bake one at a time unless the project declares `maxConcurrentBakes` and you pass `--concurrency`. The batch manifest is saved as `out/batches/<id>.json`, and `/studio/compare?batch=<id>` shows it in the local studio, including batches baked from the command line.
+
 ## Project boundary
 
 A local adapter exports `openProject(options, studioRoot)` and optionally an `options` table for project-specific CLI flags. It supplies the default workflow path, output directory, document-size limit and these functions:
@@ -49,6 +61,9 @@ A local adapter exports `openProject(options, studioRoot)` and optionally an `op
 | `bake(compiled, id, onEvent)` | Execute the graph with the producer, verify its outputs, and publish the run under `out/runs/<id>`. |
 | `completed(id)` | Return the verified viewer, receipt and downloadable artifact URLs for a finished run. This also restores runs after restarting the host. |
 | `offline(id, products)` | Optionally package the project’s verified offline distribution. |
+| `metrics(id)` | Optionally return up to 32 flat values, such as triangle counts or areas, for the variation comparison table. |
+
+A viewer embedded in the comparison page links its camera by posting `{ type: 'procgen-studio:camera', position, target }` to its parent after the person moves the camera, and by applying `{ type: 'procgen-studio:set-camera', position, target }`. Viewers built on the shared model stage do this already; [`src/model-viewer/camera-link.mjs`](src/model-viewer/camera-link.mjs) implements the protocol for other OrbitControls viewers.
 
 The Studio owns its local HTTP interface, run controls, artifact delivery and shared workbench. Workflow Editor owns DAG authoring and persistence. Workflow Runner executes the graph. Producers supply the mathematics and assets. The game owns its regional placement, gameplay and acceptance decisions. Production Studio retains its review and approval process.
 
