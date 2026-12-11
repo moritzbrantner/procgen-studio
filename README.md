@@ -22,6 +22,24 @@ ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects
 
 For a plan-only session, add `--workflow projects/outpost/plan.workflow.json`. This uses the same planner without invoking Blender.
 
+## Lay out field paths
+
+Choose a grid size, layout seed, tile weights and pinned cells. Wave Function Collapse then generates a closed network of farm paths. The rust-kernels `wfc-simple-tiled` solver arranges Asset Tooling's 16 textured field-path tiles by their own connection metadata. The producer composes the layout image, and Studio shows it with each cell's tile code and the inputs needed to replay it. A contradiction or an exhausted solver budget fails the run with the reason. [Field-path workflow, prerequisites and replay](projects/field-path/README.md)
+
+```sh
+bun src/cli.mjs studio --project projects/field-path/project.mjs --asset-tooling ../asset-tooling \
+  --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled --out ../artifacts/field-path --port 4785
+```
+
+## Compose Geometry Nodes groups
+
+Build geometry from the groups in Asset Tooling's reviewed Geometry Nodes library, such as Scatter on Surface, Curve to Mesh and Boolean Cut. The palette offers every group the library can run. A group's inputs are inspector settings and ports, and its geometry ports connect meshes, curves and point clouds to the next group. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the cache. Select a node after a run to see its geometry, including curves and points, in 3D and download it with its receipt. A graph saved against an older group interface is reported when it is opened. [Geometry workflow, prerequisites and replay](projects/geometry/README.md)
+
+```sh
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
+  --asset-tooling ../asset-tooling --out ../artifacts/geometry --port 4786
+```
+
 ## Run Greyhaven
 
 Use Bun and working checkouts of Workflow Editor, Workflow Runner, Asset Tooling and MMORPG. The R077 adapter uses the existing MMORPG terrain authoring environment, its fetched assets and the producer’s Blender toolchain. Build Workflow Editor’s distribution and example stylesheet and Workflow Runner’s distribution in their own checkouts. The [R077 generation guide](https://github.com/moenarch-games/mmorpg/blob/agent/r077-wooded-hills/docs/reviews/r077-wooded-hills/README.md) includes the asset and district setup.
@@ -38,6 +56,18 @@ Open the local address printed by the command. In the regional graph, **Plan the
 
 Use `editor` instead of `studio` to export an offline editor into the output directory. Use `bake --workflow path/to/workflow.json` for headless replay. The project selects its own default graph and publishes its own completed run after verification.
 
+## Compare variations
+
+Open **Variations** above the graph, add the settings you want to vary, and give each a list such as `77, 78, 79` or an inclusive range such as `0..10:2.5`. Studio bakes every combination, up to 16 runs, as ordinary verified runs. **Compare variations** opens a grid of the viewers with linked cameras and a table of the varied values and each project’s metrics. Columns that are the same in every finished variation are dimmed. Select **Use these values** to open a variation’s graph in the editor and save it.
+
+The same batch runs headlessly. Each `--vary` names a node ID and a setting path:
+
+```sh
+bun src/cli.mjs bake --project projects/outpost/project.mjs --vary house.family=long-house,hall-house --vary layout.layoutSeed=7..9
+```
+
+Every variation is compiled before anything bakes, so one invalid value, a setting fed by a connection or more than 16 combinations rejects the whole batch. A failed variation is recorded and the others continue. Variations bake one at a time unless the project declares `maxConcurrentBakes` and you pass `--concurrency`. The batch manifest is saved as `out/batches/<id>.json`, and `/studio/compare?batch=<id>` shows it in the local studio, including batches baked from the command line.
+
 ## Project boundary
 
 A local adapter exports `openProject(options, studioRoot)` and optionally an `options` table for project-specific CLI flags. It supplies the default workflow path, output directory, document-size limit and these functions:
@@ -49,12 +79,17 @@ A local adapter exports `openProject(options, studioRoot)` and optionally an `op
 | `bake(compiled, id, onEvent)` | Execute the graph with the producer, verify its outputs, and publish the run under `out/runs/<id>`. |
 | `completed(id)` | Return the verified viewer, receipt and downloadable artifact URLs for a finished run. This also restores runs after restarting the host. |
 | `offline(id, products)` | Optionally package the project’s verified offline distribution. |
+| `metrics(id)` | Optionally return up to 32 flat values, such as triangle counts or areas, for the variation comparison table. |
+
+A viewer embedded in the comparison page links its camera by posting `{ type: 'procgen-studio:camera', position, target }` to its parent after the person moves the camera, and by applying `{ type: 'procgen-studio:set-camera', position, target }`. Viewers built on the shared model stage do this already; [`src/model-viewer/camera-link.mjs`](src/model-viewer/camera-link.mjs) implements the protocol for other OrbitControls viewers.
+
+A project catalog may also export `reviewDocument(document)`, which returns messages that the editor shows when a graph is opened, and `knownKind(kind)`, which accepts saved node kinds beyond its templates. The Geometry catalog uses both to report changed group interfaces. With the `nodeViewerAction` presentation text, the editor adds a link for the selected node that opens the run's viewer at `#node=<id>`.
 
 The Studio owns its local HTTP interface, run controls, artifact delivery and shared workbench. Workflow Editor owns DAG authoring and persistence. Workflow Runner executes the graph. Producers supply the mathematics and assets. The game owns its regional placement, gameplay and acceptance decisions. Production Studio retains its review and approval process.
 
 ## Verification
 
-Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP.
+Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.mjs` (see each project's README).
 
 The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
 
