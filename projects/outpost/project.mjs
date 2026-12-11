@@ -150,6 +150,24 @@ export async function openProject(values, studio) {
     return { status: 'succeeded', events: [], viewer: prefix + 'explore.html', receipt: prefix + 'workflow.receipt.json',
       ...(model ? { offline: prefix + 'house-project.zip' } : {}), assetOutputs };
   }
-  return { out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, author, compile, bake, completed,
+  async function metrics(id) {
+    const root = join(out, 'runs', id);
+    const { model } = await Bun.file(join(root, 'workflow.receipt.json')).json();
+    const { plan } = await Bun.file(join(root, 'plan.json')).json();
+    // A recessed entry records its enclosed outline; a flush plan is the full rectangle.
+    const outline = plan.footprint.enclosedOutline;
+    const area = outline ? Math.abs(outline.reduce((sum, [x, z], i) => {
+      const [nx, nz] = outline[(i + 1) % outline.length];
+      return sum + x * nz - nx * z;
+    }, 0)) / 2 : plan.footprint.width * plan.footprint.depth;
+    return {
+      'Footprint (m)': `${plan.footprint.width} × ${plan.footprint.depth}`,
+      'Enclosed area (m²)': Math.round(area * 100) / 100,
+      Modules: plan.items.length,
+      ...(model ? { Triangles: model.triangles, Materials: model.materials.length,
+        'Model size (MB)': Math.round(model.byteLength / 1e4) / 100 } : {}),
+    };
+  }
+  return { out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, author, compile, bake, completed, metrics,
     offline: id => join(out, 'runs', id, 'house-project.zip'), offlineFilename: 'outpost-house-project.zip' };
 }

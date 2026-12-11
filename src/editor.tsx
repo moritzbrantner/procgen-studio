@@ -13,6 +13,7 @@ import {
 import { nodeKinds, nodeTemplates, upgradeDocument } from "procgen:catalog";
 import project from "procgen:project";
 import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloads";
+import { VariationsPanel } from "./variations-panel";
 
 type WorkflowData = Record<string, unknown>;
 type WorkflowFile = ReturnType<typeof parseWorkflowEditorDocumentFile<WorkflowData, WorkflowData>>;
@@ -157,6 +158,7 @@ function StudioEditor({
   const [outcome, setOutcome] = useState<RunStatus>();
   const [cancelPath, setCancelPath] = useState<string>();
   const [submitted, setSubmitted] = useState<WorkflowEditorDocument>();
+  const [variationsBusy, setVariationsBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef<AbortController>(null);
   const restoreRef = useRef<AbortController>(null);
@@ -231,7 +233,7 @@ function StudioEditor({
   }
 
   async function bake() {
-    if (!hosted || requestRef.current) {
+    if (!hosted || requestRef.current || variationsBusy) {
       return;
     }
     restoreRef.current?.abort();
@@ -320,7 +322,7 @@ function StudioEditor({
             <button
               className="r077-run"
               type="button"
-              disabled={running}
+              disabled={running || variationsBusy}
               onClick={() => void bake()}
             >
               {running ? project.buildingAction : project.buildAction}
@@ -361,6 +363,15 @@ function StudioEditor({
               </div>
             ))}
           </details>
+        )}
+        {hosted && (
+          <VariationsPanel
+            document={document}
+            templates={nodeTemplates}
+            workflow={saved}
+            busy={running || variationsBusy}
+            onBusyChange={setVariationsBusy}
+          />
         )}
         {outcome && outcome.events.length > 0 && (
           <details>

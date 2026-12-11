@@ -3,9 +3,32 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { serveStudio } from './server.mjs';
+import { batchConcurrency, prepareBatch, runBatch } from './batches.mjs';
+import { formatValue, parseAxisArgument } from './variations.mjs';
 
-const usage = 'bun src/cli.mjs [studio|editor|bake] --project <local adapter.mjs> [--workflow FILE] [--out DIR] [--port NUMBER]';
-const standard = Object.fromEntries(['project', 'workflow', 'out', 'port'].map(key => [key, { type: 'string' }]));
+const usage = 'bun src/cli.mjs [studio|editor|bake] --project <local adapter.mjs> [--workflow FILE] [--out DIR] [--port NUMBER]\n' +
+  '  bake --vary NODE.SETTING=VALUES [--vary …] [--concurrency N]   bake every combination, for example --vary terrain.worksSeed=77,78 --vary terrain.shorelineTrim=0..10:5';
+const standard = {
+  ...Object.fromEntries(['project', 'workflow', 'out', 'port', 'concurrency'].map(key => [key, { type: 'string' }])),
+  vary: { type: 'string', multiple: true },
+};
+
+async function bakeVariations(project, source, values, signal) {
+  const axes = values.vary.map(parseAxisArgument);
+  const concurrency = batchConcurrency(values.concurrency, project);
+  const prepared = await prepareBatch(project, JSON.parse(source), axes);
+  const id = crypto.randomUUID();
+  console.error(`Baking ${prepared.variations.length} variations (batch ${id})`);
+  const manifest = await runBatch(project, prepared, { id, concurrency, signal, emit: line => console.error(line) });
+  for (const entry of manifest.variations) {
+    const values = Object.entries(entry.values).map(([key, value]) => `${key}=${formatValue(value)}`).join(' ');
+    const detail = entry.status === 'succeeded' ? join(project.out, 'runs', entry.runId) : entry.error ?? '';
+    console.log([entry.status, values, detail].join('\t'));
+  }
+  console.error(`Batch manifest: ${join(project.out, 'batches', id + '.json')}`);
+  console.error(`Compare in the local studio at /studio/compare?batch=${id}`);
+  if (manifest.variations.some(entry => entry.status !== 'succeeded')) process.exitCode = 1;
+}
 
 export async function runStudio(args, defaultAdapter) {
   if (args.includes('--help') || (!args.length && !defaultAdapter)) { console.log(usage); return; }
@@ -20,6 +43,17 @@ export async function runStudio(args, defaultAdapter) {
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Expected a local TCP port');
   const project = await adapter.openProject(values, resolve(import.meta.dir, '..'));
   const source = await readFile(values.workflow ?? project.workflow, 'utf8');
+  if (values.vary?.length && action !== 'bake') throw new Error('--vary applies only to bake');
+  if (values.concurrency !== undefined && !values.vary?.length) throw new Error('--concurrency applies only to --vary');
+  if (values.vary?.length) {
+    const controller = new AbortController();
+    const stop = () => controller.abort(new Error('Variations interrupted'));
+    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
+    try { await bakeVariations(project, source, values, controller.signal); } finally {
+      for (const signal of ['SIGINT', 'SIGTERM']) process.removeListener(signal, stop);
+    }
+    return;
+  }
   const compiled = await project.compile(source);
   if (action === 'editor') {
     await mkdir(project.out, { recursive: true });
