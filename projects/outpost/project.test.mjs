@@ -375,6 +375,87 @@ test.skipIf(!assets)('each exposed design setting, changed alone from a flush lo
   } finally { await rm(out, { recursive: true, force: true }); }
 }, 120_000);
 
+/**
+ * The requested house, stated from the long house's published contract (Asset Tooling assets/recipes/outpost-house.json) rather than read from the plan:
+ * 10 × 6 m with its eave to the front, and a front elevation of window, half wall and window (2 + 1 + 2 m) before the door bay, so the bay starts 5 m from the left.
+ */
+const oracleCase = ['--length', '10', '--span', '6', '--roofline', 'eaves-front', '--door-slot', '5', '--entry', 'recessed', '--attachment', 'none'];
+
+/** Asset Tooling's own GEOS enclosure check (scripts/verify-outpost-house-enclosures.py), run with uv on one plan file. Missing uv, Python or Shapely fails here. */
+function runOracle(plan) {
+  const script = join(resolve(assets), 'scripts/verify-outpost-house-enclosures.py');
+  const uv = process.env.OUTPOST_UV ?? 'uv';
+  let result;
+  try {
+    result = Bun.spawnSync([uv, 'run', '--script', script, ...(plan ? ['--plan', plan, ...oracleCase] : ['--help'])], { stdout: 'pipe', stderr: 'pipe' });
+  } catch (error) {
+    throw new Error(`The enclosure oracle needs uv (OUTPOST_UV, default "uv") to run ${script} with its Shapely dependency: ${error.message}`);
+  }
+  const [stdout, stderr] = [result.stdout.toString(), result.stderr.toString()];
+  if (!plan) {
+    if (result.exitCode !== 0) throw new Error(`The enclosure oracle could not start (uv, Python or Shapely missing?), exit ${result.exitCode}:\n${stderr}`);
+    if (!stdout.includes('--plan')) throw new Error(`${script} has no --plan interface; it needs moritzbrantner/asset-tooling#1107`);
+    return stdout;
+  }
+  let verdict;
+  try { verdict = JSON.parse(stdout); } catch { throw new Error(`The enclosure oracle gave no verdict for ${plan} (exit ${result.exitCode}):\n${stderr}`); }
+  return { exitCode: result.exitCode, ...verdict };
+}
+
+test.skipIf(!assets)('the producer\'s GEOS enclosure oracle accepts a Studio-baked recessed long house and rejects broken copies of it', async () => {
+  runOracle();
+  const out = await mkdtemp(join(tmpdir(), 'procgen-outpost-oracle-'));
+  try {
+    const project = await openProject({ out, 'workflow-editor': editor, 'workflow-runner': runner, 'asset-tooling': resolve(assets) }, resolve(import.meta.dir, '../..'));
+    const shipped = JSON.parse(await readFile(project.workflow, 'utf8'));
+    const run = await readRun(await project.bake(project.compile(JSON.stringify(planOnly(shipped, 7,
+      { house: { family: 'long-house', entry: 'recessed', flooring: 'planks' }, attachment: 'none' }))), crypto.randomUUID()));
+    expect(run.recipe).toEqual({ variant: 'long-house',
+      set: { entryProfile: 'recessed', flooring: 'planks', partition: null, roof: 'slate', attachment: 'none' }, seeds: { layout: 7 } });
+
+    // The exact plan.json of the run. The oracle polygonizes the placed wall bays and requires one closed room of 10 × 6 − 2 × 1 = 58 m², the door
+    // bay recessed at x = −5 + 5 + 1 = 1, the declared enclosure equal to that room, and a floor outline and tile union exactly covering the room
+    // inside the plinths with no tile counted twice.
+    const actual = runOracle(join(run.dir, 'plan.json'));
+    console.log('Outpost enclosure oracle on the Studio-baked plan:', JSON.stringify(actual));
+    expect(actual).toMatchObject({ exitCode: 0, verdict: 'pass', enclosedArea: 58,
+      case: { length: 10, span: 6, gable_front: false, slot: 5, entry: 'recessed', porch: false } });
+
+    // Negative controls: scratch copies of the same plan, each broken one way, must fail the matching geometry invariant.
+    const recess = run.plan.plan.entry;
+    const floorTiles = /^Floor panel union or multiplicity differs from the enclosed room$/;
+    const broken = {
+      'one wall module removed': [/^0 closed rooms, expected one$/,
+        (copy, items = copy.plan.items) => items.splice(items.findIndex(item => item.key === 'outpost.kit.wall'), 1)],
+      'one floor tile omitted': [floorTiles, copy => copy.plan.floor.tiles.splice(0, 1)],
+      'one floor tile duplicated': [floorTiles, copy => copy.plan.floor.tiles.push(structuredClone(copy.plan.floor.tiles[0]))],
+      // The door frame back on the facade leaves the full 60 m² rectangle closed.
+      'recessed doorway moved back out to the facade': [/^Incorrect enclosed area 60(\.0)?$/, copy => {
+        copy.plan.items.find(item => item.key === 'outpost.kit.wall-door' && item.entry === 'recess').translation[2] = recess.facadeZ;
+      }],
+      // Still a valid 58 m² outline, but its notch no longer matches the walls.
+      'declared recess displaced 2 m along the front': [/^Declared indoor outline differs from the polygonized walls$/, copy => {
+        for (const point of copy.plan.footprint.enclosedOutline) {
+          if (point[0] >= recess.left && point[0] <= recess.right && point[1] >= recess.facadeZ - recess.depth) point[0] += 2;
+        }
+      }],
+    };
+    for (const [name, [reason, corrupt]] of Object.entries(broken)) {
+      const copy = structuredClone(run.plan);
+      corrupt(copy);
+      expect(differences(run.plan, copy).length).toBeGreaterThan(0);
+      const scratch = join(out, `${name.replaceAll(' ', '-')}.plan.json`);
+      await writeFile(scratch, JSON.stringify(copy));
+      const rejected = runOracle(scratch);
+      console.log(`Outpost enclosure oracle, ${name}:`, rejected.verdict, '-', rejected.reason);
+      expect({ name, exitCode: rejected.exitCode, verdict: rejected.verdict }).toEqual({ name, exitCode: 1, verdict: 'rejected' });
+      expect(rejected.reason).toMatch(reason);
+    }
+    // The run's own plan.json was never touched.
+    expect(await readFile(join(run.dir, 'plan.json'), 'utf8')).toBe(run.planText);
+  } finally { await rm(out, { recursive: true, force: true }); }
+}, 120_000);
+
 test('the shipped graph compiles to a model workflow and rejects duplicate wires', async () => {
   const project = await openProject({ 'workflow-editor': editor, 'workflow-runner': runner }, resolve(import.meta.dir, '../..'));
   const original = JSON.parse(await readFile(project.workflow, 'utf8'));
