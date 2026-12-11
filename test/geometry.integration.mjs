@@ -297,6 +297,40 @@ test('finding: a mesh connected to Curve to Mesh\'s Curve input is not rejected 
   expect(run.nodes.tube.outputs[0].summary).toEqual({ mesh: { points: 8, faces: 12, triangles: 12 }, instances: null, pointCloud: null, curves: null });
 }, 300_000);
 
+test('a point cloud crosses an edge into the next group with its sidecar; points instanced on points fail with the producer\'s diagnostic', async () => {
+  const { createGeometryCatalog } = await import('../projects/geometry/catalog.mjs');
+  const listing = JSON.parse(await readFile(join(studio, 'projects/geometry/listing-fixture.json'), 'utf8'));
+  const templates = createGeometryCatalog(listing).templates;
+  const add = (file, id, kind, data = {}) => {
+    const template = templates.find(item => item.kind === kind);
+    file.document.nodes.push({ id, kind, label: id, x: 1400, y: 80, inputs: template.inputs, outputs: template.outputs, data: { ...template.data, ...data } });
+  };
+  // The starter library has no group that turns points into new geometry, so Curve to Mesh receives the points and
+  // sweeps nothing. The producer's identity records the delivered sidecar's digest, so the points did cross the edge.
+  const chained = structuredClone(saved);
+  add(chained, 'sweep', 'geometry-nodes.group.curve-to-mesh');
+  chained.document.edges.push({ id: 'points-sweep', sourceNodeId: 'scatter', sourcePortId: 'points', targetNodeId: 'sweep', targetPortId: 'curve' });
+  const result = await bake(chained);
+  expect(result.code, result.stderr).toBe(0);
+  const points = first.nodes.scatter.outputs.find(item => item.socket === 'Points');
+  expect(result.events).toContain(`Curve to Mesh (sweep): run with Curve ← point cloud: ${points.summary.pointCloud.count} points`);
+  const run = await readRun(result.stdout);
+  const receipt = JSON.parse(await run.bytes(run.nodes.sweep.receipt.path));
+  expect(receipt.identity.geometry.Curve.sidecar).toEqual({ sha256: points.sidecar.sha256, byteLength: points.sidecar.byteLength });
+  expect(run.nodes.sweep.outputs[0].summary).toEqual({ mesh: null, instances: null, pointCloud: null, curves: null });
+
+  // Points as the Instance of another scatter: instances of a point cloud cannot travel, and the run says so.
+  const before = await runs(out);
+  const instanced = structuredClone(saved);
+  add(instanced, 'again', 'geometry-nodes.group.scatter-on-surface', { density: 2 });
+  instanced.document.edges.push({ id: 'cut-again', sourceNodeId: 'cut', sourcePortId: 'mesh', targetNodeId: 'again', targetPortId: 'surface' },
+    { id: 'points-again', sourceNodeId: 'scatter', sourcePortId: 'points', targetNodeId: 'again', targetPortId: 'instance' });
+  const refused = await bake(instanced);
+  expect(refused.code).not.toBe(0);
+  expect(refused.stderr).toContain("running 'Scatter on Surface': output 'Instances': instance reference 0 holds a point cloud, curves or volume; realize those instances in the group");
+  expect(await runs(out)).toEqual(before);
+}, 300_000);
+
 test('a drifted library: added, removed and retyped sockets fail clearly with the saved values; an unsupported group is reported', async () => {
   const drifted = await libraryCopy('drifted', [
     ['    _socket(tree, "Fill Caps", "INPUT", "NodeSocketBool", "Close the ends of open splines.", False)\n',

@@ -63,6 +63,7 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/proje
 ## Limits
 
 - Geometry sockets accept any geometry, and the library's interfaces do not say which component a socket expects. A mesh connected to Curve to Mesh's *Curve* input is passed through unchanged by Blender and is not rejected. The run events name what each geometry input received, for example `Curve ← mesh (GLB)`.
+- No starter group outputs curves or turns points into new geometry. Curves enter as Starter geometry. Points cross an edge with their sidecar, but Curve to Mesh and Boolean Cut ignore them. Asset Tooling refuses to instance points on points, because instances of a point cloud cannot travel.
 - Cancelling a run stops it between nodes. A Blender step that has started runs to completion.
 - Only the reviewed library's groups can run. Local `.blend` files are out of scope.
 
@@ -83,11 +84,12 @@ It bakes the saved workflow through `bun src/cli.mjs bake` and measures the geom
 - every scattered point lies on the cut tube, and the point count follows the density over its area;
 - the curve and the points reach the viewer's data intact.
 
-It also checks that an identical bake is a cache hit for every node with the same digests, and that a cold replay reruns Blender to the same bytes. Changing the seed reruns only the scatter, and changing the radius reruns everything downstream. A connected value node supplies its input. The negative controls are:
+It also checks that an identical bake is a cache hit for every node with the same digests, and that a cold replay reruns Blender to the same bytes. Changing the seed reruns only the scatter, and changing the radius reruns everything downstream. A connected value node supplies its input, and a point cloud reaches the next group with its sidecar. The negative controls are:
 
 - geometry connected into a value port;
 - a value connected into a geometry port;
 - an out-of-range value;
+- a point cloud as another scatter's Instance, which the producer refuses;
 - copies of the library with an added, a removed and a retyped socket and an unsupported group, and one with only a changed digest.
 
 `test/geometry.browser.mjs` drives the palette, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.
