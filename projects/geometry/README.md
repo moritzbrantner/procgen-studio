@@ -1,42 +1,48 @@
 # Geometry workflow
 
-Compose geometry from the groups in Asset Tooling's reviewed Geometry Nodes library. Each group is a node in the palette: its exposed inputs are inspector settings and input ports, and its geometry sockets are typed ports that connect group to group. Meshes, curves and point clouds all flow across those connections. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the producer's cache. Select a node to see its geometry in 3D and download it with its receipt.
+Compose geometry from the groups in Asset Tooling's reviewed Geometry Nodes library. Each group is a node in the palette: its exposed inputs are inspector settings and input ports, and its geometry sockets are ports typed by the geometry kind the library declares for them (mesh, curve, points, instances or any). A port connects only to a port whose kind it accepts, so meshes, curves and point clouds reach only the groups that take them. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the producer's cache. Select a node to see its geometry in 3D and download it with its receipt.
 
-The bundled graph sweeps an arch curve into a tube, cuts a block out of it and scatters points over what is left:
+The bundled graph builds a spiral, sweeps it into a tube, cuts a block out of it, scatters points over what is left and places a small block on every point:
 
-![The palette lists the library's three groups next to the bundled graph](review/palette.png)
+![The palette lists the library's six groups next to the bundled graph; each geometry port's badge shows its kind](review/palette.png)
 
-![The scattered point cloud of the bundled graph in the viewer, with its downloads](review/points.png)
+![The blocks placed on every scattered point in the viewer, with their downloads](review/instances.png)
 
 | Node | What it does |
 | --- | --- |
-| **Arch curve** (Starter geometry) | A Catmull-Rom arch of radius 1.5 m with seven control points, as a curve sidecar. |
-| **Curve to Mesh** | Sweeps a 0.25 m, 16-sided profile along the arch, with capped ends. |
-| **Cutter block** (Starter geometry) | A 2.3 × 1.6 × 2 m box over the arch's upper right, with a `cut` material. |
+| **Spiral** | A spiral of two turns rising 3 m, its radius widening from 1.2 to 1.8 m, with 32 points per turn (65 points), as one poly curve. |
+| **Curve to Mesh** | Sweeps a 0.25 m, 16-sided profile along the spiral, with capped ends. |
+| **Cutter block** (Starter geometry) | A 2.3 × 1.6 × 2 m box that the spiral passes through once, with a `cut` material. |
 | **Boolean Cut** | Removes the block's volume from the tube. The cut faces take the block's material. |
-| **Scatter on Surface** | Scatters 40 points per m² (seed 3) over the cut tube. The output is a point cloud with each point's surface normal and instances on those points. |
+| **Scatter on Surface** | Scatters 10 points per m² (seed 3) over the cut tube. The output is a point cloud with each point's surface normal and instances on those points. |
+| **Instance on Points** | Places the cutter block, scaled to 0.05, on every scattered point, upright. The outputs are the instances and the same instances realized into one mesh. |
+
+No curve is committed: the spiral comes from the library.
 
 ## Where the nodes come from
 
 Asset Tooling owns the library, Blender execution, the interchange format, the cache and the receipts ([geometry-nodes.md](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md)). When the project opens, it calls `listGeometryNodeGroups()` and builds one template per group:
 
 - Each input socket becomes an input port, and each value input also becomes an inspector field with the socket's default, limits and description. A value port's ID is the setting's path, such as `instance_scale` for *Instance Scale*. A connected value node therefore replaces the setting, and the Variations panel refuses to vary a connected setting.
-- Geometry ports have one type, so they connect only to geometry. Value ports are numbers, booleans, number lists or text, and the ports' badges show the socket type (`float`, `integer`, `vector`…).
-- A group that the producer marks unsupported (for example, one with a material socket) does not appear in the palette. A group whose sockets Studio cannot type is left out as well. The editor lists each such group with the producer's diagnostics.
+- Each geometry port is typed by its socket's `geometryKind`, and its badge shows the kind (`geometry · curve`). A connection is allowed exactly when the producer's rule (`geometryKindAccepts`) accepts it: equal kinds, `any` on either side, or instances into a mesh input. A listing without kinds, from an Asset Tooling checkout before [moritzbrantner/asset-tooling#1109](https://github.com/moritzbrantner/asset-tooling/pull/1109), types every geometry port `any`. Value ports are numbers, booleans, number lists or text, and their badges show the socket type (`float`, `integer`, `vector`…). Geometry and values never connect to each other.
+- The editor refuses an incompatible connection: a port's connection menu lists it as disabled with the reason, and dragging it adds no edge. Compilation refuses a saved graph with one before Blender runs, for `bake --workflow` as well as the local studio, and names both ports and their kinds.
+- A group that the producer marks unsupported (for example, one with a material socket) does not appear in the palette. A group whose sockets Studio cannot type, such as one with an unknown geometry kind, is left out as well. The editor lists each such group with the producer's diagnostics.
 - Each new node records the library's identity (`$library`: id, version, SHA-256) in its data.
 
-The library has no primitive groups, so a graph's first curve or cutter comes in as **Starter geometry**: committed files in the producer's interchange (`fixtures/`, written by `fixtures/generate.mjs` with the producer's own `serializeGeometrySidecar`). These are the same kind of inputs Asset Tooling's tests feed in. **Number**, **Integer**, **Boolean**, **Vector**, **Colour** and **Text** nodes supply one value to any number of group inputs.
+![Boolean Cut's mesh output cannot feed Curve to Mesh's curve input; its connection menu says why](review/refused-connection.png)
+
+Inputs the library has no group for, such as a cutter block, come in as **Starter geometry**: committed files in the producer's interchange (`fixtures/`, written by `fixtures/generate.mjs` with the producer's own `serializeGeometrySidecar`). These are the same kind of inputs Asset Tooling's tests feed in. Its port is `any`, because its kind depends on the file chosen: the arch is a curve and the block is a mesh. Compilation checks the chosen file's kind against every input it feeds. **Number**, **Integer**, **Boolean**, **Vector**, **Colour** and **Text** nodes supply one value to any number of group inputs.
 
 ## Build and inspect
 
-Install the Studio dependencies with `bun install --frozen-lockfile`. Build the sibling Workflow Editor (including its example stylesheet) and Workflow Runner. You also need an Asset Tooling checkout that includes [moritzbrantner/asset-tooling#1103](https://github.com/moritzbrantner/asset-tooling/pull/1103), with `bun install --frozen-lockfile`, and the Blender release pinned in its `adapters/blender/release.json` (5.3.0; `bun scripts/install-blender.ts <dir>` in Asset Tooling installs it).
+Install the Studio dependencies with `bun install --frozen-lockfile`. Build the sibling Workflow Editor (including its example stylesheet) and Workflow Runner. You also need an Asset Tooling checkout that includes [moritzbrantner/asset-tooling#1109](https://github.com/moritzbrantner/asset-tooling/pull/1109) (geometry kinds, the Spiral, Points to Curve and Instance on Points groups and sidecar v2), with `bun install --frozen-lockfile`, and the Blender release pinned in its `adapters/blender/release.json` (5.3.0; `bun scripts/install-blender.ts <dir>` in Asset Tooling installs it).
 
 ```sh
 ASSET_TOOLING_BLENDER=/path/to/blender-5.3.0-linux-x64/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
   --asset-tooling ../asset-tooling --out ../artifacts/geometry --port 4786
 ```
 
-Open the printed address. **Expand node palette** lists the library's groups under *Geometry Nodes library*. Select a node to edit its inputs, **Apply**, then **Run workflow**. The run events list what each geometry input received and whether each group was a **cache hit** or ran in Blender. After a run, select a node and choose **Inspect the selected node in 3D** to open the viewer on it. Meshes and instances are drawn from the GLB, curves as lines (Catmull-Rom, Bezier and poly curves evaluated as Blender evaluates them, NURBS as their dashed control polygon) and point clouds as dots. The viewer offers each output's GLB and sidecar, the producer's `geometry-nodes.receipt.json` and the underlying generation receipt for download.
+Open the printed address. **Expand node palette** lists the library's groups under *Geometry Nodes library*. Select a node to edit its inputs, **Apply**, then **Run workflow**. The run events list what each geometry input received and whether each group was a **cache hit** or ran in Blender. After a run, select a node and choose **Inspect the selected node in 3D** to open the viewer on it. Meshes and instances are drawn from the GLB, curves as lines and point clouds as dots. A curve is drawn as the polyline Blender evaluated, which the producer's `geometry-nodes-sidecar-v2` carries in `curves.evaluated`, so a smooth Points to Curve (a NURBS) is drawn as the curve that Curve to Mesh sweeps. A v1 sidecar, such as the committed arch or an older run, has no evaluated polyline: its Catmull-Rom, Bezier and poly curves are evaluated as Blender evaluates them, and a NURBS is drawn as its dashed control polygon. The viewer offers each output's GLB and sidecar, the producer's `geometry-nodes.receipt.json` and the underlying generation receipt for download.
 
 The producer's generation cache is kept in `out/.geometry-cache` (or `--producer-cache`). A run saves these files under `out/runs/<id>`:
 
@@ -48,8 +54,9 @@ The producer's generation cache is kept in `out/.geometry-cache` (or `--producer
 
 The library changes. When a saved graph is opened or run, every group node's saved ports are compared with the group's current interface:
 
-- An added, removed or retyped socket, a removed group or a group that became unsupported is an error. The editor shows it when the file is opened, and the run is refused. The message names the node and each change, and lists the saved values. The file is not changed. Replace the node from the palette to adopt the new interface.
+- An added, removed or retyped socket, a socket whose geometry kind changed, a removed group or a group that became unsupported is an error. The editor shows it when the file is opened, and the run is refused. The message names the node and each change, and lists the saved values. The file is not changed. Replace the node from the palette to adopt the new interface.
 - If only the library's digest or version differs, the graph runs. Each affected node gets a notice in the editor, the run events and `geometry.json`, because the same interface may now build different geometry.
+- A graph saved before geometry ports had kinds is not an interface change. When it is opened or run, each untyped geometry port takes the kind of the same socket in the library, and each node with such ports gets a notice that names their kinds. Save it from the editor to keep the typed ports. A connection that the kinds do not allow is then refused, as in any other graph: for example, the cutter block wired into Curve to Mesh's curve input, which Blender used to pass through without sweeping anything.
 
 ## Replay
 
@@ -62,14 +69,14 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/proje
 
 ## Limits
 
-- Geometry sockets accept any geometry, and the library's interfaces do not say which component a socket expects. A mesh connected to Curve to Mesh's *Curve* input is passed through unchanged by Blender and is not rejected. The run events name what each geometry input received, for example `Curve ← mesh (GLB)`.
-- No starter group outputs curves or turns points into new geometry. Curves enter as Starter geometry. Points cross an edge with their sidecar, but Curve to Mesh and Boolean Cut ignore them. Asset Tooling refuses to instance points on points, because instances of a point cloud cannot travel.
+- The editor cannot type a Starter geometry port by the file chosen, so it offers that port to every geometry input. Compilation refuses a starter whose file does not fit, before Blender runs.
+- An `any` output (none in the library today) is accepted by every input and checked by the producer when it runs.
 - Cancelling a run stops it between nodes. A Blender step that has started runs to completion.
 - Only the reviewed library's groups can run. Local `.blend` files are out of scope.
 
 ## Tests
 
-`bun test projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs` covers the templates built from a real listing (`listing-fixture.json`), unsupported groups, port types, drift review, request building, the sidecar reading the viewer draws from (checked against points evaluated by Blender 5.3.0) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
+`bun test projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs` covers the templates built from a real listing (`listing-fixture.json`, from asset-tooling#1109), unsupported groups, port types by geometry kind and the accept rule on every pair of kinds, connection checks including starter files, the typing of a graph saved before kinds (`fixtures/untyped.workflow.json`, the previous starter workflow), drift review, request building, the sidecar reading the viewer draws from (v1 checked against points evaluated by Blender 5.3.0, v2's evaluated polylines) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
 
 The real integration test is explicit and fails when a prerequisite is missing:
 
@@ -79,17 +86,20 @@ GEOMETRY_ASSET_TOOLING=/abs/asset-tooling ASSET_TOOLING_BLENDER=/abs/blender BLE
 
 It bakes the saved workflow through `bun src/cli.mjs bake` and measures the geometry independently (`test/geometry-glb.mjs`):
 
-- every tube vertex lies the requested radius from the curve;
+- every spiral point lies within 2·10⁻⁵ m of the analytic spiral computed from the Spiral settings, and the spiral reaches the viewer as Blender's evaluated polyline;
+- the tube has one ring of 16 vertices per spiral point, and every vertex lies the requested radius from the analytic spiral;
 - the cut tube is smaller and keeps nothing inside the cutter;
 - every scattered point lies on the cut tube, and the point count follows the density over its area;
+- Instance on Points places one instance per scattered point, in point order, at the point and at scale 0.05, and its realized mesh holds one scaled cutter block on every point;
 - the curve and the points reach the viewer's data intact.
 
-It also checks that an identical bake is a cache hit for every node with the same digests, and that a cold replay reruns Blender to the same bytes. Changing the seed reruns only the scatter, and changing the radius reruns everything downstream. A connected value node supplies its input, and a point cloud reaches the next group with its sidecar. The negative controls are:
+Each check has a negative control that it detects: a spiral 1 % wider, a wrong tube radius, points moved off the surface, blocks at another scale and a point without a block. The test also checks that an identical bake is a cache hit for every node with the same digests, and that a cold replay reruns Blender to the same bytes. Changing the seed reruns only the scatter and the instancing. Changing the spiral or the radius reruns everything downstream. A connected value node supplies its input. Points reach Points to Curve, and Curve to Mesh sweeps the NURBS that Blender evaluated, which is also what the viewer draws, not its control polygon. A graph saved before kinds runs after its ports are typed, with notices and no interface change. Studio's accept rule, its port types in Workflow Editor's type check and the producer's `geometryKindAccepts` agree on all 25 pairs of kinds. The negative controls are:
 
 - geometry connected into a value port;
 - a value connected into a geometry port;
 - an out-of-range value;
-- a point cloud as another scatter's Instance, which the producer refuses;
-- copies of the library with an added, a removed and a retyped socket and an unsupported group, and one with only a changed digest.
+- a mesh into a curve input, both from a group and from the cutter block, and points into a mesh input, including a point cloud as another scatter's Instance. Each is refused before Blender runs, nothing is published, and the producer's cache is unchanged. The producer, given the same mesh directly, refuses it with its own message;
+- the previous starter graph's mesh-into-curve connection, which is now refused;
+- copies of the library with an added, a removed and a retyped socket, a socket whose kind changed and an unsupported group, and one with only a changed digest.
 
-`test/geometry.browser.mjs` drives the palette, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.
+`test/geometry.browser.mjs` drives the palette, a refused connection in the port menu and by dragging, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file, a graph saved before kinds and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.

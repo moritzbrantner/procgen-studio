@@ -3,9 +3,10 @@
 //   PLAYWRIGHT_MODULE=/abs/playwright/index.mjs GEOMETRY_ASSET_TOOLING=/abs/asset-tooling \
 //     ASSET_TOOLING_BLENDER=/abs/blender [GEOMETRY_SCREENSHOTS=/abs/dir] bun test/geometry.browser.mjs
 //
-// Shows the library groups in the palette, adds one, edits Curve to Mesh's radius in the inspector, saves and runs the
-// graph, selects nodes to inspect a curve and a point cloud in the 3D viewer, downloads an output with its receipt,
-// reruns from the cache, opens a graph saved against an older interface and replays the saved file headlessly.
+// Shows the library groups in the palette, adds one, refuses a connection whose geometry kinds do not fit, edits Curve
+// to Mesh's radius in the inspector, saves and runs the graph, selects nodes to inspect a curve and a point cloud in the
+// 3D viewer, downloads an output with its receipt, reruns from the cache, opens a graph saved against an older
+// interface and one saved before geometry ports had kinds, and replays the saved file headlessly.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -68,7 +69,7 @@ try {
   const library = page.getByRole('region', { name: 'Geometry Nodes library' });
   const groups = await library.locator('[data-slot=workflow-node-select]').evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
   assert.deepEqual(groups, project.catalog.groups.map(group => group.name));
-  assert.deepEqual(groups, ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut']);
+  assert.deepEqual(groups, ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points']);
   await shoot(page, 'geometry-palette.png');
   // Adding a group from the palette gives a node with the group's ports and default values.
   const before = await nodes.count();
@@ -81,9 +82,46 @@ try {
   const scatters = JSON.parse(await readFile(added, 'utf8')).document.nodes.filter(node => node.kind === 'geometry-nodes.group.scatter-on-surface');
   assert.equal(scatters.length, 2);
   const fresh = scatters.find(node => node.id !== 'scatter');
-  assert.deepEqual(fresh.inputs.map(port => [port.label, port.badge]), [['Surface', 'geometry'], ['Density', 'float'], ['Seed', 'integer'],
-    ['Instance', 'geometry'], ['Instance Scale', 'float'], ['Align to Normal', 'boolean']]);
-  assert.deepEqual(fresh.outputs.map(port => port.label), ['Points', 'Instances']);
+  assert.deepEqual(fresh.inputs.map(port => [port.label, port.badge]), [['Surface', 'geometry · mesh'], ['Density', 'float'], ['Seed', 'integer'],
+    ['Instance', 'geometry · mesh'], ['Instance Scale', 'float'], ['Align to Normal', 'boolean']]);
+  assert.deepEqual(fresh.outputs.map(port => [port.label, port.badge]), [['Points', 'geometry · points'], ['Instances', 'geometry · instances']]);
+
+  // The editor refuses a connection whose kinds do not fit: the port menu of Boolean Cut's mesh output lists Curve to
+  // Mesh's curve input as disabled with the reason, choosing it adds no edge, and a mesh input is offered.
+  await page.goto(url('/studio'));
+  const edgesBefore = await page.locator('[data-slot=workflow-edge], [data-edge-id]').count();
+  const meshOutput = page.locator("[data-slot='workflow-builder-node'][data-node-id='cut'] [data-slot='workflow-node-port'][data-port-direction='output'][data-port-id='mesh']");
+  await meshOutput.click({ button: 'right' });
+  const menu = page.locator("[data-slot='workflow-port-connection-menu']");
+  await menu.waitFor();
+  const intoCurve = menu.getByRole('menuitem', { name: 'Curve to Mesh Curve', exact: true });
+  assert.equal(await intoCurve.getAttribute('aria-disabled'), 'true');
+  const refusal = await intoCurve.textContent();
+  assert.match(refusal, /curve/i, refusal);
+  const intoInstance = menu.getByRole('menuitem', { name: 'Scatter on Surface Instance', exact: true });
+  assert.equal(await intoInstance.getAttribute('aria-disabled'), 'false');
+  await shoot(page, 'geometry-refused-connection.png');
+  await intoCurve.click({ force: true });
+  await page.keyboard.press('Escape');
+  // Dragging the same connection on the canvas is refused too.
+  const curveInput = page.locator("[data-slot='workflow-builder-node'][data-node-id='tube'] [data-slot='workflow-node-port'][data-port-direction='input'][data-port-id='curve']");
+  const centre = async locator => { const box = await locator.boundingBox(); return [box.x + box.width / 2, box.y + box.height / 2]; };
+  const [fromX, fromY] = await centre(meshOutput), [toX, toY] = await centre(curveInput);
+  await page.mouse.move(fromX, fromY);
+  await page.mouse.down();
+  await page.mouse.move((fromX + toX) / 2, (fromY + toY) / 2, { steps: 8 });
+  await page.mouse.move(toX, toY, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(300);
+  const announced = (await page.locator('[data-slot=workflow-workbench-announcer]').textContent()) ?? '';
+  download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save workflow' }).click();
+  const refusedPath = join(out, 'refused.workflow.json');
+  await (await download).saveAs(refusedPath);
+  const refusedEdges = JSON.parse(await readFile(refusedPath, 'utf8')).document.edges;
+  assert.deepEqual(refusedEdges.map(edge => edge.id), JSON.parse(await readFile(project.workflow, 'utf8')).document.edges.map(edge => edge.id));
+  assert.equal(await page.locator('[data-slot=workflow-edge], [data-edge-id]').count(), edgesBefore);
+  console.log(`Refused connection: menu reason «${refusal.trim().slice(0, 160)}»; drag announcement «${announced.trim()}»`);
   assert.equal(fresh.data.density, 10);
   assert.equal(fresh.data.$library.sha256, project.catalog.library.sha256);
 
@@ -108,23 +146,23 @@ try {
   const { id } = await (await started).json();
   const first = await finished(page, id);
   assert.equal(first.status, 'succeeded', first.error);
-  assert.equal(first.events.filter(event => /cache miss, ran in Blender 5\.3\.0/.test(event)).length, 3);
+  assert.equal(first.events.filter(event => /cache miss, ran in Blender 5\.3\.0/.test(event)).length, 5);
   await page.getByRole('link', { name: 'Inspect geometry' }).waitFor();
   const manifest = JSON.parse(await readFile(join(out, 'runs', id, 'geometry.json'), 'utf8'));
   assert.deepEqual(manifest.nodes.find(node => node.id === 'tube').request.values, { Radius: 0.2, Resolution: 16, 'Fill Caps': true });
 
-  await page.getByRole('button', { name: 'Arch curve', exact: true }).first().click();
-  const archLink = page.getByRole('link', { name: 'Inspect the selected node in 3D: Arch curve' });
-  const archHref = await archLink.getAttribute('href');
-  assert.ok(archHref.endsWith(`/runs/${id}/explore.html#node=arch`), archHref);
+  await page.getByRole('button', { name: 'Spiral', exact: true }).first().click();
+  const spiralLink = page.getByRole('link', { name: 'Inspect the selected node in 3D: Spiral' });
+  const spiralHref = await spiralLink.getAttribute('href');
+  assert.ok(spiralHref.endsWith(`/runs/${id}/explore.html#node=spiral`), spiralHref);
   await page.getByText('Run events', { exact: false }).click();
   await shoot(page, 'geometry-studio-run.png');
 
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   viewer.on('pageerror', error => errors.push(error.message));
-  await viewer.goto(archHref);
-  await viewer.getByRole('heading', { name: 'Arch curve', exact: true }).waitFor();
-  await viewer.getByText('Geometry: 1 curve (7 control points)').waitFor();
+  await viewer.goto(spiralHref);
+  await viewer.getByRole('heading', { name: 'Spiral', exact: true }).waitFor();
+  await viewer.getByText('Curve: 1 curve (65 control points)').waitFor();
   await viewer.waitForTimeout(500);
   const curveShot = await viewer.locator('#viewport').screenshot();
   if (shots) await writeFile(join(shots, 'geometry-viewer-curve.png'), curveShot);
@@ -159,7 +197,7 @@ try {
   await page.getByRole('button', { name: 'Run workflow' }).click();
   const second = await finished(page, (await (await started).json()).id);
   assert.equal(second.status, 'succeeded', second.error);
-  assert.equal(second.events.filter(event => /cache hit, reused the cached result/.test(event)).length, 3);
+  assert.equal(second.events.filter(event => /cache hit, reused the cached result/.test(event)).length, 5);
 
   // A graph saved before Curve to Mesh gained Fill Caps, against another library digest: reported on opening, refused on running.
   const older = JSON.parse(await readFile(saved, 'utf8'));
@@ -180,6 +218,28 @@ try {
   await shoot(page, 'geometry-drift.png');
   assert.equal(JSON.parse(await readFile(olderPath, 'utf8')).document.nodes.find(node => node.id === 'tube').data.fill_caps, true);
 
+  // A graph saved before geometry ports had kinds opens with its ports typed and a notice, not as a changed interface,
+  // and runs.
+  await page.locator('input[aria-label="Workflow file"]').setInputFiles(join(studio, 'projects/geometry/fixtures/untyped.workflow.json'));
+  await page.getByRole('alert', { name: 'Library review' }).filter({ hasText: 'saved before geometry ports had kinds' }).waitFor();
+  const untypedReview = await page.getByRole('alert', { name: 'Library review' }).textContent();
+  assert.equal(untypedReview.match(/saved before geometry ports had kinds/g).length, 5);
+  assert.doesNotMatch(untypedReview, /interface changed/);
+  await shoot(page, 'geometry-untyped-notice.png');
+  download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Save workflow' }).click();
+  const typedPath = join(out, 'typed.workflow.json');
+  await (await download).saveAs(typedPath);
+  const typedTube = JSON.parse(await readFile(typedPath, 'utf8')).document.nodes.find(node => node.id === 'tube');
+  assert.deepEqual([typedTube.inputs[0].badge, typedTube.outputs[0].badge], ['geometry · curve', 'geometry · mesh']);
+  started = page.waitForResponse(response => response.url().endsWith('/api/runs') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Run workflow' }).click();
+  const legacy = await finished(page, (await (await started).json()).id);
+  assert.equal(legacy.status, 'succeeded', legacy.error);
+  // The editor sends the typed graph, so the server sees only the older library digest, and no interface change.
+  assert.equal(legacy.events.filter(event => event.startsWith('Library: ') && event.includes("The group's interface is unchanged")).length, 3);
+  assert.equal(legacy.events.filter(event => event.includes('interface changed')).length, 0);
+
   // The saved file replays headlessly to the same geometry.
   const replay = Bun.spawn([process.execPath, 'src/cli.mjs', 'bake', '--project', 'projects/geometry/project.mjs', '--asset-tooling', assets,
     '--out', out, '--workflow', saved], { cwd: studio, stderr: 'pipe', stdout: 'pipe' });
@@ -188,8 +248,8 @@ try {
   const digests = run => run.nodes.flatMap(node => node.outputs.map(output => [node.id, output.socket, output.glb.sha256, output.sidecar?.sha256]));
   assert.deepEqual(digests(replayed), digests(manifest));
   assert.deepEqual(errors, []);
-  console.log(`Verified the palette (${groups.length} groups), an inspector edit, run ${id} (3 Blender runs), a cached rerun, ` +
-    `the curve (${curvePixels} px) and points (${pointPixels} px) in the viewer, drift reporting and a headless replay.`);
+  console.log(`Verified the palette (${groups.length} groups), an inspector edit, run ${id} (5 Blender runs), a refused connection, a cached rerun, ` +
+    `the curve (${curvePixels} px) and points (${pointPixels} px) in the viewer, drift reporting, an untyped graph typed on opening and a headless replay.`);
 } finally {
   await browser?.close();
   server.stop(true);

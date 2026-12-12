@@ -58,6 +58,29 @@ test('evaluates Bezier segments from their handles, and a segment between two ve
   expect(() => curvePolylines(sidecar(curves({ types: ['BEZIER'] })))).toThrow(/handle_left/);
 });
 
+test('a v2 sidecar draws each curve as the polyline Blender evaluated, NURBS included; v1 is still evaluated here', () => {
+  const v2 = fields => ({ ...sidecar(curves(fields)), schema: 'geometry-nodes-sidecar-v2' });
+  // A NURBS curve's control polygon is the three points; Blender evaluated five points on the curve.
+  const evaluated = { pointCount: 5, offsets: [0, 5], positions: [0, 0, 0, 0.6, 0.1, 0, 0.9, 0.4, 0, 1, 0.75, 0, 1, 1, 0] };
+  const [nurbs] = curvePolylines(v2({ types: ['NURBS'], evaluated }));
+  expect(nurbs).toEqual({ type: 'NURBS', cyclic: false, evaluated: true, points: [[0, 0, 0], [0.6, 0.1, 0], [0.9, 0.4, 0], [1, 0.75, 0], [1, 1, 0]] });
+  // Negative control: the same curve without `evaluated` (v1) is drawn as its dashed control polygon.
+  expect(curvePolylines(sidecar(curves({ types: ['NURBS'] })))[0]).toMatchObject({ evaluated: false, points: [[0, 0, 0], [1, 0, 0], [1, 1, 0]] });
+  // Catmull-Rom in v2: the evaluated points are used rather than Studio's own evaluation.
+  const [catmull] = curvePolylines(v2({ types: ['CATMULL_ROM'], evaluated: { pointCount: 2, offsets: [0, 2], positions: [0, 0, 0, 5, 5, 5] } }));
+  expect(catmull.points).toEqual([[0, 0, 0], [5, 5, 5]]);
+  // Two curves share one evaluated buffer; a cyclic curve does not repeat its start.
+  const two = curvePolylines(v2({ count: 2, pointCount: 3, offsets: [0, 1, 3], types: ['POLY', 'POLY'], cyclic: [false, true], resolution: [1, 1],
+    evaluated: { pointCount: 3, offsets: [0, 1, 3], positions: [0, 0, 0, 1, 0, 0, 1, 1, 0] } }));
+  expect(two.map(curve => [curve.cyclic, curve.points.length])).toEqual([[false, 1], [true, 2]]);
+  expect(describeGeometry(v2({}))).toBe('1 curve (3 control points)');
+  // The fixture, a v1 sidecar, is still drawn and described.
+  expect(curvePolylines(fixture)[0].points).toHaveLength(73);
+  expect(() => curvePolylines(v2({ evaluated: { pointCount: 2, offsets: [0, 3], positions: [0, 0, 0, 1, 1, 1] } }))).toThrow(/Evaluated curve offsets/);
+  expect(() => curvePolylines(v2({ evaluated: { pointCount: 2, offsets: [0, 2], positions: [0, 0, 0] } }))).toThrow(/Evaluated curve positions/);
+  expect(() => curvePolylines(v2({ evaluated: [] }))).toThrow(/invalid evaluated curves/);
+});
+
 test('reads point clouds and describes what a sidecar carries', () => {
   const cloud = { ...sidecar(null), pointCloud: { count: 2, positions: [0, 1, 2, 3, 4, 5], attributes: [] } };
   expect(cloudPoints(cloud)).toEqual([[0, 1, 2], [3, 4, 5]]);
@@ -67,7 +90,7 @@ test('reads point clouds and describes what a sidecar carries', () => {
   expect(describeGeometry(fixture)).toBe('1 curve (7 control points)');
   expect(describeGeometry({ ...sidecar(null), mesh: { points: 1, faces: 1, triangles: 1 }, instances: { count: 3 } })).toBe('mesh: 1 vertex, 1 triangle · 3 instances');
   expect(describeGeometry(sidecar(null))).toBe('empty geometry');
-  expect(() => describeGeometry({ schema: 'other' })).toThrow(/geometry-nodes-sidecar-v1/);
+  expect(() => describeGeometry({ schema: 'other' })).toThrow('Expected a geometry-nodes-sidecar-v2 or geometry-nodes-sidecar-v1 sidecar');
 });
 
 test('refuses sidecars it would draw wrongly', () => {

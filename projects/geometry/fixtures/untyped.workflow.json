@@ -1,0 +1,399 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-11T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "arch",
+        "kind": "geometry.starter",
+        "label": "Arch curve",
+        "x": 60,
+        "y": 60,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "geometry",
+            "label": "Geometry",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry"
+          }
+        ],
+        "data": {
+          "geometry": "arch-curve"
+        }
+      },
+      {
+        "id": "tube",
+        "kind": "geometry-nodes.group.curve-to-mesh",
+        "label": "Curve to Mesh",
+        "x": 380,
+        "y": 40,
+        "inputs": [
+          {
+            "id": "curve",
+            "label": "Curve",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "optional": true,
+            "description": "The curves to sweep along."
+          },
+          {
+            "id": "radius",
+            "label": "Radius",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Tube radius in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Vertices around the profile."
+          },
+          {
+            "id": "fill_caps",
+            "label": "Fill Caps",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Close the ends of open splines."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "description": "The swept tube mesh."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+          },
+          "radius": 0.25,
+          "resolution": 16,
+          "fill_caps": true
+        }
+      },
+      {
+        "id": "cutter",
+        "kind": "geometry.starter",
+        "label": "Cutter block",
+        "x": 380,
+        "y": 480,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "geometry",
+            "label": "Geometry",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry"
+          }
+        ],
+        "data": {
+          "geometry": "cutter-block"
+        }
+      },
+      {
+        "id": "cut",
+        "kind": "geometry-nodes.group.boolean-cut",
+        "label": "Boolean Cut",
+        "x": 720,
+        "y": 120,
+        "inputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "optional": true,
+            "description": "The closed mesh to cut."
+          },
+          {
+            "id": "cutter",
+            "label": "Cutter",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "optional": true,
+            "description": "The closed mesh whose volume is removed."
+          },
+          {
+            "id": "hole_tolerant",
+            "label": "Hole Tolerant",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Tolerate meshes that are not closed, more slowly."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "description": "The Mesh without the Cutter's volume."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+          },
+          "hole_tolerant": false
+        }
+      },
+      {
+        "id": "scatter",
+        "kind": "geometry-nodes.group.scatter-on-surface",
+        "label": "Scatter on Surface",
+        "x": 1060,
+        "y": 80,
+        "inputs": [
+          {
+            "id": "surface",
+            "label": "Surface",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "optional": true,
+            "description": "The mesh whose faces receive the points."
+          },
+          {
+            "id": "density",
+            "label": "Density",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Points per square metre of surface."
+          },
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Random seed: another seed places the points elsewhere."
+          },
+          {
+            "id": "instance",
+            "label": "Instance",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "optional": true,
+            "description": "Geometry placed on every point in Instances (optional)."
+          },
+          {
+            "id": "instance_scale",
+            "label": "Instance Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Uniform scale of every instance."
+          },
+          {
+            "id": "align_to_normal",
+            "label": "Align to Normal",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Rotate each instance so its +Z follows the surface normal."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "points",
+            "label": "Points",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "description": "The scattered points (a point cloud with `surface_normal`)."
+          },
+          {
+            "id": "instances",
+            "label": "Instances",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                }
+              }
+            },
+            "badge": "geometry",
+            "description": "Instance placed on every point (instances)."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+          },
+          "density": 40,
+          "seed": 3,
+          "instance_scale": 1,
+          "align_to_normal": true
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "arch-tube",
+        "sourceNodeId": "arch",
+        "sourcePortId": "geometry",
+        "targetNodeId": "tube",
+        "targetPortId": "curve"
+      },
+      {
+        "id": "tube-cut",
+        "sourceNodeId": "tube",
+        "sourcePortId": "mesh",
+        "targetNodeId": "cut",
+        "targetPortId": "mesh"
+      },
+      {
+        "id": "cutter-cut",
+        "sourceNodeId": "cutter",
+        "sourcePortId": "geometry",
+        "targetNodeId": "cut",
+        "targetPortId": "cutter"
+      },
+      {
+        "id": "cut-scatter",
+        "sourceNodeId": "cut",
+        "sourcePortId": "mesh",
+        "targetNodeId": "scatter",
+        "targetPortId": "surface"
+      }
+    ]
+  },
+  "documentId": "geometry-starter",
+  "documentName": "Arch, cut and scatter"
+}

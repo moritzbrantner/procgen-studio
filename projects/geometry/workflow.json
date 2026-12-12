@@ -1,20 +1,71 @@
 {
   "format": "@moritzbrantner/workflow-editor/document",
   "version": 1,
-  "exportedAt": "2026-12-11T00:00:00.000Z",
+  "exportedAt": "2026-12-12T00:00:00.000Z",
   "document": {
     "nodes": [
       {
-        "id": "arch",
-        "kind": "geometry.starter",
-        "label": "Arch curve",
+        "id": "spiral",
+        "kind": "geometry-nodes.group.spiral",
+        "label": "Spiral",
         "x": 60,
         "y": 60,
-        "inputs": [],
+        "inputs": [
+          {
+            "id": "start_radius",
+            "label": "Start Radius",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Distance from the axis at the start, in metres."
+          },
+          {
+            "id": "end_radius",
+            "label": "End Radius",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Distance from the axis at the end, in metres."
+          },
+          {
+            "id": "turns",
+            "label": "Turns",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Turns around the axis (fractions allowed)."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Rise along the axis over all turns, in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Points per turn."
+          }
+        ],
         "outputs": [
           {
-            "id": "geometry",
-            "label": "Geometry",
+            "id": "curve",
+            "label": "Curve",
             "type": {
               "kind": "object",
               "properties": {
@@ -23,14 +74,30 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "curve"
+                  }
                 }
               }
             },
-            "badge": "geometry"
+            "badge": "geometry · curve",
+            "description": "The spiral (one poly curve)."
           }
         ],
         "data": {
-          "geometry": "arch-curve"
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+          },
+          "start_radius": 1.2,
+          "end_radius": 1.8,
+          "turns": 2,
+          "height": 3,
+          "resolution": 32
         }
       },
       {
@@ -51,10 +118,21 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "curve"
+                      }
+                    ]
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · curve",
             "optional": true,
             "description": "The curves to sweep along."
           },
@@ -101,10 +179,16 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · mesh",
             "description": "The swept tube mesh."
           }
         ],
@@ -112,7 +196,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
           },
           "radius": 0.25,
           "resolution": 16,
@@ -138,10 +222,15 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "any"
+                  }
                 }
               }
             },
-            "badge": "geometry"
+            "badge": "geometry · any"
           }
         ],
         "data": {
@@ -166,10 +255,25 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · mesh",
             "optional": true,
             "description": "The closed mesh to cut."
           },
@@ -184,10 +288,25 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · mesh",
             "optional": true,
             "description": "The closed mesh whose volume is removed."
           },
@@ -214,10 +333,16 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · mesh",
             "description": "The Mesh without the Cutter's volume."
           }
         ],
@@ -225,7 +350,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
           },
           "hole_tolerant": false
         }
@@ -248,10 +373,25 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · mesh",
             "optional": true,
             "description": "The mesh whose faces receive the points."
           },
@@ -286,10 +426,25 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · mesh",
             "optional": true,
             "description": "Geometry placed on every point in Instances (optional)."
           },
@@ -326,10 +481,16 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · points",
             "description": "The scattered points (a point cloud with `surface_normal`)."
           },
           {
@@ -343,10 +504,16 @@
                     "kind": "literal",
                     "value": "geometry"
                   }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "instances"
+                  }
                 }
               }
             },
-            "badge": "geometry",
+            "badge": "geometry · instances",
             "description": "Instance placed on every point (instances)."
           }
         ],
@@ -354,20 +521,168 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
           },
-          "density": 40,
+          "density": 10,
           "seed": 3,
           "instance_scale": 1,
           "align_to_normal": true
+        }
+      },
+      {
+        "id": "blocks",
+        "kind": "geometry-nodes.group.instance-on-points",
+        "label": "Instance on Points",
+        "x": 1400,
+        "y": 160,
+        "inputs": [
+          {
+            "id": "points",
+            "label": "Points",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The point cloud whose points receive an instance each."
+          },
+          {
+            "id": "instance",
+            "label": "Instance",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The mesh placed on every point."
+          },
+          {
+            "id": "scale",
+            "label": "Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Uniform scale of every instance."
+          },
+          {
+            "id": "align_to_normal",
+            "label": "Align to Normal",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Rotate each instance so its +Z follows the point's `surface_normal`; points without one stay upright."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "instances",
+            "label": "Instances",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "instances"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · instances",
+            "description": "The Instance on every point (instances)."
+          },
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The same instances realized into one mesh."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+          },
+          "scale": 0.05,
+          "align_to_normal": false
         }
       }
     ],
     "edges": [
       {
-        "id": "arch-tube",
-        "sourceNodeId": "arch",
-        "sourcePortId": "geometry",
+        "id": "spiral-tube",
+        "sourceNodeId": "spiral",
+        "sourcePortId": "curve",
         "targetNodeId": "tube",
         "targetPortId": "curve"
       },
@@ -391,9 +706,23 @@
         "sourcePortId": "mesh",
         "targetNodeId": "scatter",
         "targetPortId": "surface"
+      },
+      {
+        "id": "scatter-blocks",
+        "sourceNodeId": "scatter",
+        "sourcePortId": "points",
+        "targetNodeId": "blocks",
+        "targetPortId": "points"
+      },
+      {
+        "id": "cutter-blocks",
+        "sourceNodeId": "cutter",
+        "sourcePortId": "geometry",
+        "targetNodeId": "blocks",
+        "targetPortId": "instance"
       }
     ]
   },
   "documentId": "geometry-starter",
-  "documentName": "Arch, cut and scatter"
+  "documentName": "Spiral, cut, scatter and instance"
 }

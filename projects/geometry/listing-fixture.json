@@ -4,7 +4,7 @@
     "id": "asset-tooling.geometry-nodes",
     "version": 1,
     "path": "adapters/blender/geometry_nodes_library.py",
-    "sha256": "a3895ff03c4c5fb2b07af5432dd0b28d0b5e66fd85d1aa684b9bae7cfd551bbd"
+    "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
   },
   "blenderVersion": "5.3.0",
   "groups": [
@@ -15,6 +15,7 @@
         {
           "default": null,
           "description": "The mesh whose faces receive the points.",
+          "geometryKind": "mesh",
           "identifier": "Socket_0",
           "max": null,
           "min": null,
@@ -26,6 +27,7 @@
         {
           "default": 10,
           "description": "Points per square metre of surface.",
+          "geometryKind": null,
           "identifier": "Socket_1",
           "max": 10000,
           "min": 0,
@@ -37,6 +39,7 @@
         {
           "default": 0,
           "description": "Random seed: another seed places the points elsewhere.",
+          "geometryKind": null,
           "identifier": "Socket_2",
           "max": 2147483647,
           "min": 0,
@@ -48,6 +51,7 @@
         {
           "default": null,
           "description": "Geometry placed on every point in Instances (optional).",
+          "geometryKind": "mesh",
           "identifier": "Socket_3",
           "max": null,
           "min": null,
@@ -59,6 +63,7 @@
         {
           "default": 1,
           "description": "Uniform scale of every instance.",
+          "geometryKind": null,
           "identifier": "Socket_4",
           "max": 1000,
           "min": 0,
@@ -70,6 +75,7 @@
         {
           "default": true,
           "description": "Rotate each instance so its +Z follows the surface normal.",
+          "geometryKind": null,
           "identifier": "Socket_5",
           "max": null,
           "min": null,
@@ -84,6 +90,7 @@
         {
           "default": null,
           "description": "The scattered points (a point cloud with `surface_normal`).",
+          "geometryKind": "points",
           "identifier": "Socket_6",
           "max": null,
           "min": null,
@@ -95,6 +102,7 @@
         {
           "default": null,
           "description": "Instance placed on every point (instances).",
+          "geometryKind": "instances",
           "identifier": "Socket_7",
           "max": null,
           "min": null,
@@ -113,6 +121,7 @@
         {
           "default": null,
           "description": "The curves to sweep along.",
+          "geometryKind": "curve",
           "identifier": "Socket_0",
           "max": null,
           "min": null,
@@ -124,6 +133,7 @@
         {
           "default": 0.1,
           "description": "Tube radius in metres.",
+          "geometryKind": null,
           "identifier": "Socket_1",
           "max": 100,
           "min": 0.001,
@@ -135,6 +145,7 @@
         {
           "default": 8,
           "description": "Vertices around the profile.",
+          "geometryKind": null,
           "identifier": "Socket_2",
           "max": 256,
           "min": 3,
@@ -146,6 +157,7 @@
         {
           "default": false,
           "description": "Close the ends of open splines.",
+          "geometryKind": null,
           "identifier": "Socket_3",
           "max": null,
           "min": null,
@@ -160,6 +172,7 @@
         {
           "default": null,
           "description": "The swept tube mesh.",
+          "geometryKind": "mesh",
           "identifier": "Socket_4",
           "max": null,
           "min": null,
@@ -178,6 +191,7 @@
         {
           "default": null,
           "description": "The closed mesh to cut.",
+          "geometryKind": "mesh",
           "identifier": "Socket_0",
           "max": null,
           "min": null,
@@ -189,6 +203,7 @@
         {
           "default": null,
           "description": "The closed mesh whose volume is removed.",
+          "geometryKind": "mesh",
           "identifier": "Socket_1",
           "max": null,
           "min": null,
@@ -200,6 +215,7 @@
         {
           "default": false,
           "description": "Tolerate meshes that are not closed, more slowly.",
+          "geometryKind": null,
           "identifier": "Socket_2",
           "max": null,
           "min": null,
@@ -214,7 +230,242 @@
         {
           "default": null,
           "description": "The Mesh without the Cutter's volume.",
+          "geometryKind": "mesh",
           "identifier": "Socket_3",
+          "max": null,
+          "min": null,
+          "name": "Mesh",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "supported": true
+    },
+    {
+      "description": "A spiral curve around the vertical axis: one poly curve turning counter-clockwise seen from above, its radius running linearly from Start Radius to End Radius while it rises by Height. Equal radii give a helix, zero Height a flat spiral. It has floor(Resolution × Turns) + 1 points.",
+      "diagnostics": [],
+      "inputs": [
+        {
+          "default": 1,
+          "description": "Distance from the axis at the start, in metres.",
+          "geometryKind": null,
+          "identifier": "Socket_0",
+          "max": 1000,
+          "min": 0,
+          "name": "Start Radius",
+          "subtype": "DISTANCE",
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 1,
+          "description": "Distance from the axis at the end, in metres.",
+          "geometryKind": null,
+          "identifier": "Socket_1",
+          "max": 1000,
+          "min": 0,
+          "name": "End Radius",
+          "subtype": "DISTANCE",
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 2,
+          "description": "Turns around the axis (fractions allowed).",
+          "geometryKind": null,
+          "identifier": "Socket_2",
+          "max": 100,
+          "min": 0.01,
+          "name": "Turns",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 1,
+          "description": "Rise along the axis over all turns, in metres.",
+          "geometryKind": null,
+          "identifier": "Socket_3",
+          "max": 1000,
+          "min": -1000,
+          "name": "Height",
+          "subtype": "DISTANCE",
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 32,
+          "description": "Points per turn.",
+          "geometryKind": null,
+          "identifier": "Socket_4",
+          "max": 256,
+          "min": 3,
+          "name": "Resolution",
+          "subtype": null,
+          "supported": true,
+          "type": "INT"
+        }
+      ],
+      "name": "Spiral",
+      "outputs": [
+        {
+          "default": null,
+          "description": "The spiral (one poly curve).",
+          "geometryKind": "curve",
+          "identifier": "Socket_5",
+          "max": null,
+          "min": null,
+          "name": "Curve",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "supported": true
+    },
+    {
+      "description": "Connect a point cloud's points, in point order, into one curve. A poly curve runs through every point; a smooth curve is a cubic NURBS with the points as its control points, so it starts and ends on the first and last point and passes near the others. Point attributes travel onto the curve's points.",
+      "diagnostics": [],
+      "inputs": [
+        {
+          "default": null,
+          "description": "The point cloud whose points become the curve's points.",
+          "geometryKind": "points",
+          "identifier": "Socket_0",
+          "max": null,
+          "min": null,
+          "name": "Points",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": false,
+          "description": "Close the curve from the last point back to the first.",
+          "geometryKind": null,
+          "identifier": "Socket_1",
+          "max": null,
+          "min": null,
+          "name": "Cyclic",
+          "subtype": null,
+          "supported": true,
+          "type": "BOOLEAN"
+        },
+        {
+          "default": false,
+          "description": "A cubic NURBS with endpoint knots instead of a poly curve.",
+          "geometryKind": null,
+          "identifier": "Socket_2",
+          "max": null,
+          "min": null,
+          "name": "Smooth",
+          "subtype": null,
+          "supported": true,
+          "type": "BOOLEAN"
+        },
+        {
+          "default": 12,
+          "description": "Evaluated points per segment of a smooth curve.",
+          "geometryKind": null,
+          "identifier": "Socket_3",
+          "max": 256,
+          "min": 1,
+          "name": "Resolution",
+          "subtype": null,
+          "supported": true,
+          "type": "INT"
+        }
+      ],
+      "name": "Points to Curve",
+      "outputs": [
+        {
+          "default": null,
+          "description": "The curve (one poly or NURBS curve).",
+          "geometryKind": "curve",
+          "identifier": "Socket_4",
+          "max": null,
+          "min": null,
+          "name": "Curve",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "supported": true
+    },
+    {
+      "description": "Place the Instance mesh on every point of a point cloud, in point order, uniformly scaled and, when asked, with its +Z along each point's `surface_normal` (as Scatter on Surface writes it). Instances keeps them as instances; Mesh realizes them into one mesh.",
+      "diagnostics": [],
+      "inputs": [
+        {
+          "default": null,
+          "description": "The point cloud whose points receive an instance each.",
+          "geometryKind": "points",
+          "identifier": "Socket_0",
+          "max": null,
+          "min": null,
+          "name": "Points",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": null,
+          "description": "The mesh placed on every point.",
+          "geometryKind": "mesh",
+          "identifier": "Socket_1",
+          "max": null,
+          "min": null,
+          "name": "Instance",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": 1,
+          "description": "Uniform scale of every instance.",
+          "geometryKind": null,
+          "identifier": "Socket_2",
+          "max": 1000,
+          "min": 0,
+          "name": "Scale",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": false,
+          "description": "Rotate each instance so its +Z follows the point's `surface_normal`; points without one stay upright.",
+          "geometryKind": null,
+          "identifier": "Socket_3",
+          "max": null,
+          "min": null,
+          "name": "Align to Normal",
+          "subtype": null,
+          "supported": true,
+          "type": "BOOLEAN"
+        }
+      ],
+      "name": "Instance on Points",
+      "outputs": [
+        {
+          "default": null,
+          "description": "The Instance on every point (instances).",
+          "geometryKind": "instances",
+          "identifier": "Socket_4",
+          "max": null,
+          "min": null,
+          "name": "Instances",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": null,
+          "description": "The same instances realized into one mesh.",
+          "geometryKind": "mesh",
+          "identifier": "Socket_5",
           "max": null,
           "min": null,
           "name": "Mesh",

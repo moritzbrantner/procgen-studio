@@ -1,9 +1,12 @@
-// Reads Asset Tooling's geometry-nodes-sidecar-v1 for drawing: the point cloud as points and every curve as the
-// polyline Blender evaluates. Pure and shared by the viewer (in the browser), the adapter and the tests. The format and
-// its full validation belong to the producer (parseGeometrySidecar); this module checks only what drawing relies on, so
-// a malformed sidecar is refused rather than drawn wrongly.
+// Reads Asset Tooling's geometry sidecars for drawing: the point cloud as points and every curve as the polyline Blender
+// evaluates. Pure and shared by the viewer (in the browser), the adapter and the tests. The format and its full
+// validation belong to the producer (parseGeometrySidecar); this module checks only what drawing relies on, so a
+// malformed sidecar is refused rather than drawn wrongly. v2 (asset-tooling#1106) carries every curve's evaluated
+// polyline in `curves.evaluated`, which is drawn as it is; v1, which older runs and the committed fixtures use, is
+// evaluated here.
 
-export const sidecarSchema = 'geometry-nodes-sidecar-v1';
+/** The sidecar schemas this module reads: v2, which the producer writes, and v1. */
+export const sidecarSchemas = ['geometry-nodes-sidecar-v2', 'geometry-nodes-sidecar-v1'];
 const curveTypes = ['CATMULL_ROM', 'POLY', 'BEZIER', 'NURBS'];
 const vectorHandle = 2;
 
@@ -69,8 +72,9 @@ function evaluateBezier(points, cyclic, resolution, left, right, leftTypes, righ
 
 /**
  * Every curve of a sidecar as a polyline in glTF's frame: `{ type, cyclic, points: [[x, y, z], …], evaluated }`.
- * Catmull-Rom and Bezier curves are evaluated as Blender evaluates them (at each curve's resolution), poly curves are
- * their points, and NURBS curves are drawn as their control polygon (`evaluated: false`).
+ * A v2 sidecar's `curves.evaluated` is used as it is, for every curve type. Without it (v1), Catmull-Rom and Bezier
+ * curves are evaluated as Blender evaluates them (at each curve's resolution), poly curves are their points, and NURBS
+ * curves are drawn as their control polygon (`evaluated: false`). A cyclic curve does not repeat its start.
  */
 export function curvePolylines(sidecar) {
   const curves = sidecar?.curves;
@@ -85,6 +89,20 @@ export function curvePolylines(sidecar) {
   if (!Array.isArray(curves.types) || curves.types.length !== count || !curves.types.every(type => curveTypes.includes(type))) throw new Error('Curve types are invalid');
   if (!Array.isArray(curves.cyclic) || curves.cyclic.length !== count) throw new Error('Curve cyclic flags are invalid');
   const resolution = numbers(curves.resolution, count, 'Curve resolution');
+  if (curves.evaluated !== undefined) {
+    // v2: the polylines Blender evaluated (NURBS included), curve i from offsets[i] to offsets[i + 1] − 1.
+    const evaluated = curves.evaluated;
+    if (!isObject(evaluated) || !Number.isSafeInteger(evaluated.pointCount) || evaluated.pointCount < 0) throw new Error('The sidecar has invalid evaluated curves');
+    const ends = numbers(evaluated.offsets, count + 1, 'Evaluated curve offsets');
+    if (ends[0] !== 0 || ends[count] !== evaluated.pointCount || ends.some((v, i) => !Number.isSafeInteger(v) || (i > 0 && v < ends[i - 1]))) {
+      throw new Error('Evaluated curve offsets must rise from 0 to the evaluated point count');
+    }
+    const at = numbers(evaluated.positions, evaluated.pointCount * 3, 'Evaluated curve positions');
+    return Array.from({ length: count }, (_, curve) => ({
+      type: curves.types[curve], cyclic: curves.cyclic[curve] === true, evaluated: true,
+      points: Array.from({ length: ends[curve + 1] - ends[curve] }, (_, i) => point(at, ends[curve] + i)),
+    }));
+  }
   const left = attribute(curves.pointAttributes, 'handle_left', 3, pointCount, 'Curve point attribute');
   const right = attribute(curves.pointAttributes, 'handle_right', 3, pointCount, 'Curve point attribute');
   const leftTypes = attribute(curves.pointAttributes, 'handle_type_left', 1, pointCount, 'Curve point attribute');
@@ -117,7 +135,7 @@ export function cloudPoints(sidecar) {
 
 /** What a sidecar's geometry holds, for labels: `mesh 1168 points, 2332 triangles · 248 points · 1 curve (73 points)`. */
 export function describeGeometry(sidecar) {
-  if (!isObject(sidecar) || sidecar.schema !== sidecarSchema) throw new Error('Expected a ' + sidecarSchema + ' sidecar');
+  if (!isObject(sidecar) || !sidecarSchemas.includes(sidecar.schema)) throw new Error(`Expected a ${sidecarSchemas.join(' or ')} sidecar`);
   const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
   const parts = [];
   if (sidecar.mesh) parts.push(`mesh: ${plural(sidecar.mesh.points, 'vertex').replace('vertexs', 'vertices')}, ${plural(sidecar.mesh.triangles, 'triangle')}`);

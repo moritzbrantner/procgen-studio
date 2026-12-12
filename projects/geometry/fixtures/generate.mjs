@@ -2,7 +2,8 @@
 //
 //   bun projects/geometry/fixtures/generate.mjs --asset-tooling ../asset-tooling
 //
-// The library has no primitive groups, so a graph's first curve or cutter has to come in as geometry. These files use
+// The library has no group that makes a cutter block, so it comes in as geometry; the arch curve predates the Spiral
+// group and stays for graphs saved with it (fixtures/untyped.workflow.json). These files use
 // the producer's own interchange: a GLB plus, for the curve, a geometry-nodes-sidecar-v1 sidecar written with the
 // producer's serializeGeometrySidecar (the same way its Blender tests feed curves in). Both are in glTF's frame
 // (+Y up, metres). The output is byte-stable, so a rerun reproduces the committed files.
