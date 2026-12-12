@@ -77,6 +77,35 @@ export function glbTriangles(bytes) {
   return triangles;
 }
 
+/**
+ * Every EXT_mesh_gpu_instancing instance of the default scene, in world space: `{ mesh, translation, scale }` per
+ * instance. Only translation and scale are composed with the node's world transform; the tests read instances that
+ * are not rotated, and a rotation (other than identity) is refused rather than misread.
+ */
+export function glbInstances(bytes) {
+  const glb = parseGlb(bytes);
+  const { json } = glb;
+  const instances = [];
+  const visit = (index, parent) => {
+    const node = json.nodes[index];
+    const world = multiply(parent, local(node));
+    const attributes = node.extensions?.EXT_mesh_gpu_instancing?.attributes;
+    if (attributes) {
+      const translations = accessor(glb, attributes.TRANSLATION);
+      const scales = attributes.SCALE === undefined ? translations.map(() => [1, 1, 1]) : accessor(glb, attributes.SCALE);
+      const rotations = attributes.ROTATION === undefined ? [] : accessor(glb, attributes.ROTATION);
+      if (rotations.some(([x, y, z, w]) => Math.abs(x) + Math.abs(y) + Math.abs(z) > 1e-6 || Math.abs(Math.abs(w) - 1) > 1e-6)) {
+        throw new Error('Rotated instances are not read');
+      }
+      translations.forEach((translation, i) => instances.push({ mesh: node.mesh, translation: apply(world, translation), scale: scales[i] }));
+    }
+    for (const child of node.children ?? []) visit(child, world);
+  };
+  const scene = json.scenes?.[json.scene ?? 0];
+  for (const root of scene?.nodes ?? []) visit(root, identity());
+  return instances;
+}
+
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];

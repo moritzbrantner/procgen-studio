@@ -5,8 +5,8 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildAuthor } from '../../src/author.mjs';
 import {
-  createGeometryCatalog, catalogNotices, geometryCatalogSource, groupKindPrefix, groupRequest, libraryKey, outputStem,
-  reviewGeometryDocument, socketKey, starterGeometry, starterKind, valueKindPrefix,
+  createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, libraryKey,
+  outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
 } from './catalog.mjs';
 import { loadProducer } from './producer.mjs';
 import { describeGeometry } from './sidecar.mjs';
@@ -69,8 +69,11 @@ export async function openProject(values, studio) {
   function compile(text) {
     if (Buffer.byteLength(text) > maxDocumentBytes) throw new Error('Workflow exceeds 256 KiB');
     const file = persistence.parseWorkflowEditorDocumentFile(text);
-    const { document } = persistence.restoreWorkflowEditorDocumentFile(file);
-    if (document.triggers?.length) throw new Error('Geometry workflows run on demand');
+    const restored = persistence.restoreWorkflowEditorDocumentFile(file).document;
+    if (restored.triggers?.length) throw new Error('Geometry workflows run on demand');
+    // A graph saved before geometry ports had kinds is typed from the library, with a notice, like the editor does.
+    const upgrade = upgradeGeometryDocument(restored, catalog);
+    const { document } = upgrade;
     const nodes = new Map(document.nodes.map(node => [node.id, node]));
     if (nodes.size !== document.nodes.length) throw new Error('Duplicate geometry node ID');
     const review = reviewGeometryDocument(document, catalog);
@@ -105,6 +108,9 @@ export async function openProject(values, studio) {
       throw new Error('Incompatible geometry connection: ' + incompatible.map(item =>
         `${describe(item.sourceNodeId, item.sourcePortId, 'outputs')} cannot feed ${describe(item.targetNodeId, item.targetPortId, 'inputs')}`).join('; '));
     }
+    // Every geometry edge by the producer's accept rule, including the kind of the file a starter node chose.
+    const kinds = geometryConnectionErrors(document, catalog, producer.accepts);
+    if (kinds.length) throw new Error(kinds.join('\n'));
     const groupNodes = document.nodes.filter(node => node.kind.startsWith(groupKindPrefix));
     if (!groupNodes.length) throw new Error('Add at least one group from the Geometry Nodes library');
     // The producer's own check of every node's values (types, limits, unsupported sockets) before anything runs.
@@ -122,7 +128,7 @@ export async function openProject(values, studio) {
         producer.check({ ...group, supported: true, diagnostics: [] }, groupRequest(group, node, connected));
       } catch (error) { throw new Error(`${name(node)}: ${error.message}`); }
     }
-    return { file: { ...file, document }, graph: compiler.compileWorkflowEditorDocument(document), notices: review.notices };
+    return { file: { ...file, document }, graph: compiler.compileWorkflowEditorDocument(document), notices: [...upgrade.notices, ...review.notices] };
   }
 
   async function bake({ file, graph, notices = [] }, id, notify = () => {}, { signal } = {}) {
