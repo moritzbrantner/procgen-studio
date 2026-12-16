@@ -23,7 +23,7 @@ function collision(mesh) {
   geometry.setAttribute('position', new T.Float32BufferAttribute(mesh.vertices.flat(), 3));
   geometry.setIndex(mesh.triangles.flat());
   const solid = new T.Mesh(geometry, new T.MeshBasicMaterial({ color: 0xff932d, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
-  solid.add(new T.Mesh(geometry, new T.MeshBasicMaterial({ color: 0x7e370b, wireframe: true })));
+  solid.add(new T.LineSegments(new T.EdgesGeometry(geometry, 0.1), new T.LineBasicMaterial({ color: 0x7e370b })));
   return solid;
 }
 
@@ -121,8 +121,11 @@ async function select() {
   scene.add(...models);
   if (asset.collisionMesh) { proxy = collision(asset.collisionMesh); scene.add(proxy); }
   $('h1').textContent = asset.label;
-  $('#key').textContent = asset.key + (asset.attach ? ' · ' + asset.attach : '');
-  $('#collision').textContent = proxy ? 'Collision mesh · ' + asset.collisionMesh.triangles.length + ' triangles' : asset.collision === 'none' ? 'Collision · None (walk-through)' : 'Collision · Undeclared';
+  $('#key').textContent = asset.key + (asset.generator ? ' · ' + asset.generator : '') + (asset.attach ? ' · ' + asset.attach : '');
+  const mesh = asset.collisionMesh;
+  $('#collision').textContent = proxy
+    ? [mesh.convex === true ? 'Convex hull' : 'Collision mesh', mesh.vertices.length + ' vertices', mesh.triangles.length + ' triangles'].join(' · ')
+    : asset.collision === 'none' ? 'Collision · None (walk-through)' : 'Collision · Undeclared';
   const size = new T.Box3().setFromObject(models[0], true).getSize(new T.Vector3());
   const previewAspect = (size.x + size.z) / Math.max(size.y, 0.001);
   const previous = mode;

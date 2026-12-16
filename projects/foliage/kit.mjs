@@ -64,7 +64,7 @@ export async function readKit(directory) {
         }
         levels.push({ ...level, scene, sha256: ref.sha256 });
       }
-      return { key, label, source, levels, collisionMesh, collision, bounds: asset.bounds, attach: asset.attach };
+      return { key, label, source, levels, generator: asset.growth?.generator, collisionMesh, collision, bounds: asset.bounds, attach: asset.attach };
     } };
   });
 }

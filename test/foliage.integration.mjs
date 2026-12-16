@@ -23,8 +23,19 @@ test('kit workflows retain the exact collision and levels, and reject changed ou
     }
     const a = await run(project.workflow), repeat = await run(project.workflow);
     expect(a.products).toEqual(repeat.products);
-    expect(a.products.map(p => p.collisionTriangles)).toEqual([128, 0, 0, 0, 0]);
-    expect(a.products[0].levels.map(level => level.triangles)).toEqual([8561, 2857, 551, 8]);
+    const descriptor = await Bun.file(join(kits, 'greyhaven-trees', 'descriptor.json')).json();
+    const trees = await run(join(root, 'projects/foliage/trees.workflow.json'));
+    expect(trees.products.map(p => p.key.split('.').at(-1))).toEqual(['oak', 'beech', 'sapling', 'birch', 'alder']);
+    expect(trees.products[0]).toEqual(a.products[0]);
+    expect(a.products.slice(1).map(p => p.collisionTriangles)).toEqual([0, 0, 0, 0]);
+    for (const product of trees.products) {
+      const asset = descriptor.assets.find(a => a.key === product.key);
+      expect(product.generator).toBe('MTree');
+      expect(product.convex).toBe(true);
+      expect([product.collisionVertices, product.collisionTriangles]).toEqual([12, 20]);
+      expect(product.levels.map(({ sha256, ...level }) => level)).toEqual(asset.lods.levels);
+      expect(product.levels.map(l => l.variant)).toEqual(['default', 'lod1', 'lod2', 'impostor']);
+    }
     const b = await run(join(root, 'projects/foliage/undergrowth.workflow.json'));
     expect(b.products.map(p => p.key)).toEqual(['woodland-bushes.kit.hazel-2', 'ivy.kit.curtain', 'moss.kit.edge-drape']);
     expect(b.products[0].levels[0].sha256).not.toEqual(a.products[1].levels[0].sha256);

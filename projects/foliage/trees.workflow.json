@@ -1,0 +1,165 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-16T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "oak",
+        "kind": "greyhaven-trees.kit.oak",
+        "label": "Oak",
+        "x": 45,
+        "y": 25,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "beech",
+        "kind": "greyhaven-trees.kit.beech",
+        "label": "Beech",
+        "x": 45,
+        "y": 157,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "sapling",
+        "kind": "greyhaven-trees.kit.sapling",
+        "label": "Sapling",
+        "x": 45,
+        "y": 289,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "birch",
+        "kind": "greyhaven-trees.kit.birch",
+        "label": "Birch",
+        "x": 45,
+        "y": 421,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "alder",
+        "kind": "greyhaven-trees.kit.alder",
+        "label": "Alder",
+        "x": 45,
+        "y": 553,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "review",
+        "kind": "foliage.review",
+        "label": "Compare LODs and collision",
+        "x": 485,
+        "y": 289,
+        "data": {},
+        "inputs": [
+          {
+            "id": "pieces",
+            "label": "Kit assets",
+            "cardinality": {
+              "min": 1
+            },
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "string"
+              }
+            }
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "edges": [
+      {
+        "id": "oak-review",
+        "sourceNodeId": "oak",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "beech-review",
+        "sourceNodeId": "beech",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "sapling-review",
+        "sourceNodeId": "sapling",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "birch-review",
+        "sourceNodeId": "birch",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "alder-review",
+        "sourceNodeId": "alder",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      }
+    ],
+    "viewport": {
+      "x": 25,
+      "y": 26,
+      "zoom": 0.92
+    }
+  }
+}
