@@ -18,6 +18,10 @@ with `bun run build` and `bun run example:build` before exporting.
 
 [Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
 
+## Compare rendered assets and worlds
+
+[Inspect visual changes](docs/visual-inspection.md) across Worldgen captures and producer renders. Compare fixed views, review local differences and step through flight footage with `bun run inspect-world BEFORE AFTER NEW_DIRECTORY`.
+
 ## Grow and inspect vegetation
 
 [Generate a woodland and compare foliage](projects/foliage/README.md) with MTree and Infinigen. Inspect individual mesh levels, wireframes and collision meshes from a bake or from the tree, bush, ivy and moss kits used in Worldgen.

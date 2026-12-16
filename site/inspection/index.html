@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Visual inspection · ProcGen Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 1640px;
+      padding: 20px 3%;
+      background: #101518;
+      color: #e8edeb;
+      font:
+        14px/1.45 system-ui,
+        sans-serif;
+      color-scheme: dark;
+    }
+    header,
+    .row,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    header {
+      justify-content: space-between;
+      border-bottom: 1px solid #354043;
+      padding-bottom: 15px;
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 19px;
+      letter-spacing: -0.4px;
+    }
+    h2 {
+      font-size: 23px;
+    }
+    small,
+    .muted,
+    summary {
+      color: #afbdc1;
+    }
+    small {
+      font-size: 13px;
+    }
+    button,
+    select,
+    textarea,
+    a {
+      font: inherit;
+      color: inherit;
+      padding: 8px 12px;
+      border: 1px solid #465257;
+      border-radius: 6px;
+      background: #1a2226;
+      cursor: pointer;
+      max-width: 100%;
+    }
+    button:hover,
+    a:hover {
+      background: #283439;
+    }
+    button[aria-pressed='true'],
+    button[aria-current='true'] {
+      border-color: #7edbc1;
+      color: #92e4ce;
+      background: #193630;
+    }
+    :focus-visible {
+      outline: 2px solid #f6bd66;
+      outline-offset: 2px;
+    }
+    main {
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      gap: 24px;
+      margin-top: 18px;
+    }
+    aside {
+      min-width: 0;
+    }
+    #list {
+      margin-top: 12px;
+      display: grid;
+      gap: 5px;
+      max-height: 76vh;
+      overflow: auto;
+      padding: 3px;
+    }
+    #list button {
+      display: flex;
+      align-items: center;
+      text-align: left;
+      gap: 8px;
+      padding: 5px;
+      overflow-wrap: anywhere;
+    }
+    #list img {
+      width: 63px;
+      height: 44px;
+      object-fit: cover;
+      border-radius: 3px;
+    }
+    #list span {
+      flex: 1;
+    }
+    #list small {
+      display: block;
+      font-variant-numeric: tabular-nums;
+    }
+    .flag {
+      color: #ffc480;
+    }
+    section {
+      min-width: 0;
+    }
+    nav {
+      margin: 14px 0 10px;
+      gap: 5px;
+    }
+    .spacer {
+      flex: 1;
+    }
+    #stage {
+      position: relative;
+      overflow: hidden;
+      background: #070a0c;
+      cursor: crosshair;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    #stage img {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      transform-origin: var(--origin, center);
+      transform: scale(var(--zoom, 1));
+    }
+    #cut {
+      position: absolute;
+      inset: 0 auto 0 50%;
+      border-left: 2px solid white;
+      box-shadow: 0 0 5px #000;
+    }
+    #cut:after {
+      content: '↔';
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 20px;
+      padding: 2px 6px;
+      background: white;
+      color: #101518;
+    }
+    #overlay {
+      position: absolute;
+      inset: 0;
+      clip-path: inset(0 0 0 50%);
+    }
+    #mask {
+      background: #0005;
+    }
+    #slider {
+      width: 100%;
+      accent-color: #7edbc1;
+      margin: 10px 0;
+    }
+    #metrics {
+      font-variant-numeric: tabular-nums;
+    }
+    #prompt {
+      margin-top: 6px;
+    }
+    details {
+      margin-top: 16px;
+    }
+    summary {
+      cursor: pointer;
+    }
+    textarea {
+      width: 100%;
+      resize: vertical;
+      cursor: text;
+      margin-top: 9px;
+    }
+    pre {
+      overflow: auto;
+      max-height: 260px;
+    }
+    footer {
+      padding: 18px 0;
+      color: #afbdc1;
+    }
+    .error {
+      color: #ffb5ad;
+    }
+    @media (max-width: 850px) {
+      main {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      #list {
+        display: flex;
+        overflow-x: auto;
+        margin: 5px 0;
+      }
+      #list button {
+        min-width: 174px;
+      }
+      #list img {
+        width: 44px;
+      }
+      body {
+        padding: 12px;
+      }
+      nav button {
+        padding: 7px;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      .spacer {
+        display: none;
+      }
+    }
+  </style>
+  <header>
+    <div>
+      <h1>ProcGen Studio <span class="muted"> / Visual inspection</span></h1>
+      <small id="context"></small>
+    </div>
+    <div class="row">
+      <span id="progress"></span><button id="save">Export notes</button><a href="report.json">Report</a>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <select id="filter" aria-label="Filter views">
+        <option value="all">All views</option>
+        <option value="flag">Flagged</option>
+        <option value="flight">Flight samples</option>
+        <option value="todo">Unreviewed</option>
+        <option value="issue">Issues</option>
+      </select>
+      <div id="list"></div>
+    </aside>
+    <section>
+      <div class="row">
+        <h2 id="title"></h2>
+        <span class="spacer"></span><span id="metrics"></span>
+      </div>
+      <p id="prompt" class="muted"></p>
+      <nav aria-label="Comparison">
+        <button data-mode="split">Split</button><button data-mode="before">Before</button
+        ><button data-mode="after">After</button><button data-mode="diff">Differences</button>
+        <span class="spacer"></span><button id="focus">Inspect peak</button><button id="reset">Fit</button
+        ><button id="prev" aria-label="Previous view">←</button
+        ><button id="next" aria-label="Next view">→</button>
+      </nav>
+      <div id="stage">
+        <img id="base" alt="Reference" />
+        <div id="overlay"><img id="candidate" alt="Candidate" /></div>
+        <img id="mask" alt="Changed pixels" />
+        <div id="cut"></div>
+        <div id="sides" style="position: absolute; inset: 10px 10px auto; pointer-events: none">
+          <span style="background: #101518de; padding: 4px 8px; float: left">Before</span
+          ><span style="background: #101518de; padding: 4px 8px; float: right">After</span>
+        </div>
+      </div>
+      <input
+        type="range"
+        id="slider"
+        aria-label="Split between reference on left and candidate on right"
+        value="50"
+      />
+      <p role="alert" class="error" id="error"></p>
+      <div class="row">
+        <select id="status" aria-label="Review decision">
+          <option value="todo">Unreviewed</option>
+          <option value="ok">Checked</option>
+          <option value="issue">Issue</option></select
+        ><small id="levels"></small><span class="spacer"></span><a id="raw">Full resolution</a>
+      </div>
+      <textarea
+        id="note"
+        aria-label="Review note"
+        rows="2"
+        placeholder="Describe the defect, location and next check"
+      ></textarea>
+      <div class="row" id="movies">
+        <a href="before.mp4">Before flight</a><a href="after.mp4">After flight</a
+        ><small>Check motion at full speed and frame by frame.</small>
+      </div>
+      <details>
+        <summary>Camera and capture settings</summary>
+        <pre id="settings"></pre>
+      </details>
+      <footer>
+        ← → navigate · 1–4 change mode · Click a detail to magnify it · Pink shows differences · Export notes
+        before sharing
+      </footer>
+    </section>
+  </main>
+  <script type="application/json" id="payload">
+    "__REPORT__"
+  </script>
+  <script>
+    const report = JSON.parse(document.getElementById('payload').textContent);
+    const $ = (id) => document.getElementById(id);
+    const { shots, identity } = report;
+    const key =
+      'inspection-v1-' + JSON.stringify([identity, shots.map((s) => [s.id, ...s.files.slice(0, 2)])]);
+    let notes = {};
+    try {
+      notes = JSON.parse(localStorage.getItem(key) || '{}');
+    } catch {
+      $('error').textContent = 'Local storage unavailable. Export notes before closing.';
+    }
+    let current,
+      mode = 'split',
+      visible;
+    const decision = (id) => (Object.hasOwn(notes, id) ? notes[id] : { status: 'todo', note: '' });
+    const pct = (n) => (n * 100).toFixed(2) + '%';
+    const label = (s) =>
+      s.id === 'view'
+        ? 'Custom camera'
+        : s.frame == null
+          ? s.id[0].toUpperCase() + s.id.slice(1)
+          : (s.frame / 60).toFixed(1) + ' s';
+    const checks = {
+      water: 'Follow the shoreline. Check for straight cuts, gaps and abrupt changes in depth.',
+      view: 'Inspect the selected camera. Check contact with the ground, bark faces and detached roots.',
+      rock: 'Check both ends for ground contact, texture stretch and floating fragments.',
+      grass: 'Look for bare strips, repeated squares and cut-off blades.',
+      landscape: 'Trace ridges and banks for straight ramps, hard seams and floating cliffs.',
+      house: 'Check doorways, wall joints and foundations for gaps or duplicate edges.',
+    };
+    $('context').textContent = [
+      identity.seed,
+      identity.lane,
+      identity.size.join(' × '),
+      shots.filter((s) => s.flagged).length + ' flagged of ' + shots.length,
+    ].join('  ·  ');
+    $('movies').hidden = !report.movie;
+    if (!report.movie) $('movies').remove();
+    else {
+      const panel = document.createElement('details');
+      panel.innerHTML =
+        '<summary>Compare flight motion</summary><div style="display:flex"><video preload="metadata" muted src="before.mp4" style="width:50%"></video><video preload="metadata" muted src="after.mp4" style="width:50%"></video></div><div class="row"><button id="backFrame">−1 frame</button><button id="forwardFrame">+1 frame</button><input id="seek" style="flex:1" type="range" min="0" max="899" value="0" aria-label="Flight frame"><output id="time"></output></div>';
+      $('movies').after(panel);
+      const seek = (n) => {
+        $('seek').value = n;
+        const frame = Number($('seek').value);
+        for (const video of panel.querySelectorAll('video')) video.currentTime = (frame + 0.5) / 30;
+        $('time').textContent = frame + ' / 899';
+      };
+      $('seek').oninput = (e) => seek(e.target.value);
+      $('forwardFrame').onclick = () => seek(+$('seek').value + 1);
+      $('backFrame').onclick = () => seek(+$('seek').value - 1);
+      panel.ontoggle = () => {
+        if (panel.open) seek((current.frame || 0) / 2);
+      };
+    }
+    $('stage').style.aspectRatio = identity.size.join('/');
+    function list() {
+      const filter = $('filter').value;
+      visible = shots.filter(
+        (s) =>
+          filter === 'all' ||
+          (filter === 'flag' && s.flagged) ||
+          (filter === 'flight' && s.frame != null) ||
+          decision(s.id).status === filter
+      );
+      $('progress').textContent =
+        shots.filter((s) => decision(s.id).status !== 'todo').length + ' / ' + shots.length + ' reviewed';
+      $('list').replaceChildren();
+      $('list').closest('main').querySelector('section').hidden = !visible.length;
+      if (!visible.length) $('list').textContent = 'No matching views';
+      for (const s of visible) {
+        const button = document.createElement('button'),
+          thumb = new Image(),
+          name = document.createElement('span'),
+          info = document.createElement('small');
+        thumb.loading = 'lazy';
+        thumb.src = s.id + '-1.png';
+        thumb.alt = '';
+        name.textContent = label(s);
+        info.textContent = pct(s.fraction) + { todo: '', ok: ' ✓', issue: ' !' }[decision(s.id).status];
+        if (s.flagged) info.className = 'flag';
+        name.append(info);
+        button.append(thumb, name);
+        button.onclick = () => select(s);
+        button.setAttribute('aria-current', String(current === s));
+        $('list').append(button);
+      }
+    }
+    function setMode(m) {
+      mode = m;
+      for (const b of document.querySelectorAll('[data-mode]'))
+        b.setAttribute('aria-pressed', String(m === b.dataset.mode));
+      $('overlay').hidden = m === 'before';
+      $('mask').hidden = m !== 'diff';
+      $('cut').hidden = m !== 'split';
+      $('sides').hidden = m !== 'split';
+      $('slider').disabled = m !== 'split';
+      $('overlay').style.clipPath = m === 'split' ? 'inset(0 0 0 ' + $('slider').value + '%)' : 'none';
+      $('cut').style.left = $('slider').value + '%';
+      $('raw').textContent = mode === 'before' ? 'Full reference' : 'Full candidate';
+      $('raw').href = current.id + (mode === 'before' ? '-0.png' : '-1.png');
+    }
+    function zoom(x, y, scale) {
+      $('stage').style.setProperty('--origin', x * 100 + '% ' + y * 100 + '%');
+      $('stage').style.setProperty('--zoom', scale);
+      if (mode === 'split' && scale > 1) {
+        $('slider').value = x * 100;
+        setMode(mode);
+      }
+    }
+    function select(s) {
+      if (!s) return;
+      current = s;
+      location.hash = s.id;
+      if ($('seek') && s.frame != null) {
+        $('seek').value = s.frame / 2;
+        $('seek').dispatchEvent(new Event('input'));
+      }
+      $('title').textContent = label(s);
+      $('prompt').textContent =
+        checks[s.id] ||
+        'Compare silhouettes and coverage. Step through adjacent frames to check level transitions.';
+      $('metrics').textContent =
+        pct(s.fraction) +
+        ' changed · ' +
+        (report.calibrated ? pct(s.noiseFraction) + ' repeat · ' : '') +
+        pct(s.local) +
+        ' peak patch';
+      $('metrics').className = s.flagged ? 'flag' : 'muted';
+      ['base', 'candidate', 'mask'].forEach((id, i) => {
+        $(id).onerror = () => {
+          $('error').textContent = 'Missing image for ' + s.id;
+        };
+        $(id).src = s.id + '-' + i + '.png';
+      });
+      $('settings').textContent = JSON.stringify(
+        { camera: s.camera, before: report.before, after: report.after },
+        null,
+        2
+      );
+      $('levels').textContent =
+        s.levels || s.candidateLevels
+          ? 'Forest LOD counts  ' +
+            (s.levels?.join(' / ') || '—') +
+            ' → ' +
+            (s.candidateLevels?.join(' / ') || '—')
+          : '';
+      $('status').value = decision(s.id).status;
+      $('note').value = decision(s.id).note;
+      zoom(0.5, 0.5, 1);
+      $('slider').value = 50;
+      setMode(mode);
+      list();
+      $('list').querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    function step(n) {
+      if (!visible.length) return;
+      const i = visible.indexOf(current);
+      select(visible[i < 0 ? 0 : (i + n + visible.length) % visible.length]);
+    }
+    $('filter').onchange = () => {
+      list();
+      select(visible[0]);
+    };
+    $('next').onclick = () => step(1);
+    $('prev').onclick = () => step(-1);
+    for (const b of document.querySelectorAll('[data-mode]')) b.onclick = () => setMode(b.dataset.mode);
+    $('focus').onclick = () => zoom(...current.focus, 4);
+    $('reset').onclick = () => zoom(0.5, 0.5, 1);
+    $('slider').oninput = () => setMode('split');
+    let dragging = false;
+    function drag(e) {
+      const r = $('stage').getBoundingClientRect();
+      $('slider').value = (100 * (e.clientX - r.left)) / r.width;
+      setMode('split');
+    }
+    $('stage').onpointerdown = (e) => {
+      $('stage').setPointerCapture(e.pointerId);
+      const r = $('stage').getBoundingClientRect(),
+        x = (e.clientX - r.left) / r.width;
+      dragging = mode === 'split' && Math.abs(x * 100 - $('slider').value) < 6;
+      if (!dragging) {
+        if ($('stage').style.getPropertyValue('--zoom') === '1') zoom(x, (e.clientY - r.top) / r.height, 3);
+        else zoom(0.5, 0.5, 1);
+      }
+    };
+    $('stage').onpointermove = (e) => {
+      if (dragging) drag(e);
+    };
+    $('stage').onlostpointercapture = () => (dragging = false);
+    function record() {
+      Object.defineProperty(notes, current.id, {
+        value: { status: $('status').value, note: $('note').value },
+        enumerable: true,
+        configurable: true,
+      });
+      try {
+        localStorage.setItem(key, JSON.stringify(notes));
+      } catch {
+        $('error').textContent = 'Export notes before closing. Storage unavailable.';
+      }
+    }
+    $('status').onchange = () => {
+      record();
+      list();
+    };
+    $('note').oninput = record;
+    $('save').onclick = () => {
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(
+        new Blob(
+          [
+            JSON.stringify(
+              { identity, notes, views: shots.map(({ id, camera, files }) => ({ id, camera, files })) },
+              null,
+              2
+            ),
+          ],
+          { type: 'application/json' }
+        )
+      );
+      link.download = 'review.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    onkeydown = (e) => {
+      if (e.target.matches('input,textarea,select') || e.ctrlKey || e.altKey || e.metaKey) return;
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
+      if (/^[1-4]$/.test(e.key)) setMode(['split', 'before', 'after', 'diff'][Number(e.key) - 1]);
+    };
+    const fromHash = () => shots.find((s) => s.id === location.hash.slice(1));
+    onhashchange = () => {
+      if (fromHash() !== current) select(fromHash());
+    };
+    select(fromHash() || shots[0]);
+  </script>
+</html>
