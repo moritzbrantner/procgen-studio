@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "studio": "bun src/cli.mjs",
+    "guide": "bun scripts/guide.mjs",
     "test": "bun test"
   },
   "dependencies": {

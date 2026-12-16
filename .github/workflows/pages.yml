@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - "site/**"
+      - "docs/domain/world-building.md"
+      - "scripts/guide.mjs"
       - ".github/workflows/pages.yml"
   push:
     branches: [main]
     paths:
       - "site/**"
+      - "docs/domain/world-building.md"
+      - "scripts/guide.mjs"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -26,6 +30,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
+        with:
+          bun-version: 1.4.5
       - name: Assemble the static workbench and verified examples
         env:
           GH_TOKEN: ${{ github.token }}
@@ -37,6 +44,7 @@ jobs:
           sha256sum --check "$GITHUB_WORKSPACE/site/showcase.sha256")
           tar -xf "$RUNNER_TEMP/showcase.tar.gz" -C dist/pages
           cp site/index.html site/style.css dist/pages/
+          bun scripts/guide.mjs --build
           for example in r077 furniture outpost; do
             test -s "dist/pages/$example/index.html"
             test -s "dist/pages/$example/workflow.html"

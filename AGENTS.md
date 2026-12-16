@@ -4,6 +4,15 @@
 
 ProcGen Studio owns workflow authoring integration, project adapters, batch controls, comparison and inspection. Preserve the boundaries in README.md: Workflow Editor owns DAG authoring/persistence, Workflow Runner executes workflows, producers (including Asset Tooling) own generation algorithms and geometry validation, consumers own gameplay and placement, and Production Studio owns approval. Read applicable producer instructions before working across a boundary. Reuse existing code and installed conventions; do not install or regenerate conventions unless the owner requests it.
 
+## Shared world building knowledge
+
+For work spanning producers, Studio, rendering or gameplay, consult the
+[field guide](docs/domain/world-building.md) or search with `bun run guide "normal maps"`.
+When a workflow changes or a recurring defect is explained, update the relevant
+topic with the decision, the owning source and a reproducible check. Keep
+implementation details in the owning repository. Use `bun run guide --check`
+when the sibling checkouts are available.
+
 ## Capability-first experiment (owner directive, 2026-12-11)
 
 For procedural generation, authoring and inspection capabilities in this repository, the following is a mandatory local exception to the personal work-loop's happy-path verification default. It does not change the global loop, worker allocation, issue selection, merge gates or other repositories' policy.

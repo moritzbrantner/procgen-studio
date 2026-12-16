@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>World building field guide · ProcGen Studio</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    main, .masthead { width: min(91%, 57rem); }
+    main { padding: clamp(1.25rem, 5vw, 4rem) 0 5rem; }
+    h1 { font-size: clamp(2.6rem, 6vw, 4.1rem); }
+    main > p { max-width: 76ch; }
+    input { width: 100%; padding: .8rem 1rem; border: 1px solid var(--line); background: var(--surface); color: inherit; font: inherit; border-radius: .45rem; }
+    input:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); }
+    output { display: block; font-size: .9rem; color: var(--muted); margin: .7rem 0 1.3rem; }
+    details { border-top: 1px solid var(--line); }
+    details:last-child { border-bottom: 1px solid var(--line); }
+    summary { cursor: pointer; padding: 1rem .25rem; font-size: 1.12rem; font-weight: 600; }
+    summary::marker, summary:hover, article a, strong { color: var(--accent); }
+    article { max-width: 76ch; margin: 0 0 1.5rem 1.4rem; overflow-wrap: anywhere; }
+    article p { margin-top: 0; }
+    table { display: block; overflow: auto; border-collapse: collapse; }
+    th, td { padding: .5rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; min-width: 9rem; }
+    pre { white-space: pre-wrap; overflow: auto; padding: 1rem; background: var(--surface); }
+    code, .permalink { font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <header class="masthead">
+    <a href="../">← ProcGen Studio</a>
+    <a href="https://github.com/moritzbrantner/procgen-studio/blob/main/docs/domain/world-building.md">Guide source</a>
+  </header>
+  <main>
+    <!-- intro -->
+    <div hidden id="filter">
+      <input type="search" aria-label="Search topics and sources" placeholder="Search workflows, symptoms or repositories">
+      <output aria-live="polite"></output>
+    </div>
+    <!-- topics -->
+  </main>
+  <script type="module">
+    /* search */
+    const input = document.querySelector('input');
+    const topics = [...document.querySelectorAll('details')];
+    function filter() {
+      const shown = topics.filter(topic => {
+        topic.hidden = !matches(topic.textContent + ' ' + topic.dataset.paths, input.value);
+        return !topic.hidden;
+      });
+      document.querySelector('output').textContent = shown.length
+        ? `${shown.length} of ${topics.length} topics`
+        : 'No matches. Try fewer words or clear the search.';
+    }
+    function reveal() {
+      const topic = topics.find(t => t.id === location.hash.slice(1));
+      if (!topic) return;
+      if (topic.hidden) {
+        input.value = '';
+        filter();
+      }
+      topic.open = true;
+      topic.scrollIntoView();
+    }
+    document.querySelector('#filter').hidden = false;
+    input.addEventListener('input', filter);
+    window.addEventListener('hashchange', reveal);
+    filter();
+    reveal();
+  </script>
+</body>
+</html>
