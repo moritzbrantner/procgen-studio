@@ -56,7 +56,10 @@ const apply = (m, [x, y, z]) => [m[0] * x + m[4] * y + m[8] * z + m[12], m[1] * 
 
 /** Every triangle of every mesh in the default scene, in world space: `[[a, b, c], …]` with `[x, y, z]` corners. */
 export function glbTriangles(bytes) {
-  const glb = parseGlb(bytes);
+  return meshTriangles(parseGlb(bytes));
+}
+
+export function meshTriangles(glb) {
   const { json } = glb;
   const triangles = [];
   const visit = (index, parent) => {
