@@ -4,6 +4,15 @@
 
 ProcGen Studio owns workflow authoring integration, project adapters, batch controls, comparison and inspection. Preserve the boundaries in README.md: Workflow Editor owns DAG authoring/persistence, Workflow Runner executes workflows, producers (including Asset Tooling) own generation algorithms and geometry validation, consumers own gameplay and placement, and Production Studio owns approval. Read applicable producer instructions before working across a boundary. Reuse existing code and installed conventions; do not install or regenerate conventions unless the owner requests it.
 
+## Build for reuse (owner directive, 2026-12-16)
+
+When asked for a tool, pipeline or workflow, deliver a reusable capability by default. A working example alone is insufficient. Only scope the work to a prototype or one-off when the owner asks for that.
+
+- Before implementation, identify the next materially different input a user would reasonably try. For tree LODs, consider a bush with a different canopy and leaf representation. Include that case in the acceptance checks. A different seed or filename alone does not demonstrate reuse.
+- Reuse proven tools and the existing producer, workflow and consumer contracts. Keep shared processing, validation, caching and export in one path. Put differences in explicit parameters, profiles or small strategy adapters. Avoid model-name branches and copied workflows. Add abstractions only for differences grounded in real inputs.
+- Exercise the same documented entry point on both cases. Verify meaningful output quality, repeatability, intended variation and a relevant failure. For performance claims measure the consumer operation the user cares about. Report gaps as unverified or unsupported and keep working on requested coverage.
+- Document how to use the result on a fresh input, select or add a strategy, inspect the output and diagnose a rejected input. A new asset in a supported family should require input data or configuration alone. A genuinely new representation should reuse the rest of the pipeline.
+
 ## Capability-first experiment (owner directive, 2026-12-11)
 
 For procedural generation, authoring and inspection capabilities in this repository, the following is a mandatory local exception to the personal work-loop's happy-path verification default. It does not change the global loop, worker allocation, issue selection, merge gates or other repositories' policy.
