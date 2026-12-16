@@ -65,21 +65,101 @@ try {
   const nodes = page.locator('[data-slot=workflow-node-select]');
 
   // The palette lists every supported group of the library, built from its interfaces.
-  await page.getByRole('button', { name: 'Expand node palette' }).click();
+  const palette = page.getByRole('region', { name: 'Node palette', exact: true });
+  const canvas = page.locator('[data-slot=workbench-canvas]');
+  const dock = await palette.boundingBox();
+  assert.ok(dock && dock.x + dock.width <= (await canvas.boundingBox()).x + 1);
+  await page.getByRole('button', { name: 'Hide Node palette' }).click();
+  assert.ok(!(await palette.isVisible()));
+  await page.getByRole('button', { name: 'Show Node palette' }).click();
   const library = page.getByRole('region', { name: 'Geometry Nodes library' });
-  const groups = await library.locator('[data-slot=workflow-node-select]').evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
-  assert.deepEqual(groups, project.catalog.groups.map(group => group.name));
-  assert.deepEqual(groups, ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points']);
+  const groups = await library.locator('.r077-template > span:not(.sr-only)').allTextContents();
+  const sources = page.getByRole('region', { name: 'World assets' });
+  const world = await sources.locator('.r077-template > span:not(.sr-only)').allTextContents();
+  assert.deepEqual([...groups, ...world].sort(), project.catalog.groups.map(group => group.name).sort());
+  assert.ok(world.includes('MTree'));
+  assert.deepEqual(groups, ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
   await shoot(page, 'geometry-palette.png');
+  // Exercise actual hit targets before hovering or selecting a node.
+  const nodeById = id => page.locator(`[data-slot=workflow-builder-node][data-node-id="${id}"]`);
+  const spiral = nodeById('spiral');
+  const sweep = nodeById('tube');
+  const title = node => node.locator('[data-slot=workflow-node-select]');
+  const start = await spiral.boundingBox();
+  assert.equal(start.height, 178);
+  const collapse = spiral.getByRole('button', { name: 'Minimize Spiral' });
+  assert.ok(await collapse.evaluate(button => button.checkVisibility({ checkOpacity: true })),
+    'Spiral should offer collapse before hover or selection');
+  const turns = spiral.getByRole('spinbutton', { name: 'Spiral · Turns' });
+  const originalTurns = await turns.inputValue();
+  await turns.fill('5');
+  await turns.press('Enter');
+  await collapse.click();
+  assert.ok((await spiral.boundingBox()).height < start.height / 2);
+  assert.equal(await turns.count(), 0);
+  assert.ok(await spiral.getByRole('button', { name: 'Start Spiral Curve' }).isVisible());
+  await page.mouse.move(5, 5);
+  const inputs = spiral.getByRole('button', { name: 'Spiral · 5 inputs' });
+  assert.equal(await inputs.innerText(), '5');
+  const choices = spiral.getByRole('group', { name: 'Spiral · 5 inputs' });
+  assert.ok(!(await choices.isVisible()));
+  await shoot(page, 'geometry-collapsed.png');
+  await inputs.hover();
+  await choices.waitFor();
+  assert.equal(await choices.getByRole('button').count(), 5);
+  assert.deepEqual(await choices.getByRole('button').evaluateAll(items => items.map(button =>
+    button.getAttribute('aria-label'))), ['Start Radius', 'End Radius', 'Turns', 'Height', 'Resolution']
+      .map(label => 'Connect to Spiral ' + label));
+  assert.deepEqual(await choices.locator('small').allTextContents(), ['float', 'float', 'float', 'float', 'integer']);
+  assert.ok(await choices.getByRole('button').evaluateAll(items =>
+    items.every(item => item.querySelector('span').getBoundingClientRect().width >= 10)));
+  await shoot(page, 'geometry-sockets.png');
+  await page.keyboard.press('Escape');
+  await choices.waitFor({ state: 'hidden', timeout: 3000 });
+  await spiral.getByRole('button', { name: 'Expand Spiral' }).click();
+  assert.deepEqual(await spiral.boundingBox(), start);
+  assert.equal(await turns.inputValue(), '5');
+  await turns.fill(originalTurns);
+  await turns.press('Enter');
+
+  await title(spiral).click();
+  await title(sweep).click({ modifiers: ['Shift'] });
+  await page.keyboard.press('ControlOrMeta+g');
+  const group = page.locator('[data-slot=workflow-group]');
+  await group.waitFor({ timeout: 3000 });
+  await group.getByRole('button', { name: /^Minimize .* group$/ }).click();
+  for (const member of [spiral, sweep]) assert.equal(await member.getAttribute('data-hidden'), 'true');
+  assert.ok(await title(nodeById('cut')).isVisible());
+  await group.getByRole('button', { name: /^Expand .* group$/ }).click();
+  await page.keyboard.press('ControlOrMeta+Shift+g');
+  assert.equal(await group.count(), 0);
+  for (const member of [spiral, sweep]) assert.ok(await title(member).isVisible());
+  assert.equal(await turns.inputValue(), originalTurns);
+  const search = palette.getByLabel('Search node palette');
+  await search.fill('no-such-group');
+  assert.equal(await palette.locator('.r077-template').count(), 0);
+  await search.fill('Scatter on Surface');
+  // Descriptions are searchable too. Restrict to the producer kind for an exact match.
+  const matches = await library.locator('.r077-template').allTextContents();
+  assert.ok(matches.some(text => text.includes('Add Scatter on Surface')));
+  assert.ok(matches.every(text => /scatter on surface/i.test(text)));
+  await search.fill('geometry-nodes.group.scatter-on-surface');
+  assert.equal(await library.locator('.r077-template').count(), 1);
+  assert.equal(await library.getByRole('button', { name: 'Add Spiral' }).count(), 0);
   // Adding a group from the palette gives a node with the group's ports and default values.
   const before = await nodes.count();
-  await library.getByRole('button', { name: 'Scatter on Surface', exact: true }).click();
+  await library.getByRole('button', { name: 'Add Scatter on Surface', exact: true }).click();
   assert.equal(await nodes.count(), before + 1);
   let download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save workflow' }).click();
   const added = join(out, 'added.workflow.json');
   await (await download).saveAs(added);
-  const scatters = JSON.parse(await readFile(added, 'utf8')).document.nodes.filter(node => node.kind === 'geometry-nodes.group.scatter-on-surface');
+  const authored = JSON.parse(await readFile(added, 'utf8')).document;
+  assert.equal(authored.groups?.length ?? 0, 0);
+  const endpoints = edges => edges.map(({ id, sourceNodeId, sourcePortId, targetNodeId, targetPortId }) =>
+    [id, sourceNodeId, sourcePortId, targetNodeId, targetPortId]);
+  assert.deepEqual(endpoints(authored.edges), endpoints(JSON.parse(await readFile(project.workflow, 'utf8')).document.edges));
+  const scatters = authored.nodes.filter(node => node.kind === 'geometry-nodes.group.scatter-on-surface');
   assert.equal(scatters.length, 2);
   const fresh = scatters.find(node => node.id !== 'scatter');
   assert.deepEqual(fresh.inputs.map(port => [port.label, port.badge]), [['Surface', 'geometry · mesh'], ['Density', 'float'], ['Seed', 'integer'],
@@ -127,11 +207,53 @@ try {
 
   // The inspector edits a group input; the saved graph carries it.
   await page.goto(url('/studio'));
+  const starter = page.getByLabel('Cutter block · Geometry', { exact: true });
+  await starter.click();
+  await page.getByRole('option', { name: /^Arch curve/ }).click();
+  assert.match(await starter.innerText(), /Arch curve/);
+  await starter.click();
+  await page.getByRole('option', { name: /^Cutter block/ }).click();
   await page.getByRole('button', { name: 'Curve to Mesh', exact: true }).first().click();
+  const inlineRadius = page.getByRole('spinbutton', { name: 'Curve to Mesh · Radius', exact: true });
+  assert.ok(await inlineRadius.isVisible(), 'Radius must be editable directly on the node');
   const radius = page.getByRole('spinbutton', { name: /^Radius/ });
   assert.equal(await radius.inputValue(), '0.25');
+  const tubeNode = page.locator('[data-slot=workflow-builder-node][data-node-id=tube]');
+  assert.equal((await tubeNode.boundingBox()).width, 264);
+  assert.equal((await tubeNode.boundingBox()).height, 152);
+  const headers = await page.locator('[data-slot=workflow-node-header]').evaluateAll(items =>
+    items.map(item => getComputedStyle(item).backgroundColor));
+  assert.ok(new Set(headers).size >= 3, 'different kinds need distinct header colors');
+  const resolution = page.getByRole('spinbutton', { name: 'Curve to Mesh · Resolution' });
+  await resolution.fill('4.25');
+  await resolution.press('Enter');
+  assert.equal(await resolution.inputValue(), '16');
+  const position = await tubeNode.boundingBox();
+  await inlineRadius.fill('0.45');
+  await inlineRadius.press('Escape');
+  assert.equal(await inlineRadius.inputValue(), '0.25');
+  await inlineRadius.fill('0.375');
+  await inlineRadius.press('Enter');
+  assert.equal(await radius.inputValue(), '0.375');
+  assert.deepEqual(await tubeNode.boundingBox(), position);
+  const caps = page.getByRole('checkbox', { name: 'Curve to Mesh · Fill Caps' });
+  const initialCaps = await caps.isChecked();
+  await caps.click();
+  assert.equal(await caps.isChecked(), !initialCaps);
+  await caps.click();
+  const portNames = tubeNode.locator('[data-slot=workflow-node-port-label]');
+  assert.equal(await portNames.count(), 5);
+  const clipped = await portNames.evaluateAll(labels =>
+    labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent));
+  assert.deepEqual(clipped, []);
+  const details = page.getByRole('button', { name: 'Node details', exact: true });
+  assert.equal(await details.getAttribute('aria-expanded'), 'false');
+  await details.click();
+  assert.ok(await page.getByLabel('X', { exact: true }).isVisible());
+  await details.click();
   await radius.fill('0.2');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  assert.equal(await inlineRadius.inputValue(), '0.2');
   await radius.scrollIntoViewIfNeeded();
   await shoot(page, 'geometry-inspector.png');
   download = page.waitForEvent('download');

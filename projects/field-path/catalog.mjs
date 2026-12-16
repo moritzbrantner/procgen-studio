@@ -28,7 +28,7 @@ const templates = {
   family: {
     id: 'field-path.family', kind: 'field-path.family', label: 'Field-path tiles', category: 'Field path',
     data: { variant: 'farm-track' }, inputs: [], outputs: [familyPort],
-    inspectorFields: [{ path: 'variant', label: 'Appearance', kind: 'select', defaultValue: 'farm-track', required: true, options: variants,
+    inspectorFields: [{ path: 'variant', inlinePort: { direction: 'output', id: 'tiles' }, label: 'Appearance', kind: 'select', defaultValue: 'farm-track', required: true, options: variants,
       description: "Asset Tooling's sixteen textured field-path pieces in this appearance. Their connection metadata decides which pieces may touch." }],
   },
   layout: {
@@ -37,7 +37,7 @@ const templates = {
     inspectorFields: [
       { path: 'width', label: 'Width (tiles)', kind: 'number', defaultValue: 6, required: true, min: 1, max: limits.size },
       { path: 'height', label: 'Height (tiles)', kind: 'number', defaultValue: 5, required: true, min: 1, max: limits.size },
-      { path: 'seed', label: 'Layout seed', kind: 'number', defaultValue: 7, required: true, min: 0, max: limits.seed,
+      { path: 'seed', inlinePort: { direction: 'output', id: 'layout' }, integer: true, label: 'Layout seed', kind: 'number', defaultValue: 7, required: true, min: 0, max: limits.seed,
         description: 'The same seed, pins and tiles always give the same layout.' },
       { path: 'weights', label: 'Tile weights', kind: 'json', defaultValue: defaultWeights, required: true,
         description: 'Relative frequency of each piece, "path.NESW" (north, east, south, west; 1 where the path crosses that edge). 0 leaves a piece out.' },

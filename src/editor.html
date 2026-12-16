@@ -6,7 +6,7 @@
     <title><!-- project-title --></title>
     <style>
       body { margin: 0; background: #e9eee8; color: #17241c; font: 15px/1.5 system-ui, sans-serif; }
-      .r077-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 100dvh; }
+      .r077-shell { display: grid; grid-template-rows: auto auto minmax(0, 1fr); height: 100dvh; }
       .r077-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem 1.25rem; background: #17241c; color: #eef4ed; border-bottom: 1px solid #364b3c; }
       .r077-header h1 { margin: 0; font-size: 1.2rem; font-weight: 650; letter-spacing: -.025em; }
       .r077-actions, .r077-status { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
@@ -23,7 +23,10 @@
       .r077-status summary { cursor: pointer; }
       .r077-events { max-height: 10rem; overflow: auto; margin: .25rem 0 0; padding: .6rem .85rem .6rem 2rem; background: #dce6db; overflow-wrap: anywhere; }
       .r077-canvas { min-width: 0; min-height: 34rem; height: 100%; padding: 0 1rem 1rem; box-sizing: border-box; }
-      .r077-canvas [data-slot=workbench-layout] { min-width: 0; height: 100%; }
+      .r077-canvas [data-slot=workbench-layout] { min-width: 0; min-height: 0; height: 100%; }
+      .r077-template { display: grid; min-width: 0; gap: .125rem; }
+      .r077-template > :not(.sr-only) { white-space: normal; overflow-wrap: anywhere; }
+      .r077-template small { color: var(--muted-foreground); font-weight: 400; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
       .r077-fatal { margin: 1rem; }
       .r077-variations > div { display: grid; gap: .5rem; padding: .6rem 0 .2rem; }
       .r077-variation { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(9rem, 1fr) minmax(12rem, 2fr) auto; gap: .5rem; align-items: center; }

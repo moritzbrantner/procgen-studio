@@ -107,12 +107,13 @@ function field(socket) {
   const kind = socketTypes[socket.type].field;
   return {
     path: socketKey(socket.name), label: socket.name, kind, required: true, section: 'Group inputs',
+    ...(['number', 'boolean'].includes(kind) ? { inlinePort: { direction: 'input', id: socketKey(socket.name) } } : {}),
+    ...(socket.type === 'INT' ? { integer: true } : {}),
     ...(socket.default === null || socket.default === undefined ? {} : { defaultValue: socket.default }),
     ...(kind === 'number' && Number.isFinite(socket.min) ? { min: socket.min } : {}),
     ...(kind === 'number' && Number.isFinite(socket.max) ? { max: socket.max } : {}),
     description: [socket.description, socket.type === 'INT' ? 'A whole number.' : '',
-      socket.type === 'VECTOR' || socket.type === 'RGBA' ? `A list of ${Array.isArray(socket.default) ? socket.default.length : socket.type === 'RGBA' ? 4 : 3} numbers.` : '',
-      'Connect a value node to the port of the same name to supply it from the graph.'].filter(Boolean).join(' '),
+      socket.type === 'VECTOR' || socket.type === 'RGBA' ? `A list of ${Array.isArray(socket.default) ? socket.default.length : socket.type === 'RGBA' ? 4 : 3} numbers.` : ''].filter(Boolean).join(' '),
   };
 }
 
@@ -194,7 +195,7 @@ export function createGeometryCatalog(listing) {
     // The kind depends on the file chosen, so the port is `any`; compilation checks the chosen file's kind on every edge.
     data: { geometry: starterGeometry[0].value }, inputs: [],
     outputs: [{ id: 'geometry', label: 'Geometry', type: geometryPortType('any', 'output'), badge: geometryBadge('any') }],
-    inspectorFields: [{ path: 'geometry', label: 'Geometry', kind: 'select', required: true, defaultValue: starterGeometry[0].value,
+    inspectorFields: [{ path: 'geometry', label: 'Geometry', kind: 'select', inlinePort: { direction: 'output', id: 'geometry' }, required: true, defaultValue: starterGeometry[0].value,
       options: starterGeometry.map(({ value, label }) => ({ value, label })),
       description: 'Committed geometry files for inputs the library has no group to make, such as a cutter block. ' +
         'The connected inputs must accept the chosen file\'s kind (the arch is a curve, the block a mesh).' }],
@@ -205,7 +206,9 @@ export function createGeometryCatalog(listing) {
       id: valueKind(value.type), kind: valueKind(value.type), label: value.label, category: 'Values',
       description: `A ${badge} for one or more group inputs of that type.`, data: { value: value.defaultValue }, inputs: [],
       outputs: [{ id: 'value', label: value.label, type, badge }],
-      inspectorFields: [{ path: 'value', label: value.label, kind, required: true, defaultValue: value.defaultValue }],
+      inspectorFields: [{ path: 'value', label: value.label, kind, required: true, defaultValue: value.defaultValue,
+        ...(['number', 'boolean'].includes(kind) ? { inlinePort: { direction: 'output', id: 'value' } } : {}),
+        ...(value.type === 'INT' ? { integer: true } : {}) }],
     });
   }
   return { library, blenderVersion: listing.blenderVersion, templates, groups, unsupported };

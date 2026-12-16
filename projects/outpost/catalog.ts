@@ -59,17 +59,17 @@ const templates: Record<'roof' | 'attachment' | 'layout' | 'paint' | 'house' | '
   roof: {
     id: 'outpost.roof', kind: 'outpost.roof', label: 'Roof material', category: 'House design',
     data: roofDefaults, inputs: [], outputs: [roofPort],
-    inspectorFields: [{ path: 'roof', label: 'Roof material', kind: 'select', defaultValue: roofDefaults.roof, required: true, options: roofs }],
+    inspectorFields: [{ path: 'roof', inlinePort: { direction: 'output', id: 'roof' }, label: 'Roof material', kind: 'select', defaultValue: roofDefaults.roof, required: true, options: roofs }],
   },
   attachment: {
     id: 'outpost.attachment', kind: 'outpost.attachment', label: 'Side attachment', category: 'House design',
     data: attachmentDefaults, inputs: [], outputs: [attachmentPort],
-    inspectorFields: [{ path: 'attachment', label: 'Side attachment', kind: 'select', defaultValue: attachmentDefaults.attachment, required: true, options: attachments }],
+    inspectorFields: [{ path: 'attachment', inlinePort: { direction: 'output', id: 'attachment' }, label: 'Side attachment', kind: 'select', defaultValue: attachmentDefaults.attachment, required: true, options: attachments }],
   },
   layout: {
     id: 'outpost.layout', kind: 'outpost.layout', label: 'Layout seed', category: 'House design',
     data: layoutDefaults, inputs: [], outputs: [layoutPort],
-    inspectorFields: [{ path: 'layoutSeed', label: 'Layout seed', kind: 'number', defaultValue: layoutDefaults.layoutSeed, required: true, min: 0, max: maxLayoutSeed,
+    inspectorFields: [{ path: 'layoutSeed', inlinePort: { direction: 'output', id: 'layout' }, integer: true, label: 'Layout seed', kind: 'number', defaultValue: layoutDefaults.layoutSeed, required: true, min: 0, max: maxLayoutSeed,
       description: 'Places windows on walls where the house family specifies a window count.' }],
   },
   paint: {
