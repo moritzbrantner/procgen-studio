@@ -91,7 +91,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
           },
           "start_radius": 1.2,
           "end_radius": 1.8,
@@ -196,7 +196,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
           },
           "radius": 0.25,
           "resolution": 16,
@@ -350,7 +350,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
           },
           "hole_tolerant": false
         }
@@ -413,7 +413,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Random seed: another seed places the points elsewhere."
+            "description": "The seed: another seed places the points elsewhere."
           },
           {
             "id": "instance",
@@ -521,7 +521,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
           },
           "density": 10,
           "seed": 3,
@@ -671,7 +671,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
           },
           "scale": 0.05,
           "align_to_normal": false

@@ -172,6 +172,7 @@ export function createGeometryCatalog(listing) {
   const unsupported = [];
   const kinds = new Set();
   for (const group of listing.groups) {
+    if (group.role === "block") continue;
     const kind = groupKind(group.name);
     const diagnostics = [...(group.supported ? [] : group.diagnostics.length ? group.diagnostics : ['the producer marks it unsupported']),
       ...studioDiagnostics(group), ...(kinds.has(kind) ? [`another group already uses the node kind ${kind}`] : [])];
@@ -181,7 +182,7 @@ export function createGeometryCatalog(listing) {
     const data = { [libraryKey]: library };
     for (const socket of values) if (socket.default !== null && socket.default !== undefined) data[socketKey(socket.name)] = socket.default;
     templates.push({
-      id: kind, kind, label: group.name, category, description: group.description, data,
+      id: kind, kind, label: group.name, category: group.family === 'world_sources' ? 'World assets' : category, description: group.description, data,
       inputs: group.inputs.map(port), outputs: group.outputs.map(socket => port({ ...socket, direction: 'output' })),
       inspectorFields: values.map(field),
     });

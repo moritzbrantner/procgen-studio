@@ -4,7 +4,7 @@ Compose geometry from the groups in Asset Tooling's reviewed Geometry Nodes libr
 
 The bundled graph builds a spiral, sweeps it into a tube, cuts a block out of it, scatters points over what is left and places a small block on every point:
 
-![The palette lists the library's six groups next to the bundled graph; each geometry port's badge shows its kind](review/palette.png)
+![The palette lists the six starter groups next to the bundled graph; each geometry port's badge shows its kind](review/palette.png)
 
 ![The blocks placed on every scattered point in the viewer, with their downloads](review/instances.png)
 
@@ -21,7 +21,7 @@ No curve is committed: the spiral comes from the library.
 
 ## Where the nodes come from
 
-Asset Tooling owns the library, Blender execution, the interchange format, the cache and the receipts ([geometry-nodes.md](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md)). When the project opens, it calls `listGeometryNodeGroups()` and builds one template per group:
+Asset Tooling owns the library, Blender execution, the interchange format, the cache and the receipts ([geometry-nodes.md](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md)). When the project opens, it calls `listGeometryOperations()` to include the [world assets](#world-assets). Older producers expose only `listGeometryNodeGroups()`. Studio builds one template per supported group.
 
 - Each input socket becomes an input port, and each value input also becomes an inspector field with the socket's default, limits and description. A value port's ID is the setting's path, such as `instance_scale` for *Instance Scale*. A connected value node therefore replaces the setting, and the Variations panel refuses to vary a connected setting.
 - Each geometry port is typed by its socket's `geometryKind`, and its badge shows the kind (`geometry · curve`). A connection is allowed exactly when the producer's rule (`geometryKindAccepts`) accepts it: equal kinds, `any` on either side, or instances into a mesh input. A listing without kinds, from an Asset Tooling checkout before [moritzbrantner/asset-tooling#1109](https://github.com/moritzbrantner/asset-tooling/pull/1109), types every geometry port `any`. Value ports are numbers, booleans, number lists or text, and their badges show the socket type (`float`, `integer`, `vector`…). Geometry and values never connect to each other.
@@ -76,7 +76,7 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/proje
 
 ## Tests
 
-`bun test projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs` covers the templates built from a real listing (`listing-fixture.json`, from asset-tooling#1109), unsupported groups, port types by geometry kind and the accept rule on every pair of kinds, connection checks including starter files, the typing of a graph saved before kinds (`fixtures/untyped.workflow.json`, the previous starter workflow), drift review, request building, the sidecar reading the viewer draws from (v1 checked against points evaluated by Blender 5.3.0, v2's evaluated polylines) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
+`bun test projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs` covers the templates built from a real listing (`listing-fixture.json`, from the native library on Blender 5.3.0), unsupported groups, port types by geometry kind and the accept rule on every pair of kinds, connection checks including starter files, the typing of a graph saved before kinds (`fixtures/untyped.workflow.json`, the previous starter workflow), drift review, request building, the sidecar reading the viewer draws from (v1 checked against points evaluated by Blender 5.3.0, v2's evaluated polylines) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
 
 The real integration test is explicit and fails when a prerequisite is missing:
 
@@ -103,3 +103,48 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 - copies of the library with an added, a removed and a retyped socket, a socket whose kind changed and an unsupported group, and one with only a changed digest.
 
 `test/geometry.browser.mjs` drives the palette, a refused connection in the port menu and by dragging, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file, a graph saved before kinds and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.
+
+## World assets
+
+Use the built sibling Workflow Editor and Runner described above, a sibling asset-tooling checkout with `listGeometryOperations` and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden and groundcover workflows. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
+
+From procgen-studio, fetch the inputs once and start an editable session.
+
+```sh
+(cd ../asset-tooling && bun scripts/fetch-world-sources.ts --infinigen)
+export ASSET_TOOLING_BLENDER="$(command -v blender)"
+# On the shared Linux GPU host use this instead, so only Blender takes the lease.
+if command -v heavy >/dev/null; then export ASSET_TOOLING_BLENDER="$PWD/../asset-tooling/scripts/blender-heavy.sh"; fi
+export TMPDIR="$HOME/.cache/tmp-blender"
+mkdir -p "$TMPDIR"
+bun src/cli.mjs studio --project projects/geometry/project.mjs \
+  --workflow projects/geometry/hamlet.workflow.json --out ../artifacts/world
+```
+
+Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains the street and scatter tools.
+
+| Workflow | What to try | Source and limits |
+| --- | --- | --- |
+| [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder uses an Infinigen preset. |
+| [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change table dimensions or the plant's leaf count. | Infinigen2 runs each object generator in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
+| [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
+| [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | Change Width, Height, Seed or Resolution on a cliff, riverbed, mountain, canyon, mesa or volcano. | Blender A.N.T. Landscape uses Infinigen2 preset parameters. River produces relief only. |
+
+Open [Groundcover](groundcover.workflow.json) to inspect Infinigen plants scattered over a six-metre terrain patch. The Instances GLB uses `EXT_mesh_gpu_instancing`. The Worldgen preview manifest lists individual triangle meshes only.
+
+To scatter vegetation, connect a landform's Mesh to Scatter on Surface → Surface and the plant's Mesh to Instance. Start with a low density such as 0.02 points per square metre. Inspect Instances before increasing density. A high resolution plant repeated across a large surface can be expensive.
+
+The outputs are separate meshes in metres. The six garden generators evaluate Infinigen before the Blender 5 cache lookup, including on a cache hit. The portable material colours approximate the original shaders. Check the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md#world-mesh-sources) before redistribution. Games own placement, collision and performance budgets.
+
+For a reproducible handoff, save the graph and substitute its filename below. A run containing triangle meshes includes a local preview kit. Worldgen opens that run directly.
+
+```sh
+run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \
+  --workflow projects/geometry/hamlet.workflow.json --out ../artifacts/world)
+(cd ../worldgen && cargo build -p worldgen-wgpu-viewer)
+heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run" --no-forest
+```
+
+On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.mjs` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions.
+
+For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.

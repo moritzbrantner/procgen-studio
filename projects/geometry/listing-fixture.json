@@ -3,14 +3,102 @@
   "library": {
     "id": "asset-tooling.geometry-nodes",
     "version": 1,
-    "path": "adapters/blender/geometry_nodes_library.py",
-    "sha256": "626e483d6abe9bd0a53ea549cfdc204fd983ed6ad2b985d6bca70b0d7efebf63"
+    "path": "adapters/blender/geometry_nodes",
+    "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
   },
   "blenderVersion": "5.3.0",
   "groups": [
     {
+      "description": "The library's seed function (Decision 5.1.i1121): a number in [Min, Max) decided by Seed, Slot and Index alone. Slot names what the number is for, so two uses of one seed differ; Index (by default each element's index) gives every element its own number.",
+      "diagnostics": [
+        "Seeded Value: a building block used inside other groups; it does not run as a step"
+      ],
+      "family": "core",
+      "inputs": [
+        {
+          "default": 0,
+          "description": "The seed the caller was given.",
+          "geometryKind": null,
+          "identifier": "Socket_0",
+          "max": 2147483647,
+          "min": -2147483648,
+          "name": "Seed",
+          "subtype": null,
+          "supported": false,
+          "type": "INT"
+        },
+        {
+          "default": 0,
+          "description": "Which number of the seed this is, fixed per use.",
+          "geometryKind": null,
+          "identifier": "Socket_1",
+          "max": 2147483647,
+          "min": -2147483648,
+          "name": "Slot",
+          "subtype": null,
+          "supported": false,
+          "type": "INT"
+        },
+        {
+          "default": 0,
+          "description": "The element the number is for.",
+          "geometryKind": null,
+          "identifier": "Socket_2",
+          "max": 2147483647,
+          "min": -2147483648,
+          "name": "Index",
+          "subtype": null,
+          "supported": false,
+          "type": "INT"
+        },
+        {
+          "default": 0,
+          "description": "The smallest value.",
+          "geometryKind": null,
+          "identifier": "Socket_3",
+          "max": 3.4028235e+38,
+          "min": -3.4028235e+38,
+          "name": "Min",
+          "subtype": null,
+          "supported": false,
+          "type": "FLOAT"
+        },
+        {
+          "default": 1,
+          "description": "The value approached but not reached.",
+          "geometryKind": null,
+          "identifier": "Socket_4",
+          "max": 3.4028235e+38,
+          "min": -3.4028235e+38,
+          "name": "Max",
+          "subtype": null,
+          "supported": false,
+          "type": "FLOAT"
+        }
+      ],
+      "name": "Seeded Value",
+      "outputs": [
+        {
+          "default": null,
+          "description": "The seeded number.",
+          "geometryKind": null,
+          "identifier": "Socket_5",
+          "max": null,
+          "min": null,
+          "name": "Value",
+          "subtype": null,
+          "supported": false,
+          "type": "FLOAT"
+        }
+      ],
+      "role": "block",
+      "supported": false,
+      "digest": "4c65d782ce2493f3a36bf38cb89cec3ef1f8dba817ee705575fd4430cb70444a"
+    },
+    {
       "description": "Scatter points over a mesh surface at a density, seeded. Points come out as a point cloud carrying each point's surface normal (`surface_normal`); Instances places the optional Instance geometry on every point, aligned to the surface when asked.",
       "diagnostics": [],
+      "family": "starter",
       "inputs": [
         {
           "default": null,
@@ -38,7 +126,7 @@
         },
         {
           "default": 0,
-          "description": "Random seed: another seed places the points elsewhere.",
+          "description": "The seed: another seed places the points elsewhere.",
           "geometryKind": null,
           "identifier": "Socket_2",
           "max": 2147483647,
@@ -112,11 +200,14 @@
           "type": "GEOMETRY"
         }
       ],
-      "supported": true
+      "role": "group",
+      "supported": true,
+      "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
     },
     {
       "description": "Sweep a round profile along every spline of a curve into a smooth-shaded tube mesh, with UVs: U runs along the curve and V around the profile (`UVMap`).",
       "diagnostics": [],
+      "family": "starter",
       "inputs": [
         {
           "default": null,
@@ -182,11 +273,14 @@
           "type": "GEOMETRY"
         }
       ],
-      "supported": true
+      "role": "group",
+      "supported": true,
+      "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
     },
     {
       "description": "Cut the Cutter's volume out of the Mesh (an exact boolean difference). The result keeps the Mesh's materials and UVs and takes the Cutter's materials on the cut faces.",
       "diagnostics": [],
+      "family": "starter",
       "inputs": [
         {
           "default": null,
@@ -240,11 +334,14 @@
           "type": "GEOMETRY"
         }
       ],
-      "supported": true
+      "role": "group",
+      "supported": true,
+      "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
     },
     {
       "description": "A spiral curve around the vertical axis: one poly curve turning counter-clockwise seen from above, its radius running linearly from Start Radius to End Radius while it rises by Height. Equal radii give a helix, zero Height a flat spiral. It has floor(Resolution × Turns) + 1 points.",
       "diagnostics": [],
+      "family": "starter",
       "inputs": [
         {
           "default": 1,
@@ -322,11 +419,14 @@
           "type": "GEOMETRY"
         }
       ],
-      "supported": true
+      "role": "group",
+      "supported": true,
+      "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
     },
     {
       "description": "Connect a point cloud's points, in point order, into one curve. A poly curve runs through every point; a smooth curve is a cubic NURBS with the points as its control points, so it starts and ends on the first and last point and passes near the others. Point attributes travel onto the curve's points.",
       "diagnostics": [],
+      "family": "starter",
       "inputs": [
         {
           "default": null,
@@ -392,11 +492,14 @@
           "type": "GEOMETRY"
         }
       ],
-      "supported": true
+      "role": "group",
+      "supported": true,
+      "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
     },
     {
       "description": "Place the Instance mesh on every point of a point cloud, in point order, uniformly scaled and, when asked, with its +Z along each point's `surface_normal` (as Scatter on Surface writes it). Instances keeps them as instances; Mesh realizes them into one mesh.",
       "diagnostics": [],
+      "family": "starter",
       "inputs": [
         {
           "default": null,
@@ -474,7 +577,131 @@
           "type": "GEOMETRY"
         }
       ],
-      "supported": true
+      "role": "group",
+      "supported": true,
+      "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
+    },
+    {
+      "description": "A level quadratic Bézier street centre line between two endpoints.",
+      "diagnostics": [],
+      "family": "streets",
+      "inputs": [
+        {
+          "default": 30,
+          "description": "End-to-end distance in metres.",
+          "geometryKind": null,
+          "identifier": "Socket_0",
+          "max": 200,
+          "min": 20,
+          "name": "Length",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 3,
+          "description": "Sideways offset at the midpoint in metres.",
+          "geometryKind": null,
+          "identifier": "Socket_1",
+          "max": 5,
+          "min": -5,
+          "name": "Bend",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        }
+      ],
+      "name": "Street Path",
+      "outputs": [
+        {
+          "default": null,
+          "description": "Street centre line.",
+          "geometryKind": "curve",
+          "identifier": "Socket_2",
+          "max": null,
+          "min": null,
+          "name": "Curve",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "role": "group",
+      "supported": true,
+      "digest": "37dbd3177e2809d8f83f6fe09bb59aea23fa28cb41b97865b3be6d2df86c14ab"
+    },
+    {
+      "description": "Sweep a carriageway and two raised sidewalks along a level curve.",
+      "diagnostics": [],
+      "family": "streets",
+      "inputs": [
+        {
+          "default": null,
+          "description": "Level centre line with unit radii and no tilt.",
+          "geometryKind": "curve",
+          "identifier": "Socket_0",
+          "max": null,
+          "min": null,
+          "name": "Curve",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        },
+        {
+          "default": 6,
+          "description": "Carriageway width in metres excluding sidewalks.",
+          "geometryKind": null,
+          "identifier": "Socket_1",
+          "max": 10,
+          "min": 2,
+          "name": "Road Width",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 1.5,
+          "description": "Width of each sidewalk in metres.",
+          "geometryKind": null,
+          "identifier": "Socket_2",
+          "max": 3,
+          "min": 0.5,
+          "name": "Sidewalk",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        },
+        {
+          "default": 0.15,
+          "description": "Height above the road surface in metres.",
+          "geometryKind": null,
+          "identifier": "Socket_3",
+          "max": 0.3,
+          "min": 0.05,
+          "name": "Curb Height",
+          "subtype": null,
+          "supported": true,
+          "type": "FLOAT"
+        }
+      ],
+      "name": "Street Sweep",
+      "outputs": [
+        {
+          "default": null,
+          "description": "Road and both sidewalks.",
+          "geometryKind": "mesh",
+          "identifier": "Socket_4",
+          "max": null,
+          "min": null,
+          "name": "Mesh",
+          "subtype": null,
+          "supported": true,
+          "type": "GEOMETRY"
+        }
+      ],
+      "role": "group",
+      "supported": true,
+      "digest": "37dbd3177e2809d8f83f6fe09bb59aea23fa28cb41b97865b3be6d2df86c14ab"
     }
   ]
 }

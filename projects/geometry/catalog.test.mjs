@@ -1,6 +1,6 @@
 // Templates from library interfaces, port typing, drift review and request building (no Blender, no producer, no
-// sibling checkouts). listing-fixture.json is Asset Tooling's real listGeometryNodeGroups() output for the library of
-// moritzbrantner/asset-tooling#1109 (9c997729), with a geometry kind on every socket, on Blender 5.3.0;
+// sibling checkouts). listing-fixture.json is Asset Tooling's real listGeometryNodeGroups() output for the native library
+// including the street groups, with a geometry kind on every socket, on Blender 5.3.0;
 // test/geometry.integration.mjs checks the live one. fixtures/untyped.workflow.json is the starter workflow as Studio
 // saved it before geometry ports had kinds.
 import { expect, test } from 'bun:test';
@@ -18,7 +18,7 @@ const template = kind => catalog.templates.find(item => item.kind === kind);
 const curveToMesh = groupKind('Curve to Mesh');
 const changed = edit => { const copy = structuredClone(listing); edit(copy); return createGeometryCatalog(copy); };
 const group = (copy, name) => copy.groups.find(item => item.name === name);
-const groupNames = ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points'];
+const groupNames = ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep'];
 
 test('every supported library group becomes a palette template with typed ports and inspector fields', () => {
   expect(catalog.library).toEqual({ id: 'asset-tooling.geometry-nodes', version: 1, sha256: listing.library.sha256 });
@@ -26,7 +26,8 @@ test('every supported library group becomes a palette template with typed ports 
   expect(catalog.unsupported).toEqual([]);
   expect(catalog.templates.map(item => item.kind)).toEqual([
     'geometry-nodes.group.scatter-on-surface', 'geometry-nodes.group.curve-to-mesh', 'geometry-nodes.group.boolean-cut',
-    'geometry-nodes.group.spiral', 'geometry-nodes.group.points-to-curve', 'geometry-nodes.group.instance-on-points', starterKind,
+    'geometry-nodes.group.spiral', 'geometry-nodes.group.points-to-curve', 'geometry-nodes.group.instance-on-points',
+    'geometry-nodes.group.street-path', 'geometry-nodes.group.street-sweep', starterKind,
     'geometry.value.float', 'geometry.value.int', 'geometry.value.boolean', 'geometry.value.vector', 'geometry.value.rgba', 'geometry.value.string',
   ]);
   const tube = template(curveToMesh);
@@ -74,6 +75,8 @@ test('geometry ports are typed by the kind each socket declares, and the badge s
     'Curve to Mesh': ['Curve ← geometry · curve', 'Mesh → geometry · mesh'],
     'Boolean Cut': ['Mesh ← geometry · mesh', 'Cutter ← geometry · mesh', 'Mesh → geometry · mesh'],
     Spiral: ['Curve → geometry · curve'],
+    'Street Path': ['Curve → geometry · curve'],
+    'Street Sweep': ['Curve ← geometry · curve', 'Mesh → geometry · mesh'],
     'Points to Curve': ['Points ← geometry · points', 'Curve → geometry · curve'],
     'Instance on Points': ['Points ← geometry · points', 'Instance ← geometry · mesh', 'Instances → geometry · instances', 'Mesh → geometry · mesh'],
   });
@@ -147,7 +150,13 @@ test('a graph saved before geometry ports had kinds is typed from the library wi
     "Scatter on Surface (scatter): saved before geometry ports had kinds; its geometry ports now take the library's kinds: input 'Surface' is mesh, input 'Instance' is mesh, output 'Points' is points, output 'Instances' is instances. Save the graph to keep them.",
   ]);
   for (const node of document.nodes) {
-    const now = template(node.kind);
+    const now = structuredClone(template(node.kind));
+    // Typing geometry ports must preserve the older graph's value-port help.
+    if (node.id === 'scatter') {
+      const seed = now.inputs.find(port => port.id === 'seed');
+      expect(seed.description).toBe('The seed: another seed places the points elsewhere.');
+      seed.description = 'Random seed: another seed places the points elsewhere.';
+    }
     expect([node.id, node.inputs, node.outputs]).toEqual([node.id, now.inputs, now.outputs]);
   }
   // No interface change is reported; the graph was saved against an older library digest, which is a notice.
@@ -303,4 +312,12 @@ test('the editor catalog source carries the templates and the review', async () 
     wrong.edges.find(edge => edge.id === 'spiral-tube').sourcePortId = 'geometry';
     expect(module.reviewDocument(wrong)).toEqual([expect.stringContaining('Incompatible geometry connection: Cutter block (cutter)')]);
   } finally { await Bun.file(path).delete(); }
+});
+
+test('nested Blender blocks are neither palette actions nor authoring errors', () => {
+  const withBlock = changed(copy => copy.groups.push({
+    ...copy.groups[0], role: 'block', name: 'Seeded Value', supported: false, diagnostics: ['internal block'],
+  }));
+  expect(withBlock.templates).toEqual(catalog.templates);
+  expect(catalogNotices(withBlock)).toEqual([]);
 });

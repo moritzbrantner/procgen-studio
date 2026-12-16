@@ -215,6 +215,10 @@ export async function openProject(values, studio) {
       const manifest = { schema: manifestSchema, library: catalog.library, blenderVersion: catalog.blenderVersion,
         producer: producer.identity, notices, nodes };
       await save(join(stage, 'geometry.json'), manifest);
+      // A local preview kit. Only triangle meshes can be placed by a kit consumer.
+      const assets = nodes.flatMap(node => node.outputs.filter(output => output.summary?.mesh?.triangles > 0)
+        .map(output => ({ key: node.id, variant: output.key, path: output.glb.path })));
+      if (assets.length) await save(join(stage, 'manifest.json'), { assets });
       notify('Build the geometry inspector');
       await Bun.write(join(stage, 'explore.html'), await buildGeometryViewer({ manifest, read: path => readFile(join(stage, path)) }));
       await save(join(stage, 'workflow.json'), file);

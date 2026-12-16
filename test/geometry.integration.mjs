@@ -106,14 +106,14 @@ function missingInstances(points, scale, vertices) {
   return points.filter(p => cutterCorners.some(corner => !vertices.some(v => distance(v, corner.map((c, i) => p[i] + scale * c)) < 1e-5))).length;
 }
 
-async function libraryCopy(name, edit) {
+async function libraryCopy(name, module, edit) {
   const copy = join(root, name);
   await mkdir(copy);
   for (const entry of ['src', 'adapters', 'schemas', 'package.json', 'bunfig.toml', 'tsconfig.json']) {
     if (existsSync(join(assets, entry))) await cp(join(assets, entry), join(copy, entry), { recursive: true });
   }
   await symlink(join(assets, 'node_modules'), join(copy, 'node_modules'));
-  const library = join(copy, 'adapters/blender/geometry_nodes_library.py');
+  const library = join(copy, 'adapters/blender/geometry_nodes', module);
   let text = await readFile(library, 'utf8');
   for (const [from, to] of edit) {
     expect(text.includes(from), `the library still contains ${from}`).toBe(true);
@@ -496,22 +496,22 @@ test('a graph saved before geometry ports had kinds runs after its ports are typ
 }, 300_000);
 
 test('a drifted library: added, removed, retyped and re-kinded sockets fail clearly with the saved values; an unsupported group is reported', async () => {
-  const drifted = await libraryCopy('drifted', [
-    ['    _socket(tree, "Fill Caps", "INPUT", "NodeSocketBool", "Close the ends of open splines.", False)\n',
-      '    _socket(tree, "Fill Caps", "INPUT", "NodeSocketBool", "Close the ends of open splines.", False)\n    _socket(tree, "Twist", "INPUT", "NodeSocketFloat", "Twist along the curve (unused).", 0.0)\n'],
-    ['_socket(tree, "Hole Tolerant", "INPUT", "NodeSocketBool", "Tolerate meshes that are not closed, more slowly.", False)',
-      '_socket(tree, "Hole Tolerant", "INPUT", "NodeSocketInt", "Tolerate meshes that are not closed, more slowly.", 0, 0, 1)'],
-    ['_socket(tree, "Density"', '_socket(tree, "Point Density"'], ['group_in.outputs["Density"]', 'group_in.outputs["Point Density"]'],
+  const drifted = await libraryCopy('drifted', 'starter.py', [
+    ['    c.socket(tree, "Fill Caps", "INPUT", "NodeSocketBool", "Close the ends of open splines.", False)\n',
+      '    c.socket(tree, "Fill Caps", "INPUT", "NodeSocketBool", "Close the ends of open splines.", False)\n    c.socket(tree, "Twist", "INPUT", "NodeSocketFloat", "Twist along the curve (unused).", 0.0)\n'],
+    ['c.socket(tree, "Hole Tolerant", "INPUT", "NodeSocketBool", "Tolerate meshes that are not closed, more slowly.", False)',
+      'c.socket(tree, "Hole Tolerant", "INPUT", "NodeSocketInt", "Tolerate meshes that are not closed, more slowly.", 0, 0, 1)'],
+    ['c.socket(tree, "Density"', 'c.socket(tree, "Point Density"'], ['group_in.outputs["Density"]', 'group_in.outputs["Point Density"]'],
     ['INSTANCE_ON_POINTS: {"inputs": {"Points": "points", "Instance": "mesh"}', 'INSTANCE_ON_POINTS: {"inputs": {"Points": "points", "Instance": "any"}'],
     ['GROUPS = (SCATTER_ON_SURFACE, CURVE_TO_MESH, BOOLEAN_CUT, SPIRAL, POINTS_TO_CURVE, INSTANCE_ON_POINTS)',
       'GROUPS = (SCATTER_ON_SURFACE, CURVE_TO_MESH, BOOLEAN_CUT, SPIRAL, POINTS_TO_CURVE, INSTANCE_ON_POINTS, "Paint")'],
     ['GEOMETRY_KINDS = {\n', 'GEOMETRY_KINDS = {\n    "Paint": {"inputs": {"Geometry": "any"}, "outputs": {"Geometry": "any"}},\n'],
-    ['def build_library():', 'def build_paint():\n    tree = _tree("Paint", "Assign a material to geometry.")\n' +
-      '    _socket(tree, "Geometry", "INPUT", "NodeSocketGeometry", "The geometry to paint.")\n' +
-      '    _socket(tree, "Finish", "INPUT", "NodeSocketMaterial", "The material to assign.")\n' +
-      '    _socket(tree, "Geometry", "OUTPUT", "NodeSocketGeometry", "The painted geometry.")\n' +
-      '    group_in = _node(tree, "NodeGroupInput", (-300, 0))\n    group_out = _node(tree, "NodeGroupOutput", (300, 0))\n' +
-      '    _link(tree, group_in.outputs["Geometry"], group_out.inputs["Geometry"])\n    return tree\n\n\ndef build_library():'],
+    ['def build(core):', 'def build_paint():\n    tree = c.tree("Paint", "Assign a material to geometry.")\n' +
+      '    c.socket(tree, "Geometry", "INPUT", "NodeSocketGeometry", "The geometry to paint.")\n' +
+      '    c.socket(tree, "Finish", "INPUT", "NodeSocketMaterial", "The material to assign.")\n' +
+      '    c.socket(tree, "Geometry", "OUTPUT", "NodeSocketGeometry", "The painted geometry.")\n' +
+      '    group_in = c.node(tree, "NodeGroupInput", (-300, 0))\n    group_out = c.node(tree, "NodeGroupOutput", (300, 0))\n' +
+      '    c.link(tree, group_in.outputs["Geometry"], group_out.inputs["Geometry"])\n    return tree\n\n\ndef build(core):'],
     ['        build_instance_on_points(),\n    )}', '        build_instance_on_points(), build_paint(),\n    )}'],
   ]);
   const into = join(root, 'drifted-out');
@@ -541,7 +541,7 @@ test('a drifted library: added, removed, retyped and re-kinded sockets fail clea
 }, 300_000);
 
 test('a library edit that keeps every interface runs, reports the digest change per node and reproduces the geometry', async () => {
-  const edited = await libraryCopy('edited', [['LIBRARY_VERSION = 1\n', 'LIBRARY_VERSION = 1\n# An edit that changes no interface (procgen-studio#7 integration test).\n']]);
+  const edited = await libraryCopy('edited', 'core.py', [['LIBRARY_VERSION = 1\n', 'LIBRARY_VERSION = 1\n# An edit that changes no interface (procgen-studio#7 integration test).\n']]);
   const into = join(root, 'edited-out');
   const result = await bake(saved, { into, assetTooling: edited });
   expect(result.code, result.stderr).toBe(0);
