@@ -8,12 +8,15 @@ import {
   createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, libraryKey,
   outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
 } from './catalog.mjs';
-import { loadProducer } from './producer.mjs';
+import { buildLods, loadProducer } from './producer.mjs';
 import { describeGeometry } from './sidecar.mjs';
 import { buildGeometryViewer } from './viewer.mjs';
 
-export const options = Object.fromEntries(['asset-tooling', 'workflow-editor', 'workflow-runner', 'producer-cache']
-  .map(key => [key, { type: 'string' }]));
+export const options = {
+  ...Object.fromEntries(['asset-tooling', 'workflow-editor', 'workflow-runner', 'producer-cache']
+    .map(key => [key, { type: 'string' }])),
+  lods: { type: 'boolean' },
+};
 const maxDocumentBytes = 256 * 1024;
 const receiptName = 'workflow.receipt.json';
 const receiptSchema = 'geometry-workflow-run-v1';
@@ -219,6 +222,12 @@ export async function openProject(values, studio) {
       const assets = nodes.flatMap(node => node.outputs.filter(output => output.summary?.mesh?.triangles > 0)
         .map(output => ({ key: node.id, variant: output.key, path: output.glb.path })));
       if (assets.length) await save(join(stage, 'manifest.json'), { assets });
+      if (values.lods) {
+        notify('Build and check mesh levels in Asset Tooling');
+        await buildLods({ assets: producer.identity.checkout, run: stage, cache, signal, notify });
+        manifest.lods = 'lods/manifest.json';
+        await save(join(stage, 'geometry.json'), manifest);
+      }
       notify('Build the geometry inspector');
       await Bun.write(join(stage, 'explore.html'), await buildGeometryViewer({ manifest, read: path => readFile(join(stage, path)) }));
       await save(join(stage, 'workflow.json'), file);
@@ -253,6 +262,9 @@ export async function openProject(values, studio) {
         if (ref && !listed.has(ref.path)) throw new Error('Unverified geometry run artifact: ' + ref.path);
       }
     }
+    if (manifest.lods && (manifest.lods !== 'lods/manifest.json' || !listed.has(manifest.lods) || !listed.has('lods/studio.json'))) {
+      throw new Error('Unverified geometry LOD manifest');
+    }
     return { root, manifest };
   }
 
@@ -282,6 +294,15 @@ export async function openProject(values, studio) {
         if (curves) entries.push([`${name} curves`, curves.count]);
         if (instances && !mesh && !pointCloud) entries.push([`${name} instances`, instances.count]);
       }
+    }
+    if (run.manifest.lods) {
+      const kit = await Bun.file(join(run.root, run.manifest.lods)).json();
+      const descriptor = await Bun.file(join(run.root, 'lods/studio.json')).json();
+      const far = descriptor.assets.map(asset => asset.lodChain.levels.at(-1));
+      const payload = new Map(kit.assets.flatMap(asset => [asset, ...(asset.resources ?? [])])
+        .map(file => [file.path, file.byteLength]));
+      entries.unshift(['Far triangles', far.reduce((sum, level) => sum + level.triangles, 0)],
+        ['Kit bytes', [...payload.values()].reduce((sum, bytes) => sum + bytes, 0)]);
     }
     return Object.fromEntries(entries.slice(0, 32));
   }

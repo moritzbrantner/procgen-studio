@@ -21,3 +21,9 @@ For procedural generation, authoring and inspection capabilities in this reposit
 Use Bun and the existing project test paths; the Outpost plan-only path does not need Blender. Real integration tests use the documented sibling checkouts and producer. Preserve the cheap hosted unit-test path; make required real integration checks explicit and non-skipping when invoked. Do not introduce a parallel test runner, orchestrator, queue, status label, approval service or publishing workflow for this experiment. Keep asset generation disposable; do not publish assets or change game authority as part of test-only work.
 
 Evaluate the first six capability-first issues using their existing PR evidence: which specified checks actually executed, which negative controls detected incorrect output, which defects escaped the initial implementation, and which attempts were blocked or required rework. Report available usage/timing evidence only; do not create a telemetry system or claim causal improvement without a comparable baseline.
+
+## Design for reuse from the start
+
+Build reusable solutions by default, even when the request names only one example. Before implementing, identify the underlying problem and a materially different next use case. Design the first implementation so both use the same entry point, core logic and validation. Reuse existing tools and contracts. Keep case-specific choices in data, configuration or small, replaceable strategies. Adding a related case should not require copying the workflow or rebuilding its foundations.
+
+Exercise the shared path on both cases where feasible, document how to extend it and state any unverified limits. Avoid speculative frameworks. Only deliver a one-off, proof of concept or minimal prototype when the owner explicitly requests that scope.
