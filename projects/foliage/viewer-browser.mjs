@@ -14,7 +14,17 @@ manager.setURLModifier(url => {
 });
 const textures = new KTX2Loader(manager).setTranscoderPath('basis/').detectSupport(renderer);
 const loader = new GLTFLoader(manager).setKTX2Loader(textures);
-const modes = ['model', 'wire', 'collisionMode'];
+// Only expose isolation for paired bark and leaf materials. Distant shells
+// may carry the bark material on the entire model.
+function hasBranches(model) {
+  const materials = new Set();
+  model.traverse(o => {
+    if (o.isMesh) for (const m of [o.material].flat()) materials.add(m.name);
+  });
+  return [...materials].some(name => name.endsWith('_Leaves') && materials.has(name.replace(/_Leaves$/, '_Bark')));
+}
+
+const modes = ['branches', 'model', 'wire', 'collisionMode'];
 let current, models = [], proxy, level = 0, mode = 'model', serial = 0;
 const pressed = (element, value) => element.setAttribute('aria-pressed', String(value));
 
@@ -33,7 +43,12 @@ function frame() {
   const size = box.getSize(new T.Vector3());
   const target = box.getCenter(new T.Vector3());
   const low = size.y < size.z * 0.4;
-  const direction = new T.Vector3(0.25, low ? 1.65 : 0.23, 1).normalize();
+  const angle = $('#angle').value;
+  const direction = new T.Vector3(0.25, low ? 1.65 : 0.23, 1);
+  if (angle === 'side') direction.set(1, direction.y, -0.25);
+  if (angle === 'under') direction.y = -0.73;
+  if (angle === 'detail' && !low) target.y += 0.16 * size.y;
+  direction.normalize();
   controls.target.copy(target);
   camera.position.copy(target).add(direction);
   camera.lookAt(target);
@@ -50,19 +65,22 @@ function frame() {
       distance = Math.max(distance, 1 + corner.z + Math.max(Math.abs(corner.x) / camera.aspect, Math.abs(corner.y)) / tan);
     }
   });
-  camera.position.copy(target).addScaledVector(direction, distance * 1.10);
+  camera.position.copy(target).addScaledVector(direction, distance * (angle === 'detail' ? 0.54 : 1.10));
   controls.update();
   $('#size').textContent = (subject === proxy ? 'Collider ' : 'Model ') + size.toArray().map(n => n.toFixed(2)).join(' × ') + ' m · W × H × D';
 }
 
 function draw() {
   if (!current) return;
+  $('#branches').hidden = !models[level].userData.hasBranches;
+  if (mode === 'branches' && $('#branches').hidden) mode = 'model';
   for (const id of modes) pressed($('#' + id), mode === id);
   for (const [i, model] of models.entries()) {
     model.visible = i === level;
     model.traverse(o => {
       if (!o.isMesh) return;
       for (const m of [o.material].flat()) {
+        m.visible = mode !== 'branches' || m.name.endsWith('_Bark');
         m.wireframe = mode === 'wire';
         const ghost = mode === 'collisionMode' && Boolean(proxy);
         if (m.transparent !== ghost) {
@@ -91,10 +109,16 @@ function dispose(object) {
   });
 }
 
-async function select() {
+async function select(compare = false) {
   const ticket = ++serial;
   const id = new URLSearchParams(location.hash.slice(1)).get('node');
-  const asset = assets.find(item => item.id === id) ?? assets[0];
+  const candidate = assets.find(item => item.id === id) ?? assets[0];
+  const previousBuild = Boolean(compare && current === candidate);
+  const asset = previousBuild ? candidate.baseline : candidate;
+  const saved = compare && { level, position: camera.position.clone(), rotation: camera.quaternion.clone(), target: controls.target.clone() };
+  $('#baseline').hidden = !candidate.baseline;
+  $('#baseline').disabled = true;
+  pressed($('#baseline'), previousBuild);
   delete document.body.dataset.ready;
   current = null;
   $('#status').textContent = 'Loading ' + asset.label + '…';
@@ -102,7 +126,7 @@ async function select() {
   for (const object of [...models, proxy].filter(Boolean)) dispose(object);
   models = []; proxy = null;
   render();
-  for (const button of $('nav').children) pressed(button, button.dataset.node === asset.id);
+  for (const button of $('nav').children) pressed(button, button.dataset.node === candidate.id);
   const loaded = await Promise.all(asset.levels.map(async item => {
     const input = typeof item.scene === 'string' ? Uint8Array.from(atob(item.scene), c => c.charCodeAt(0)).buffer : item.scene;
     const { scene: model } = await loader.parseAsync(input, '');
@@ -113,6 +137,7 @@ async function select() {
       if (o.material.userData.normalMapSpace === 'object') o.material.normalMapType = T.ObjectSpaceNormalMap;
     });
     if (triangles !== item.triangles) throw new Error('Unexpected mesh count at ' + item.variant);
+    model.userData.hasBranches = hasBranches(model);
     return model;
   }));
   if (serial !== ticket) return loaded.forEach(dispose);
@@ -120,7 +145,7 @@ async function select() {
   current = asset;
   scene.add(...models);
   if (asset.collisionMesh) { proxy = collision(asset.collisionMesh); scene.add(proxy); }
-  $('h1').textContent = asset.label;
+  $('h1').textContent = candidate.label + (previousBuild ? ' · Previous build' : '');
   $('#key').textContent = asset.key + (asset.generator ? ' · ' + asset.generator : '') + (asset.attach ? ' · ' + asset.attach : '');
   const mesh = asset.collisionMesh;
   $('#collision').textContent = proxy
@@ -155,11 +180,17 @@ async function select() {
     };
     $('#levels').append(button);
   }
-  level = 0;
+  level = saved ? saved.level : 0;
   mode = previous;
   frame();
+  if (saved) {
+    camera.position.copy(saved.position);
+    camera.quaternion.copy(saved.rotation);
+    controls.target.copy(saved.target);
+  }
   draw();
-  document.body.dataset.ready = asset.id;
+  $('#baseline').disabled = false;
+  document.body.dataset.ready = candidate.id;
 }
 
 for (const asset of assets) {
@@ -169,8 +200,18 @@ for (const asset of assets) {
   button.onclick = () => { location.hash = 'node=' + encodeURIComponent(asset.id); };
   $('nav').append(button);
 }
-for (const id of modes) $('#' + id).onclick = () => { mode = id; if (current) frame(); draw(); };
-$('#reset').onclick = () => { if (current) { frame(); draw(); } };
-const refresh = () => select().catch(error => { $('#status').textContent = error.message; console.error(error); });
-window.addEventListener('hashchange', refresh);
+for (const id of modes) $('#' + id).onclick = () => {
+  const reframe = mode === 'collisionMode' || id === 'collisionMode';
+  mode = id;
+  if (current && reframe) frame();
+  draw();
+};
+$('#angle').onchange = () => { if (current) { frame(); draw(); } };
+$('#reset').onclick = () => {
+  $('#angle').value = 'front';
+  if (current) { frame(); draw(); }
+};
+const refresh = (compare = false) => select(compare).catch(error => { $('#status').textContent = error.message; console.error(error); });
+$('#baseline').onclick = () => refresh(true);
+window.addEventListener('hashchange', () => refresh());
 refresh();

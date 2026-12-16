@@ -27,3 +27,10 @@ Evaluate the first six capability-first issues using their existing PR evidence:
 Build reusable solutions by default, even when the request names only one example. Before implementing, identify the underlying problem and a materially different next use case. Design the first implementation so both use the same entry point, core logic and validation. Reuse existing tools and contracts. Keep case-specific choices in data, configuration or small, replaceable strategies. Adding a related case should not require copying the workflow or rebuilding its foundations.
 
 Exercise the shared path on both cases where feasible, document how to extend it and state any unverified limits. Avoid speculative frameworks. Only deliver a one-off, proof of concept or minimal prototype when the owner explicitly requests that scope.
+
+## Production broadleaf trees
+
+Use the [production foliage workflow](projects/foliage/README.md#build-and-compare-production-broadleaf-trees)
+for future game trees. Keep Asset Tooling's MTree connected forks and folded
+sprays as the default. Preserve `--mtree` for custom recipes. Compare the
+delivered levels, bare branches and trunk hull with the saved tree graph.

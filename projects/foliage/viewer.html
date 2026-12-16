@@ -14,7 +14,7 @@ button:hover{background:#e2ece4}button[aria-pressed=true]{background:#d6e8d9;col
 nav button{text-align:left;display:block;width:100%;margin-bottom:4px}
 article{min-width:0;padding:20px 26px}section{justify-content:space-between;margin-bottom:14px}
 h1{font-size:25px;letter-spacing:-.6px;margin:0 0 2px}#key{font-family:monospace}
-.tools{gap:4px}.tools button{border-color:#cddacf}
+.tools{gap:4px}.tools button{border-color:#cddacf}.tools select{font:inherit;color:inherit;background:white;border:1px solid #cddacf;border-radius:6px;padding:8px}
 #viewport{height:clamp(340px,51vh,700px);overflow:hidden;border-radius:9px;background:#d9dfd9;position:relative}
 canvas{display:block;width:100%;height:100%}#status{position:absolute;left:16px;top:14px;background:#fffef1;padding:8px}#status:empty{display:none}
 footer{padding:12px 0;justify-content:space-between}#collision{font-weight:600}
@@ -28,7 +28,9 @@ img{display:block;width:100%;height:clamp(108px,15vh,185px);object-fit:contain;b
 <header><b>ProcGen Studio</b><span>Foliage inspection</span></header>
 <main><aside><small>Workflow assets</small><nav aria-label="Assets"></nav></aside>
 <article><section><div><h1>Loading foliage</h1><small id="key"></small></div>
-<div class="tools"><button id="model" aria-pressed="true">Model</button><button id="wire">Wireframe</button><button id="collisionMode">Collision</button><button id="reset">Reset view</button></div></section>
+<div class="tools">
+<select id="angle" aria-label="View angle"><option value="front">Front</option><option value="side">Side</option><option value="under">From below</option><option value="detail">Detail</option></select>
+<button id="baseline" hidden>Previous build</button><button id="branches" hidden>Bare branches</button><button id="model" aria-pressed="true">Model</button><button id="wire">Wireframe</button><button id="collisionMode">Collision</button><button id="reset">Reset view</button></div></section>
 <div id="viewport"><span role="status" id="status"></span></div>
 <footer><span id="collision"></span><small id="size"></small><small>Drag to orbit · Scroll to zoom</small></footer>
 <div id="levels" aria-label="Levels of detail"></div></article></main>

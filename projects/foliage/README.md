@@ -51,24 +51,51 @@ LOD descriptor. Use a matching saved graph. The viewer embeds the
 selected meshes, textures, Three.js and Basis transcoder for offline
 review. Keep generated pages local and follow the source asset licenses.
 
-## Compare production trees
+## Build and compare production broadleaf trees
 
-Use the [tree workflow](trees.workflow.json) for the MTree oak, beech,
-sapling, birch and alder. Build the [production kit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-trees.md)
-or fetch the rolling Greyhaven trees kit. To inspect a local build directly,
-place its descriptor beside the bundle manifest and use the same viewer.
+Use the [tree workflow](trees.workflow.json) for production oak, beech,
+young oak and beech, sapling, birch and alder. The default [Asset Tooling
+kit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-trees.md)
+uses MTree connected forks and folded, stem-attached sprays at LOD0 and LOD1.
+The generic woodland scatter example above previews placement. Its raw
+MTree source does not include this production foliage treatment.
+
+With the producer prerequisites installed and managed Blender on PATH,
+run these commands from Studio. Keep the output directory between builds
+to reuse unchanged work.
 
 ```sh
-trees=../asset-tooling/.artifacts/trees
-cp "$trees/descriptor.json" "$trees/bundle/"
-bun src/cli.mjs studio --project projects/foliage/project.mjs \
-  --workflow projects/foliage/trees.workflow.json --kits "$trees" --kit bundle
+trees="$PWD/../asset-tooling/.artifacts/trees"
+(
+  cd ../asset-tooling
+  bun scripts/fetch-world-sources.ts --mtree-only
+  ASSET_TOOLING_BLENDER="$PWD/scripts/blender-heavy.sh" \
+    bun scripts/build-greyhaven-trees.ts --mtree --out "$trees"
+)
+review=$(bun src/cli.mjs bake --project projects/foliage/project.mjs \
+  --workflow projects/foliage/trees.workflow.json --kits "$trees" --kit bundle \
+  --baseline ../worldgen/apps/web-three/public/kits/greyhaven-trees)
+echo "$review/explore.html"
 ```
 
-The key line reports the producing generator when declared. Collision mode
-shows the vertex count, face count and whether the producer declares a
-convex hull. Connect another kit individual to the same inspection node to
-compare it. The browser check also captures each level for generated trees.
+Omit `--baseline` for a single build. Use `studio` in place of `bake` for
+interactive graph editing. The loader reads the descriptor attachment from
+a producer bundle directly. A baseline can be another bundle or a fetched
+kit. All selected asset keys and ordered level variants must match. Both
+inputs are recorded in the run receipt. Generated viewers are local.
+
+Use **Previous build** to switch at the same camera pose and level.
+Check front, side, below and detail views. Use **Bare branches** on the
+two detailed levels to inspect the forks without leaf geometry. This
+control requires paired `_Bark` and `_Leaves` materials. The distant shell
+and impostor combine the crown and wood. Use **Collision** to inspect the
+producer’s convex hull. Run the browser check below on `"$review"` to save
+the workflow, views, branches, levels, wireframes and collision screenshots.
+
+For a new variant, preserve `--mtree` when adding `--recipe path.json` to
+the producer command. Adjust the recipe's growth and twig profile there.
+Connect the resulting kit key to the same inspection node, save the graph,
+and test a broad and a narrow crown. Keep mesh validation in the producer.
 
 ## Repeat the checks
 

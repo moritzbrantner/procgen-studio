@@ -15,11 +15,20 @@ export async function readKit(directory) {
     return readFile(file);
   }
   const studio = await Bun.file(join(root, 'studio.json')).exists();
-  const descriptor = await bytes(studio ? 'studio.json' : 'descriptor.json');
   const manifest = await bytes('manifest.json');
+  const entries = JSON.parse(manifest).assets;
+  const descriptor = studio || await Bun.file(join(root, 'descriptor.json')).exists()
+    ? await bytes(studio ? 'studio.json' : 'descriptor.json')
+    : await attachedDescriptor();
+
+  async function attachedDescriptor() {
+    const attached = entries.flatMap(entry => entry.attachments ?? []).filter(ref => ref.name.endsWith('-descriptor'));
+    if (attached.length !== 1) throw new Error('Expected one kit descriptor attachment');
+    return checked(attached[0]);
+  }
   const data = JSON.parse(descriptor);
   if (!studio && (data.units !== 'metre' || data.up !== '+Y')) throw new Error('Expected metre, +Y kit');
-  const scenes = new Map(JSON.parse(manifest).assets.map(entry => [entry.key + '/' + entry.variant, entry]));
+  const scenes = new Map(entries.map(entry => [entry.key + '/' + entry.variant, entry]));
   const source = { descriptor: digest(descriptor), manifest: digest(manifest) };
   async function checked(ref) {
     const payload = await bytes(ref.path);

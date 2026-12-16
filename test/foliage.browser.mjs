@@ -31,6 +31,18 @@ try {
     const name = product.key.replace(/[^a-z0-9.-]/gi, '_');
     if (product.generator) assert.ok((await page.locator('#key').innerText()).includes(product.generator));
     await shot(name);
+    const baseline = page.locator('#baseline');
+    assert.equal(await baseline.isVisible(), Boolean(product.baseline));
+    const branches = page.locator('#branches');
+    if (product.generator === 'MTree') {
+      const views = new Set();
+      for (const angle of ['side', 'under', 'detail', 'front']) {
+        await page.locator('#angle').selectOption(angle);
+        views.add((await page.locator('#viewport canvas').screenshot()).toString('base64'));
+        if (angle !== 'front') await shot(name + '-' + angle);
+      }
+      assert.equal(views.size, 4);
+    }
     const previews = new Set();
     for (const [index, level] of product.levels.entries()) {
       const button = levels.nth(index);
@@ -38,6 +50,35 @@ try {
       await button.click();
       assert.equal(await button.getAttribute('aria-pressed'), 'true');
       if (product.generator && index) await shot(name + '-' + level.variant);
+      if (product.generator === 'MTree') {
+        assert.equal(await branches.isVisible(), index < 2);
+        if (index < 2) {
+          const canvas = page.locator('#viewport canvas');
+          const full = await canvas.screenshot();
+          await branches.click();
+          assert.ok(!full.equals(await canvas.screenshot()), 'Foliage still visible on ' + name);
+          await shot(name + '-' + level.variant + '-branches');
+          await page.locator('#model').click();
+          assert.ok(full.equals(await canvas.screenshot()), 'Model did not return to the same view');
+        }
+      }
+      if (product.baseline && index === 1) {
+        const canvas = page.locator('#viewport canvas');
+        await canvas.press('ArrowRight');
+        await canvas.blur();
+        const rotated = await canvas.screenshot();
+        for (const previous of [true, false]) {
+          await baseline.click();
+          await page.waitForFunction(id => document.body.dataset.ready === id, product.id);
+          assert.equal(await baseline.getAttribute('aria-pressed'), String(previous));
+          const active = page.locator('#levels [aria-pressed=true]');
+          const source = previous ? product.baseline : product;
+          assert.ok((await active.innerText()).includes(source.levels[index].triangles.toLocaleString('en-US') + ' triangles'));
+          if (previous) await shot(name + '-previous-' + level.variant);
+        }
+        assert.ok(rotated.equals(await canvas.screenshot()), 'Comparison moved the camera');
+        await page.locator('#reset').click();
+      }
       previews.add(await button.locator('img').getAttribute('src'));
     }
     assert.ok(previews.size > 1, 'Expected visibly different levels for ' + name);
