@@ -51,6 +51,25 @@ LOD descriptor. Use a matching saved graph. The viewer embeds the
 selected meshes, textures, Three.js and Basis transcoder for offline
 review. Keep generated pages local and follow the source asset licenses.
 
+## Compare production trees
+
+Use the [tree workflow](trees.workflow.json) for the MTree oak, beech,
+sapling, birch and alder. Build the [production kit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-trees.md)
+or fetch the rolling Greyhaven trees kit. To inspect a local build directly,
+place its descriptor beside the bundle manifest and use the same viewer.
+
+```sh
+trees=../asset-tooling/.artifacts/trees
+cp "$trees/descriptor.json" "$trees/bundle/"
+bun src/cli.mjs studio --project projects/foliage/project.mjs \
+  --workflow projects/foliage/trees.workflow.json --kits "$trees" --kit bundle
+```
+
+The key line reports the producing generator when declared. Collision mode
+shows the vertex count, face count and whether the producer declares a
+convex hull. Connect another kit individual to the same inspection node to
+compare it. The browser check also captures each level for generated trees.
+
 ## Repeat the checks
 
 ```sh

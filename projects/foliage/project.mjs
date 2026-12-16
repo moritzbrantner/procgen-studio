@@ -84,7 +84,8 @@ export async function openProject(values, studio) {
         await Bun.write(join(stage, path), pages[index]);
         hashes[path] = digest(pages[index]);
       }
-      const products = selected.map(({ id, key, source, levels, collisionMesh, collision }) => ({ id, key, source,
+      const products = selected.map(({ id, key, source, generator, levels, collisionMesh, collision }) => ({ id, key, source, generator,
+        ...(collisionMesh ? { convex: collisionMesh.convex === true, collisionVertices: collisionMesh.vertices.length } : {}),
         levels: levels.map(({ scene, ...level }) => level), collisionTriangles: collisionMesh?.triangles.length ?? (collision === 'none' ? 0 : null) }));
       await Bun.write(join(stage, receipt), JSON.stringify({ hashes, products, evidence: runtime.createWorkflowRunEvidence(request, result) }, null, 2));
       signal?.throwIfAborted();

@@ -29,6 +29,7 @@ try {
     const levels = page.locator('#levels button');
     assert.equal(await levels.count(), product.levels.length);
     const name = product.key.replace(/[^a-z0-9.-]/gi, '_');
+    if (product.generator) assert.ok((await page.locator('#key').innerText()).includes(product.generator));
     await shot(name);
     const previews = new Set();
     for (const [index, level] of product.levels.entries()) {
@@ -36,6 +37,7 @@ try {
       assert.ok((await button.innerText()).includes(level.triangles.toLocaleString('en-US') + ' triangles'));
       await button.click();
       assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      if (product.generator && index) await shot(name + '-' + level.variant);
       previews.add(await button.locator('img').getAttribute('src'));
     }
     assert.ok(previews.size > 1, 'Expected visibly different levels for ' + name);
@@ -44,6 +46,7 @@ try {
     await shot(name + '-wire');
     await page.locator('#collisionMode').click();
     if (product.collisionTriangles) {
+      if (product.convex) assert.match(await page.locator('#collision').innerText(), /Convex hull/);
       assert.ok((await page.locator('#collision').innerText()).includes(product.collisionTriangles + ' triangles'));
       assert.match(await page.locator('#size').innerText(), /^Collider /);
     } else {
