@@ -4,6 +4,10 @@ Compose geometry from the groups in Asset Tooling's reviewed Geometry Nodes libr
 
 Change Radius and Resolution directly on a node, toggle a boolean, or choose the starter geometry from its output menu. Resolution takes whole numbers. Connecting a value replaces the input control with a socket. Disconnect it to edit the saved default again.
 
+Click the chevron beside Spiral to [collapse its five input rows](review/collapsed.png). Hover over the **5** or activate it to pick a specific input. The Curve output still connects directly. Expand Spiral to edit the same values again.
+
+![Spiral with the five named inputs available on its collapsed header](review/sockets.png)
+
 The bundled graph builds a spiral, sweeps it into a tube, cuts a block out of it, scatters points over what is left and places a small block on every point:
 
 ![The docked Nodes pane lists the Geometry Nodes library and world assets beside the graph](review/palette.png)
@@ -106,7 +110,7 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 - the previous starter graph's mesh-into-curve connection, which is now refused;
 - copies of the library with an added, a removed and a retyped socket, a socket whose kind changed and an unsupported group, and one with only a changed digest.
 
-`test/geometry.browser.mjs` drives the palette, a refused connection in the port menu and by dragging, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file, a graph saved before kinds and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.
+`test/geometry.browser.mjs` checks filtered creation, Spiral collapse and socket inspection, grouping and ungrouping, a refused connection in the port menu and by dragging, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file, a graph saved before kinds and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.
 
 ## World assets
 
