@@ -121,6 +121,12 @@ Use the [published LOD audit](https://github.com/moritzbrantner/asset-tooling/bl
 
 **Check** a slow approach, retreat and stationary camera at the switch. Compare fixed levels before attributing a pop to fading. Use the same seed, quality, resolution, device and renderer for timings. Keep cold loading separate from steady motion. Start with [existing hot paths](https://github.com/moritzbrantner/worldgen/blob/main/docs/hot-paths.md) and the [scene route](https://github.com/moritzbrantner/worldgen/blob/main/docs/scene-acceptance.md). A screenshot establishes appearance only.
 
+## Inspect visual changes
+
+Use the [visual inspection workflow](https://github.com/moritzbrantner/procgen-studio/blob/main/docs/visual-inspection.md) for before and after comparisons of Worldgen or producer PNGs. Run `bun run inspect-world BEFORE AFTER NEW_DIRECTORY --repeat CONTROL` in Studio with an independent repeat of the reference. Open the local report, inspect flagged patches, scrub both native flights and export review notes.
+
+**Check** the [river route](https://github.com/moritzbrantner/worldgen/blob/main/docs/scene-acceptance.md) twice unchanged and once with `--no-forest`. Look for detached roots, reversed trunk faces, wall seams, shoreline cuts and LOD pops. A persistent defect can be identical in both builds. Verify geometry and timing separately.
+
 ## Benchmark rendering and player movement
 
 Follow the [Worldgen benchmark guide](https://github.com/moritzbrantner/worldgen/blob/main/docs/render-bench.md) to build the release viewer and browser preview, warm the Playwright cache and fetch the kits. From Worldgen run the [collector](https://github.com/moritzbrantner/worldgen/blob/main/scripts/render-bench.py) directly. It acquires the GPU locks for each case. Each output directory must be new.

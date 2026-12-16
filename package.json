@@ -6,10 +6,13 @@
   "scripts": {
     "studio": "bun src/cli.mjs",
     "guide": "bun scripts/guide.mjs",
+    "inspect-world": "bun scripts/inspect-world.ts",
     "test": "bun test"
   },
   "dependencies": {
     "fflate": "0.8.4",
+    "pixelmatch": "8.0.0",
+    "pngjs": "7.0.0",
     "three": "0.187.0"
   }
 }
