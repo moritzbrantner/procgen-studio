@@ -25,7 +25,7 @@ test('kit workflows retain the exact collision and levels, and reject changed ou
     expect(a.products).toEqual(repeat.products);
     const descriptor = await Bun.file(join(kits, 'greyhaven-trees', 'descriptor.json')).json();
     const trees = await run(join(root, 'projects/foliage/trees.workflow.json'));
-    expect(trees.products.map(p => p.key.split('.').at(-1))).toEqual(['oak', 'beech', 'sapling', 'birch', 'alder']);
+    expect(trees.products.map(p => p.key.split('.').at(-1))).toEqual(['oak', 'beech', 'sapling', 'birch', 'alder', 'oak-young', 'beech-young']);
     expect(trees.products[0]).toEqual(a.products[0]);
     expect(a.products.slice(1).map(p => p.collisionTriangles)).toEqual([0, 0, 0, 0]);
     for (const product of trees.products) {
@@ -62,3 +62,24 @@ test('rejects invalid collision indices and a modified LOD from real kit copies'
     await expect(entry.load({})).rejects.toThrow('Changed kit payload');
   } finally { await rm(out, { recursive: true, force: true }); }
 });
+
+test('compare a raw producer bundle with a fetched kit and verify both inputs', async () => {
+  const out = await mkdtemp(join(tmpdir(), 'foliage-compare-'));
+  try {
+    const baseline = join(out, 'bundle');
+    await cp(join(kits, 'greyhaven-trees'), baseline, { recursive: true });
+    await rm(join(baseline, 'descriptor.json'));
+    const project = await openProject({ out, baseline }, root);
+    const trees = project.compile(await Bun.file(join(root, 'projects/foliage/trees.workflow.json')).text());
+    const dir = await project.bake(trees, crypto.randomUUID());
+    const { products } = await Bun.file(join(dir, 'workflow.receipt.json')).json();
+    for (const { id, baseline: previous, ...current } of products) expect(previous).toEqual(current);
+
+    const other = project.compile(await Bun.file(join(root, 'projects/foliage/undergrowth.workflow.json')).text());
+    await expect(project.bake(other, crypto.randomUUID())).rejects.toThrow('Missing baseline asset');
+    const manifest = await Bun.file(join(baseline, 'manifest.json')).json();
+    const ref = manifest.assets.flatMap(asset => asset.attachments).find(ref => ref.name.endsWith('-descriptor'));
+    await Bun.write(join(baseline, ref.path), '{}');
+    await expect(readKit(baseline)).rejects.toThrow('Changed kit payload');
+  } finally { await rm(out, { recursive: true, force: true }); }
+}, 30000);

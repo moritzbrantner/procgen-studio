@@ -6,7 +6,7 @@ import { buildAuthor } from '../../src/author.mjs';
 import { digest, readKit } from './kit.mjs';
 import { viewer } from './viewer.mjs';
 
-export const options = { kits: { type: 'string' }, kit: { type: 'string', multiple: true },
+export const options = { baseline: { type: 'string' }, kits: { type: 'string' }, kit: { type: 'string', multiple: true },
   'workflow-editor': { type: 'string' }, 'workflow-runner': { type: 'string' } };
 const input = { kind: 'string' };
 const review = { id: 'foliage.review', kind: 'foliage.review', label: 'Compare LODs and collision', category: 'Inspection',
@@ -25,6 +25,9 @@ export async function openProject(values, studio) {
   const kits = resolve(values.kits ?? join(studio, '../worldgen/apps/web-three/public/kits'));
   const entries = (await Promise.all((values.kit ?? ['greyhaven-trees', 'woodland-bushes', 'ivy', 'moss'])
     .map(name => readKit(join(kits, name))))).flat();
+  const comparison = values.baseline ? await readKit(resolve(values.baseline)) : [];
+  const baseline = new Map(comparison.map(entry => [entry.key, entry]));
+  if (baseline.size !== comparison.length) throw new Error('Duplicate baseline asset');
   const templates = entries.map(({ key, label, family }) => ({ id: key, kind: key, label, category: family,
     data: {}, inputs: [], outputs: [{ id: 'piece', label: 'Kit asset', type: input }] }));
   templates.push(review);
@@ -58,11 +61,20 @@ export async function openProject(values, studio) {
   async function bake({ file, graph }, id, notify = () => {}, { signal } = {}) {
     if (!runId.test(id)) throw new Error('Invalid run ID');
     const runner = runtime.createWorkflowRunner(), assets = new Map(), resources = Object.create(null);
+    const previousResources = Object.create(null);
     const stage = join(out, '.building-' + id), target = join(out, 'runs', id);
     for (const entry of entries) runner.registerExecutor(entry.key, async ({ node }) => {
       signal?.throwIfAborted();
       notify('Verify kit levels and resources for ' + entry.label);
       const asset = await entry.load(resources);
+      if (values.baseline) {
+        const match = baseline.get(entry.key);
+        if (!match) throw new Error('Missing baseline asset: ' + entry.key);
+        asset.baseline = await match.load(previousResources);
+        if (!isDeepStrictEqual(asset.levels.map(l => l.variant), asset.baseline.levels.map(l => l.variant))) {
+          throw new Error('Baseline levels differ: ' + entry.key);
+        }
+      }
       const label = file.document.nodes.find(source => source.id === node.id).label || entry.label;
       assets.set(node.id, { ...asset, id: node.id, label });
       return { outputs: { piece: node.id } };
@@ -78,15 +90,17 @@ export async function openProject(values, studio) {
     await mkdir(join(out, 'runs'), { recursive: true });
     await mkdir(stage);
     try {
-      const pages = [JSON.stringify(file), author(file), await viewer(selected, resources)];
+      const pages = [JSON.stringify(file), author(file), await viewer(selected, Object.assign(resources, previousResources))];
       const hashes = {};
       for (const [index, path] of files.entries()) {
         await Bun.write(join(stage, path), pages[index]);
         hashes[path] = digest(pages[index]);
       }
-      const products = selected.map(({ id, key, source, generator, levels, collisionMesh, collision }) => ({ id, key, source, generator,
+      const describe = ({ key, source, generator, levels, collisionMesh, collision }) => ({ key, source, generator,
         ...(collisionMesh ? { convex: collisionMesh.convex === true, collisionVertices: collisionMesh.vertices.length } : {}),
-        levels: levels.map(({ scene, ...level }) => level), collisionTriangles: collisionMesh?.triangles.length ?? (collision === 'none' ? 0 : null) }));
+        levels: levels.map(({ scene, ...level }) => level), collisionTriangles: collisionMesh?.triangles.length ?? (collision === 'none' ? 0 : null) });
+      const products = selected.map(asset => ({ id: asset.id, ...describe(asset),
+        ...(asset.baseline ? { baseline: describe(asset.baseline) } : {}) }));
       await Bun.write(join(stage, receipt), JSON.stringify({ hashes, products, evidence: runtime.createWorkflowRunEvidence(request, result) }, null, 2));
       signal?.throwIfAborted();
       await rename(stage, target);

@@ -95,11 +95,47 @@
         ]
       },
       {
+        "id": "oak-young",
+        "kind": "greyhaven-trees.kit.oak-young",
+        "label": "Young oak",
+        "x": 45,
+        "y": 685,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "beech-young",
+        "kind": "greyhaven-trees.kit.beech-young",
+        "label": "Young beech",
+        "x": 45,
+        "y": 817,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
         "id": "review",
         "kind": "foliage.review",
         "label": "Compare LODs and collision",
         "x": 485,
-        "y": 289,
+        "y": 421,
         "data": {},
         "inputs": [
           {
@@ -154,12 +190,26 @@
         "sourcePortId": "piece",
         "targetNodeId": "review",
         "targetPortId": "pieces"
+      },
+      {
+        "id": "oak-young-review",
+        "sourceNodeId": "oak-young",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "beech-young-review",
+        "sourceNodeId": "beech-young",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
       }
     ],
     "viewport": {
       "x": 25,
       "y": 26,
-      "zoom": 0.92
+      "zoom": 0.68
     }
   }
 }
