@@ -2,6 +2,10 @@
 
 Open a procedural graph, edit its parameters, run it against its producer, then inspect or download the result. The same project adapter runs in a browser workbench or from the command line. The Studio can also export the editor as a self-contained HTML file.
 
+[Search the world building field guide](https://moritzbrantner.github.io/procgen-studio/guide/) for workflows, failure symptoms and verification steps across Studio, Asset Tooling, Render Engine and Worldgen. The [Markdown source](docs/domain/world-building.md) also works offline.
+
+Run `bun run guide` to list topics or `bun run guide "inverted bark"` to print matches. All search terms must match within one topic. To add a topic, write a unique level-two heading, link to the owning repository using a GitHub `blob/main` URL and include a **Check** paragraph. Keep recipes and configuration in their owning project. Run `bun run guide --check` with the four sibling checkouts to find missing reference paths. Run `bun run guide --build` for the Pages HTML in `dist/pages/guide/` and copy `site/style.css` to `dist/pages/` for local styling.
+
 The Nodes pane starts open on screens at least 1160 pixels wide. Search the catalog, click
 a result or drag it onto the canvas. Resize the pane with its divider, hide it, or use Float
 and Dock to switch layouts. Edit common values directly on the colored nodes. Press Enter or leave a
@@ -106,6 +110,8 @@ A project catalog may also export `reviewDocument(document)`, which returns mess
 The Studio owns its local HTTP interface, run controls, artifact delivery and shared workbench. Workflow Editor owns DAG authoring and persistence. Workflow Runner executes the graph. Producers supply the mathematics and assets. The game owns its regional placement, gameplay and acceptance decisions. Production Studio retains its review and approval process.
 
 ## Verification
+
+After building the guide and copying its stylesheet, run `heavy --gpu bun test/guide.browser.mjs` with Playwright available (or set `PLAYWRIGHT_MODULE` to its absolute entry point). This exercises filtering, deep links, mobile layout and screenshots.
 
 Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.mjs` (see each project's README).
 

@@ -1,0 +1,137 @@
+# World building field guide
+
+Start with the problem you see. Follow the links to the owning repository for setup and current commands. Each command runs from the named checkout. Keep the four repositories as siblings for local checks. Build before taking the GPU lock, then run one GPU job at a time with `heavy --gpu`. Keep generated assets and licensed inputs local.
+
+## Choose where to make a change
+
+Follow one piece from source to scene. [ProcGen Studio](https://github.com/moritzbrantner/procgen-studio/blob/main/README.md) connects a saved workflow to a producer, records a run and compares outputs. Workflow Editor owns graph editing and persistence. Workflow Runner executes the graph. Production Studio handles approval.
+
+[Asset Tooling](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/kit-standard.md) owns generation, licensed sources, materials, level meshes and collision declarations. [Render Engine](https://github.com/moritzbrantner/render-engine/blob/main/docs/consumer-integration.md) reads kit data and draws it. [Worldgen](https://github.com/moritzbrantner/worldgen/blob/main/docs/ownership.md) chooses placements, streams chunks and connects gameplay physics.
+
+**Check** the same piece key and level in the raw bake, delivered bundle and consumer. A malformed mesh in the bundle belongs upstream. A good isolated asset misplaced on a hill belongs in placement. A correct placement with different lighting between WebGPU and WebGL 2 belongs in rendering.
+
+## Choose an existing generator before building one
+
+Consult [Worldgen's techniques catalog](https://github.com/moritzbrantner/worldgen/blob/main/docs/techniques.md) for prior art. A reference there can be a research lead. The workflows below have adapters in [the Geometry project](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md).
+
+| Need | Start here | Boundary |
+| --- | --- | --- |
+| House massing | [Hamlet](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/hamlet.workflow.json) uses IRCSS French Houses | One footprint. Use Outpost for modular interiors. |
+| Chairs, tables, benches, sofas and plants | [Garden](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/garden.workflow.json) runs Infinigen2 object generators | Separate Python runtime. Portable colours approximate source shaders. |
+| Mountains, mesas and riverbeds | [Landforms](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/landforms.workflow.json) uses A.N.T. Landscape and Infinigen2 presets | A riverbed supplies relief. Worldgen supplies water and flow. |
+| Repeated ground plants | [Groundcover](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/groundcover.workflow.json) uses instanced meshes | Check support for `EXT_mesh_gpu_instancing` in the intended viewer. |
+
+**Check** the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md) and [pinned source fetcher](https://github.com/moritzbrantner/asset-tooling/blob/main/scripts/fetch-world-sources.ts) before redistributing assets. To extend the library, expose generator settings in the producer, preserve its input seed and receipt, then wire the existing adapter to a saved graph. Compare scale, materials and geometry on two seeds before offering the result to a game.
+
+## Replay a workflow or change a seed
+
+Open the [Geometry Nodes adapter](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md) for node groups or the [settlement catalog](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/settlement/README.md) for authored pieces. Use Studio's `studio` action to edit and `bake` for repeatable output. Save the graph with the run receipt. Record the producer revision and input sources along with the seed.
+
+**Check** identical inputs first. Compare actual transforms, geometry and materials, then vary one meaningful input with [Studio variations](https://github.com/moritzbrantner/procgen-studio/blob/main/src/variations.mjs). A changed filename proves nothing. If a node socket changed, review the group interface and reconnect affected links before replay.
+
+## Grow trees and diagnose flat leaves or inverted bark
+
+For custom recipes keep `--mtree` alongside `--recipe`. Use the [production broadleaf graph](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/foliage/trees.workflow.json) and [build instructions](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/foliage/README.md). [MTree broadleaves](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-trees.md) use connected forks and folded, stem-attached sprays at the two closest levels. A woodland scatter preview can show the right distribution while missing that foliage treatment. [Pines](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-pines.md) have a separate branch and sprig workflow.
+
+**Check** Previous build at the same camera and LOD. Hide leaves with Bare branches, inspect the trunk from below and compare the silhouette at grazing angles. A flat textured polygon can look dense from the front. For inside-out bark, run the [winding verifier](https://github.com/moritzbrantner/asset-tooling/blob/main/scripts/verify-tree-winding.ts) from Asset Tooling against the actual installed kit.
+
+```sh
+kits=../worldgen/apps/web-three/public/kits
+bun scripts/verify-tree-winding.ts Greyhaven_Trees_Bark "$kits"/greyhaven-trees/scenes/*/{default,lod1,lod2}.gltf
+```
+
+This checks indexed bark geometry. Inspect the directional impostor in motion in the game. A double-sided shader can hide reversed faces.
+
+## Place bushes, ivy, moss and deadwood
+
+Start with the [undergrowth graph](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/foliage/undergrowth.workflow.json). Compare [woodland bushes](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/woodland-bushes.md), [fallen logs and stumps](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-deadwood.md), [ivy](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/ivy.md) and [moss](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/moss.md) before changing [Worldgen's host fitting](https://github.com/moritzbrantner/worldgen/blob/main/docs/ivy-and-moss.md). Review a selected piece against its host at the actual placement scale.
+
+**Check** the trunk base on a slope, the far end of a log and the underside of an ivy strip. Detached roots in the isolated model need a producer fix. If a whole plant floats only on slopes, compare the placement matrix to the drawn ground. For square forest edges inspect [world-space planting](https://github.com/moritzbrantner/worldgen/blob/main/docs/forests.md) across a chunk boundary.
+
+## Tune grass density and foliage lighting
+
+[Greyhaven meadow](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-meadow.md) simplifies blade cards where the bend is small. [Grass Lab](https://github.com/moritzbrantner/worldgen/blob/main/docs/grass-lab.md) covers placement and the kit comparison. [Engine foliage](https://github.com/moritzbrantner/render-engine/blob/main/docs/foliage.md) covers back-face normals, light transmission and card shading.
+
+**Check** identical camera height, density and wind when comparing two builds. Count visible triangles and inspect alpha coverage, shadow cost and overdraw. A cheaper mesh can shade more pixels. If grass appears black from below, inspect both sides under the same sun before retinting the atlas.
+
+## Build rocks and seat cliffs in terrain
+
+Open [Limestone cliffs](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/limestone-cliffs.workflow.json) and [Mesa scree](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/mesa-scree.workflow.json) to compare the Infinigen2 and A.N.T. Landscape workflow. Follow [Geometry setup](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md) and [limestone kit generation](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md). Use [Worldgen rock placement](https://github.com/moritzbrantner/worldgen/blob/main/docs/rocks.md) for the streamed scene.
+
+**Check** contact at the uphill and downhill ends. Studio's patch preview anchors an assembly at one point. Its perimeter can float. Inspect every level's perimeter and collision separately from actual terrain contact. From Studio with producer prerequisites installed, run the real geology check.
+
+```sh
+heavy --gpu bun test ./test/geology.integration.mjs
+```
+
+## Fix stepped terrain and biome boundaries
+
+[Terrain generation](https://github.com/moritzbrantner/worldgen/blob/main/crates/worldgen-core/src/lib.rs) blends relief and detail across climate thresholds. [Seed boundaries](https://github.com/moritzbrantner/worldgen/blob/main/docs/seeds.md) blend local layers within a child area. These are different causes of seams. Climate labels can still change sharply for ecology. Switching height formulas at that same threshold produced diagonal ramps.
+
+**Check** [the dryland and tundra boundary](https://moritzbrantner.github.io/worldgen/?view=430,-196,-98,-10) on green hills. Look across it with grass visible, then compare the lattice heights. From Worldgen run both the threshold test and the one-metre survey. For a seam that only appears at distance, inspect [far terrain](https://github.com/moritzbrantner/worldgen/blob/main/docs/far-terrain.md) and shared edge samples.
+
+```sh
+cargo test -p worldgen-core climate_thresholds_do_not_step_the_ground
+cargo test -p worldgen-core green_hills_dryland_to_tundra
+```
+
+## Trace uphill water and straight lake edges
+
+[Worldgen hydrology](https://github.com/moritzbrantner/worldgen/blob/main/docs/river-surfaces.md) supplies levels, depth and current. [Engine water](https://github.com/moritzbrantner/render-engine/blob/main/docs/water.md) turns those inputs into reflections, foam and waves. A low dry vertex once pulled the final row of lake triangles below the waterline. The fix grades the land on both sides of the same contour used by the wet mask.
+
+**Check** [the east bank](https://moritzbrantner.github.io/worldgen/?view=203.5,120,180,-41) on green hills. Inspect the wet and dry vertices at coarse and fine spacing. From Worldgen, read the profile downstream in increasing z. Level pools are valid. A rising water level or a bed above the water needs investigation before changing a shader.
+
+```sh
+cargo test -p worldgen-core shore_triangles
+cargo run --release -p worldgen-core --example river_profile -- "green hills" plain > river.csv
+```
+
+## Build enterable houses and furnish interiors
+
+Use the [Outpost plan](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/outpost/plan.workflow.json) for a fast layout check without Blender. Then follow the [full house workflow](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/outpost/README.md) to assemble [textured modules](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/outpost-kit.md). Review [furniture](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/settlement/furniture.workflow.json) independently before testing [Worldgen interiors](https://github.com/moritzbrantner/worldgen/blob/main/docs/buildings.md).
+
+**Check** a doorway, threshold, tight corner and approach on sloped ground. Hide the roof to inspect floors. A thin double line at a wall corner can be protruding plaster geometry. Compare an isolated module and a joined pair before adjusting depth bias. Run the [interior walk](https://github.com/moritzbrantner/worldgen/blob/main/apps/web-three/scripts/walk-interiors.ts) for gameplay clearance.
+
+## Lay out streets and field paths
+
+Use the [street graph](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/street.workflow.json) for a Geometry Nodes assembly. Choose the [field path workflow](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/field-path/README.md) for tile connectivity. Wave Function Collapse uses connection codes, weights, pinned cells and a solver budget. Its image preview establishes adjacency. A walkable road still needs a surface and a placement in the consumer.
+
+**Check** a fixed seed twice, then change only the seed and verify the pin stays in place. Try incompatible neighbouring pins as a negative control. For settlement dressing start with the [market graph](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/settlement/market.workflow.json).
+
+## Verify collision and walk-through pieces
+
+Read the [kit descriptor](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/kit-standard.md) first. Studio's [foliage inspector](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/foliage/README.md) overlays the delivered proxy. [Browser collision](https://github.com/moritzbrantner/worldgen/blob/main/docs/terrain-collision.md) uses Rapier. A convex trunk uses the producer's point cloud. A concave rock can need indexed triangles. A piece explicitly marked none should remain walk-through.
+
+**Check** the proxy with the same asset key and transform as the visible instance. Verify the trunk base, a narrow gap and a concave opening. Run the [tree hull check](https://github.com/moritzbrantner/worldgen/blob/main/apps/web-three/scripts/check-tree-hulls.ts) from Worldgen with the fetched kit. Avoid adding replacement boxes in the consumer.
+
+```sh
+cd apps/web-three
+bun scripts/check-tree-hulls.ts
+```
+
+## Reduce triangles and preserve normal maps
+
+Use [Geometry application LODs](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md) with `--lods` for triangle meshes. Compare the raw run with its portable `lods/` kit. [Producer profiles](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md) also handle existing runs. Curves, points and instance-only outputs stay in the original run.
+
+**Check** silhouette and texture detail at actual switch distances. Preserve geometry for outlines and openings. Use baked normals for smaller relief. Verify the UV set and [normal map space](https://github.com/moritzbrantner/render-engine/blob/main/docs/consumer-integration.md), especially on rotated instances. Object-space maps need the instance normal transform. A normal map cannot restore a lost outline or collision.
+
+## Diagnose LOD popping and performance
+
+Use the [published LOD audit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/lod-audit.md) for the audit method. Its historical numbers describe a particular release. [Worldgen transitions](https://github.com/moritzbrantner/worldgen/blob/main/crates/worldgen-scene/src/transition.rs) pair the selected levels. [Render Engine](https://github.com/moritzbrantner/render-engine/blob/main/docs/consumer-integration.md) applies complementary dither coverage. Inspect overdraw and shadows while both levels are present.
+
+**Check** a slow approach, retreat and stationary camera at the switch. Compare fixed levels before attributing a pop to fading. Use the same seed, quality, resolution, device and renderer for timings. Keep cold loading separate from steady motion. Start with [existing hot paths](https://github.com/moritzbrantner/worldgen/blob/main/docs/hot-paths.md) and the [scene route](https://github.com/moritzbrantner/worldgen/blob/main/docs/scene-acceptance.md). A screenshot establishes appearance only.
+
+## Diagnose missing kits or a stale deployment
+
+[Rolling releases](https://github.com/moritzbrantner/asset-tooling/blob/main/.github/workflows/publish-releases.yml) replace assets after a producer merge. [Worldgen Pages](https://github.com/moritzbrantner/worldgen/blob/main/.github/workflows/pages.yml) fetches kits during its own build. A successful merge can leave the deployed world serving the old trees. Check release publication time against the consumer fetch step.
+
+**Check** the release checksum, extracted manifest and deployed manifest separately. Only refresh a local kit after preserving any unpublished candidate. The [forest fetcher](https://github.com/moritzbrantner/worldgen/blob/main/apps/web-three/scripts/fetch-forest-kits.sh) verifies the archive checksum. From Worldgen compare installed and served bytes for the same kit.
+
+```sh
+set -o pipefail
+kit=greyhaven-trees
+sha256sum "apps/web-three/public/kits/$kit/manifest.json"
+curl -fsSL "https://moritzbrantner.github.io/worldgen/kits/$kit/manifest.json" | sha256sum
+```
+
+If they differ, identify which build each represents. If they match, check the scene path named by the error and its referenced buffers. A manifest match alone cannot prove every file loaded.
