@@ -4,7 +4,7 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { openProject } from '../projects/geometry/project.mjs';
-import { glbTriangles, parseGlb } from './geometry-glb.mjs';
+import { glbTriangles, meshTriangles, parseGlb } from './geometry-glb.mjs';
 
 const root = resolve(import.meta.dir, '..');
 const read = path => Bun.file(path).json();
@@ -97,16 +97,31 @@ for (const name of ['limestone-cliffs', 'mesa-scree']) test(name + ' retains bed
     const kit = join(source.dir, 'lods');
     const levels = (await read(join(kit, 'manifest.json'))).assets.filter(a => a.key === 'rock-field');
     expect(levels.length).toBe(4);
+    const names = parseGlb(source.field).json.materials.map(m => m.name);
+    for (const material of ['Upland turf', 'Weathered soil', 'Exposed limestone', 'Shale bed', 'Fallen limestone'])
+      expect(names).toContain(material);
+    const delivered = new Map();
     let previous = Infinity;
     for (const level of levels) {
-      const glb = await bytes(join(kit, level.path));
-      const triangles = glbTriangles(glb);
+      const json = await read(join(kit, level.path));
+      expect(json.buffers).toHaveLength(1);
+      const bin = await bytes(join(kit, json.buffers[0].uri));
+      const triangles = meshTriangles({ json, bin });
+      delivered.set(level.variant, triangles);
+      expect(triangles.length).toBeGreaterThan(0);
+      expect(triangles.length).toBeLessThan(field.length * 0.7);
+      expect(json.meshes[0].primitives).toHaveLength(1);
+      expect(json.materials).toHaveLength(1);
+      const material = json.materials[0];
+      expect(material.extras.normalMapSpace).toBe('object');
+      for (const slot of [material.normalTexture, material.pbrMetallicRoughness.baseColorTexture,
+        material.pbrMetallicRoughness.metallicRoughnessTexture]) {
+        const image = json.images[json.textures[slot.index].source];
+        expect((await bytes(join(kit, image.uri))).length).toBeGreaterThan(0);
+      }
       expect(triangles.length).toBeLessThanOrEqual(previous / 2);
       previous = triangles.length;
       expect(boundary(triangles)).toEqual(perimeter);
-      const names = parseGlb(glb).json.materials.map(m => m.name);
-      for (const material of ['Upland turf', 'Weathered soil', 'Exposed limestone', 'Shale bed', 'Fallen limestone'])
-        expect(names).toContain(material);
     }
     const { models } = await read(join(source.dir, 'collision.json'));
     expect(models.boulder.variant).toBe('lod2');
@@ -116,7 +131,8 @@ for (const name of ['limestone-cliffs', 'mesa-scree']) test(name + ' retains bed
       const { body, variant } = models[id];
       expect(variant).toBe('lod1');
       // Only faces with area in at least one coordinate plane can collide.
-      const reference = glbTriangles(await bytes(join(kit, id + '.lod1.glb'))).filter(([a, b, c]) =>
+      const display = id === 'rock-field' ? delivered.get(variant) : glbTriangles(await bytes(join(kit, id + '.lod1.glb')));
+      const reference = display.filter(([a, b, c]) =>
         [0, 1, 2].some(i => {
           const j = (i + 1) % 3;
           return (b[i] - a[i]) * (c[j] - a[j]) !== (b[j] - a[j]) * (c[i] - a[i]);

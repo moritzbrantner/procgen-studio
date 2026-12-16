@@ -177,6 +177,8 @@ run=$(heavy --gpu bun src/cli.mjs bake --project projects/geometry/project.mjs \
   --collision projects/geometry/geology.collision.json --out artifacts/geology)
 ```
 
+With `--lods`, the producer bakes Rock Field’s five source materials into a single mapped surface per level. Inspect the raw graph for material IDs and the [application kit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#baked-surfaces) for the actual game mesh. The descriptor records the original triangle count, source silhouette and normal map budget. Keep the glTF, buffers and images together. The separate terrain output keeps its regular source grid for Worldgen’s `--landform` mode, which applies Worldgen’s own terrain materials.
+
 The optional `--collision` accepts a [model recipe](geology.collision.json) and implies `--lods`. Asset Tooling compiles the chosen variants after verifying their hashes. The run receipt covers the recipe, `collision.json`, and the four display levels in `lods/`. Use the combined `rock-field` mesh and its LOD1 triangle collision together. The bare `terrain` and the loose `boulder` with its LOD2 convex hull are separate alternatives. Placing all three at the same origin duplicates geometry.
 
 [Worldgen cliff preview](review/worldgen-cliffs.png) and [mesa preview](review/worldgen-mesa.png) show the assembled and bare surfaces side by side. The viewer's `--studio "$run/lods" --no-forest` mode places patches over its existing world at one anchor. Their edges can float or clip. It does not stitch patches into streamed ground or load collision into gameplay.
