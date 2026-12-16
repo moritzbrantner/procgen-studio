@@ -2,6 +2,13 @@
 
 Open a procedural graph, edit its parameters, run it against its producer, then inspect or download the result. The same project adapter runs in a browser workbench or from the command line. The Studio can also export the editor as a self-contained HTML file.
 
+The Nodes pane starts open on screens at least 1160 pixels wide. Search the catalog, click
+a result or drag it onto the canvas. Resize the pane with its divider, hide it, or use Float
+and Dock to switch layouts. Select a node to edit its inputs, then click Apply. Expand Node
+details to rename it or edit its coordinates. This works in the local Studio and newly exported
+workflow editors. Rebuild both the sibling Workflow Editor package and its example stylesheet
+with `bun run build` and `bun run example:build` before exporting.
+
 [Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
 
 ## Grow and inspect vegetation

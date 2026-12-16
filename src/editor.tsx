@@ -160,7 +160,7 @@ function StudioEditor({
   const [file, setFile] = useState(initial);
   const [document, setDocument] = useState<WorkflowEditorDocument>(initial.document);
   const [revision, setRevision] = useState(0);
-  const [palette, setPalette] = useState<WorkflowWorkbenchPanelState>({ minimized: true });
+  const [palette, setPalette] = useState<WorkflowWorkbenchPanelState>(() => ({ minimized: window.innerWidth < 1160 }));
   const [message, setMessage] = useState(
     hosted ? project.hostedHint : project.offlineHint,
   );
@@ -418,6 +418,13 @@ function StudioEditor({
           key={revision}
           document={document}
           nodeTemplates={nodeTemplates}
+          renderNodeTemplate={template => (
+            <span className="r077-template" title={template.description || template.label}>
+              <span className="sr-only">Add </span>
+              <span>{template.label}</span>
+              {template.description ? <small aria-hidden="true">{template.description}</small> : null}
+            </span>
+          )}
           onDocumentChange={setDocument}
           onSelectionChange={(selection) =>
             setSelectedNode(selection?.type === "node" ? { id: selection.id, label: selection.node.label } : undefined)

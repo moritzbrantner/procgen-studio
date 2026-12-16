@@ -65,15 +65,24 @@ try {
   const nodes = page.locator('[data-slot=workflow-node-select]');
 
   // The palette lists every supported group of the library, built from its interfaces.
-  await page.getByRole('button', { name: 'Expand node palette' }).click();
+  const palette = page.getByRole('region', { name: 'Node palette', exact: true });
+  const canvas = page.locator('[data-slot=workbench-canvas]');
+  const dock = await palette.boundingBox();
+  assert.ok(dock && dock.x + dock.width <= (await canvas.boundingBox()).x + 1);
+  await page.getByRole('button', { name: 'Hide Node palette' }).click();
+  assert.ok(!(await palette.isVisible()));
+  await page.getByRole('button', { name: 'Show Node palette' }).click();
   const library = page.getByRole('region', { name: 'Geometry Nodes library' });
-  const groups = await library.locator('[data-slot=workflow-node-select]').evaluateAll(items => items.map(item => item.getAttribute('aria-label')));
-  assert.deepEqual(groups, project.catalog.groups.map(group => group.name));
-  assert.deepEqual(groups, ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points']);
+  const groups = await library.locator('.r077-template > span:not(.sr-only)').allTextContents();
+  const sources = page.getByRole('region', { name: 'World assets' });
+  const world = await sources.locator('.r077-template > span:not(.sr-only)').allTextContents();
+  assert.deepEqual([...groups, ...world].sort(), project.catalog.groups.map(group => group.name).sort());
+  assert.ok(world.includes('MTree'));
+  assert.deepEqual(groups, ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
   await shoot(page, 'geometry-palette.png');
   // Adding a group from the palette gives a node with the group's ports and default values.
   const before = await nodes.count();
-  await library.getByRole('button', { name: 'Scatter on Surface', exact: true }).click();
+  await library.getByRole('button', { name: 'Add Scatter on Surface', exact: true }).click();
   assert.equal(await nodes.count(), before + 1);
   let download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save workflow' }).click();
@@ -130,6 +139,18 @@ try {
   await page.getByRole('button', { name: 'Curve to Mesh', exact: true }).first().click();
   const radius = page.getByRole('spinbutton', { name: /^Radius/ });
   assert.equal(await radius.inputValue(), '0.25');
+  const tubeNode = page.locator('[data-slot=workflow-builder-node][data-node-id=tube]');
+  assert.equal((await tubeNode.boundingBox()).width, 264);
+  const portNames = tubeNode.locator('[data-slot=workflow-node-port-label]');
+  assert.equal(await portNames.count(), 5);
+  const clipped = await portNames.evaluateAll(labels =>
+    labels.filter(label => label.scrollWidth > label.clientWidth).map(label => label.textContent));
+  assert.deepEqual(clipped, []);
+  const details = page.getByRole('button', { name: 'Node details', exact: true });
+  assert.equal(await details.getAttribute('aria-expanded'), 'false');
+  await details.click();
+  assert.ok(await page.getByLabel('X', { exact: true }).isVisible());
+  await details.click();
   await radius.fill('0.2');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await radius.scrollIntoViewIfNeeded();

@@ -4,7 +4,9 @@ Compose geometry from the groups in Asset Tooling's reviewed Geometry Nodes libr
 
 The bundled graph builds a spiral, sweeps it into a tube, cuts a block out of it, scatters points over what is left and places a small block on every point:
 
-![The palette lists the six starter groups next to the bundled graph; each geometry port's badge shows its kind](review/palette.png)
+![The docked Nodes pane lists the Geometry Nodes library and world assets beside the graph](review/palette.png)
+
+![Curve to Mesh opens with Radius, Resolution and Fill Caps above collapsed node details](review/inspector.png)
 
 ![The blocks placed on every scattered point in the viewer, with their downloads](review/instances.png)
 
@@ -42,7 +44,7 @@ ASSET_TOOLING_BLENDER=/path/to/blender-5.3.0-linux-x64/blender bun src/cli.mjs s
   --asset-tooling ../asset-tooling --out ../artifacts/geometry --port 4786
 ```
 
-Open the printed address. **Expand node palette** lists the library's groups under *Geometry Nodes library*. Select a node to edit its inputs, **Apply**, then **Run workflow**. The run events list what each geometry input received and whether each group was a **cache hit** or ran in Blender. After a run, select a node and choose **Inspect the selected node in 3D** to open the viewer on it. Meshes and instances are drawn from the GLB, curves as lines and point clouds as dots. A curve is drawn as the polyline Blender evaluated, which the producer's `geometry-nodes-sidecar-v2` carries in `curves.evaluated`, so a smooth Points to Curve (a NURBS) is drawn as the curve that Curve to Mesh sweeps. A v1 sidecar, such as the committed arch or an older run, has no evaluated polyline: its Catmull-Rom, Bezier and poly curves are evaluated as Blender evaluates them, and a NURBS is drawn as its dashed control polygon. The viewer offers each output's GLB and sidecar, the producer's `geometry-nodes.receipt.json` and the underlying generation receipt for download.
+Open the printed address. Look under *Geometry Nodes library* in the **Nodes** pane. If the pane is hidden, choose **Show Node palette**. Select a node to edit its inputs, **Apply**, then **Run workflow**. The run events list what each geometry input received and whether each group was a **cache hit** or ran in Blender. After a run, select a node and choose **Inspect the selected node in 3D** to open the viewer on it. Meshes and instances are drawn from the GLB, curves as lines and point clouds as dots. A curve is drawn as the polyline Blender evaluated, which the producer's `geometry-nodes-sidecar-v2` carries in `curves.evaluated`, so a smooth Points to Curve (a NURBS) is drawn as the curve that Curve to Mesh sweeps. A v1 sidecar, such as the committed arch or an older run, has no evaluated polyline: its Catmull-Rom, Bezier and poly curves are evaluated as Blender evaluates them, and a NURBS is drawn as its dashed control polygon. The viewer offers each output's GLB and sidecar, the producer's `geometry-nodes.receipt.json` and the underlying generation receipt for download.
 
 The producer's generation cache is kept in `out/.geometry-cache` (or `--producer-cache`). A run saves these files under `out/runs/<id>`:
 

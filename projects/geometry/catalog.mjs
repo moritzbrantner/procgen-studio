@@ -111,8 +111,7 @@ function field(socket) {
     ...(kind === 'number' && Number.isFinite(socket.min) ? { min: socket.min } : {}),
     ...(kind === 'number' && Number.isFinite(socket.max) ? { max: socket.max } : {}),
     description: [socket.description, socket.type === 'INT' ? 'A whole number.' : '',
-      socket.type === 'VECTOR' || socket.type === 'RGBA' ? `A list of ${Array.isArray(socket.default) ? socket.default.length : socket.type === 'RGBA' ? 4 : 3} numbers.` : '',
-      'Connect a value node to the port of the same name to supply it from the graph.'].filter(Boolean).join(' '),
+      socket.type === 'VECTOR' || socket.type === 'RGBA' ? `A list of ${Array.isArray(socket.default) ? socket.default.length : socket.type === 'RGBA' ? 4 : 3} numbers.` : ''].filter(Boolean).join(' '),
   };
 }
 

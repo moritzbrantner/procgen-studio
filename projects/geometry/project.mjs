@@ -64,8 +64,8 @@ export async function openProject(values, studio) {
   const groups = new Map(catalog.groups.map(group => [group.kind, group]));
   const author = await buildAuthor({ editor, catalogSource: geometryCatalogSource(catalog, join(import.meta.dir, 'catalog.mjs')), project: {
     title: 'Geometry', catalogName: 'Geometry', graphLabel: 'Geometry Nodes workflow graph', saveName: 'geometry.workflow.json',
-    hostedHint: 'Add groups from the Geometry Nodes library in the palette, connect their geometry, then run the workflow.',
-    offlineHint: 'Edit the graph and save it to run it in the local studio.',
+    hostedHint: 'Add groups from Nodes and connect their geometry. A connected value overrides the matching inspector setting.',
+    offlineHint: 'A connected value overrides the matching inspector setting. Save the graph to run it in the local Studio.',
     viewerAction: 'Inspect geometry', nodeViewerAction: 'Inspect the selected node in 3D',
   } });
 
