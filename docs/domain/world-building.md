@@ -121,6 +121,20 @@ Use the [published LOD audit](https://github.com/moritzbrantner/asset-tooling/bl
 
 **Check** a slow approach, retreat and stationary camera at the switch. Compare fixed levels before attributing a pop to fading. Use the same seed, quality, resolution, device and renderer for timings. Keep cold loading separate from steady motion. Start with [existing hot paths](https://github.com/moritzbrantner/worldgen/blob/main/docs/hot-paths.md) and the [scene route](https://github.com/moritzbrantner/worldgen/blob/main/docs/scene-acceptance.md). A screenshot establishes appearance only.
 
+## Benchmark rendering and player movement
+
+Follow the [Worldgen benchmark guide](https://github.com/moritzbrantner/worldgen/blob/main/docs/render-bench.md) to build the release viewer and browser preview, warm the Playwright cache and fetch the kits. From Worldgen run the [collector](https://github.com/moritzbrantner/worldgen/blob/main/scripts/render-bench.py) directly. It acquires the GPU locks for each case. Each output directory must be new.
+
+```sh
+out=$(mktemp -d)
+url=http://127.0.0.1:4173/
+python3 scripts/render-bench.py "$out/routes" --url "$url"
+python3 scripts/render-bench.py "$out/player" --url "$url" \
+  --cases webgpu-reverse webgpu-orbit webgl2-orbit webgl2-reverse
+```
+
+**Check** `summary.md` before comparing `summary.json` with the [route baseline](https://github.com/moritzbrantner/worldgen/blob/main/docs/benchmarks/routes.json) or [player baseline](https://github.com/moritzbrantner/worldgen/blob/main/docs/benchmarks/player.json). Compare the same device, browser and kits. On the flight, inspect missing chunks alongside frame costs. In a sprint, verify actual movement. A blocked player makes a cheap benchmark. Browser animation intervals, WebGPU timestamps and WebGL synchronized wall times answer different questions. Use `--strict` to fail on budget misses even when performance stayed unchanged.
+
 ## Diagnose missing kits or a stale deployment
 
 [Rolling releases](https://github.com/moritzbrantner/asset-tooling/blob/main/.github/workflows/publish-releases.yml) replace assets after a producer merge. [Worldgen Pages](https://github.com/moritzbrantner/worldgen/blob/main/.github/workflows/pages.yml) fetches kits during its own build. A successful merge can leave the deployed world serving the old trees. Check release publication time against the consumer fetch step.
