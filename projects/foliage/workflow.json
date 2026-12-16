@@ -1,0 +1,165 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-16T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "oak",
+        "kind": "greyhaven-trees.kit.oak",
+        "label": "Oak",
+        "x": 45,
+        "y": 25,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "hawthorn",
+        "kind": "woodland-bushes.kit.hawthorn-1",
+        "label": "Hawthorn 1",
+        "x": 45,
+        "y": 157,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "bramble",
+        "kind": "woodland-bushes.kit.bramble-1",
+        "label": "Bramble 1",
+        "x": 45,
+        "y": 289,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "ivy",
+        "kind": "ivy.kit.wall-patch",
+        "label": "Wall Patch \u00b7 Ivy",
+        "x": 45,
+        "y": 421,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "moss",
+        "kind": "moss.kit.ground-mat",
+        "label": "Ground Mat \u00b7 Moss",
+        "x": 45,
+        "y": 553,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "review",
+        "kind": "foliage.review",
+        "label": "Compare LODs and collision",
+        "x": 485,
+        "y": 289,
+        "data": {},
+        "inputs": [
+          {
+            "id": "pieces",
+            "label": "Kit assets",
+            "cardinality": {
+              "min": 1
+            },
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "string"
+              }
+            }
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "edges": [
+      {
+        "id": "oak-review",
+        "sourceNodeId": "oak",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "hawthorn-review",
+        "sourceNodeId": "hawthorn",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "bramble-review",
+        "sourceNodeId": "bramble",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "ivy-review",
+        "sourceNodeId": "ivy",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "moss-review",
+        "sourceNodeId": "moss",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      }
+    ],
+    "viewport": {
+      "x": 25,
+      "y": 26,
+      "zoom": 0.92
+    }
+  }
+}
