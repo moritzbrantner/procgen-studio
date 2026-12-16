@@ -45,6 +45,8 @@ function inspectorField(asset, name, field, furniture) {
   return {
     path: name, label: field.title ?? (name === 'cropSeed' ? 'Crop seed' : name), kind: numeric ? 'number' : 'boolean',
     defaultValue: field.default, required: true,
+    ...(expected === 'integer' ? { integer: true } : {}),
+    ...(name === (furniture ? 'length' : 'cropSeed') ? { inlinePort: { direction: 'output', id: output.id } } : {}),
     ...(numeric ? { min: field.minimum, max: field.maximum } : {}),
     ...(readOnly ? { readOnly: true } : {}),
     ...(field.description === undefined ? {} : { description: field.description }),

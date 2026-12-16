@@ -8,7 +8,7 @@ test('catalog and settings follow producer metadata, including crop seed default
   expect([...catalog.entries.keys()]).toEqual(fixtureCatalog.assets.map(asset => asset.key));
   const bed = catalog.templates.get('settlement.props.vegetable-bed');
   expect(bed.data).toEqual({ cropSeed: 1147 });
-  expect(bed.inspectorFields).toEqual([{ path: 'cropSeed', label: 'Crop seed', kind: 'number', defaultValue: 1147, min: 1, max: 1999, required: true }]);
+  expect(bed.inspectorFields).toEqual([{ path: 'cropSeed', label: 'Crop seed', kind: 'number', integer: true, inlinePort: { direction: 'output', id: 'asset' }, defaultValue: 1147, min: 1, max: 1999, required: true }]);
   expect(catalog.templates.get('settlement.props.bed').inspectorFields).toEqual([]);
   expect(settlementSettings(catalog.entries.get(bed.kind), {})).toEqual({ cropSeed: 1147 });
   expect(settlementSettings(catalog.entries.get(bed.kind), { cropSeed: 1581 })).toEqual({ cropSeed: 1581 });
@@ -32,7 +32,7 @@ test('furniture templates opt in through catalogue defaults while empty saved no
   const table = entries.get('settlement.props.table');
   const template = templates.get(table.key);
   expect(template.inspectorFields).toContainEqual({
-    path: 'length', label: 'Length', kind: 'number', defaultValue: 1.5, min: 0.3, max: 4, required: true,
+    path: 'length', label: 'Length', kind: 'number', inlinePort: { direction: 'output', id: 'asset' }, defaultValue: 1.5, min: 0.3, max: 4, required: true,
   });
   expect(template.inspectorFields).toContainEqual({
     path: 'runner', label: 'Runner', kind: 'boolean', defaultValue: false, required: true,

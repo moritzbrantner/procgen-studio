@@ -136,11 +136,40 @@ try {
 
   // The inspector edits a group input; the saved graph carries it.
   await page.goto(url('/studio'));
+  const starter = page.getByLabel('Cutter block · Geometry', { exact: true });
+  await starter.click();
+  await page.getByRole('option', { name: /^Arch curve/ }).click();
+  assert.match(await starter.innerText(), /Arch curve/);
+  await starter.click();
+  await page.getByRole('option', { name: /^Cutter block/ }).click();
   await page.getByRole('button', { name: 'Curve to Mesh', exact: true }).first().click();
+  const inlineRadius = page.getByRole('spinbutton', { name: 'Curve to Mesh · Radius', exact: true });
+  assert.ok(await inlineRadius.isVisible(), 'Radius must be editable directly on the node');
   const radius = page.getByRole('spinbutton', { name: /^Radius/ });
   assert.equal(await radius.inputValue(), '0.25');
   const tubeNode = page.locator('[data-slot=workflow-builder-node][data-node-id=tube]');
   assert.equal((await tubeNode.boundingBox()).width, 264);
+  assert.equal((await tubeNode.boundingBox()).height, 176);
+  const headers = await page.locator('[data-slot=workflow-node-header]').evaluateAll(items =>
+    items.map(item => getComputedStyle(item).backgroundColor));
+  assert.ok(new Set(headers).size >= 3, 'different kinds need distinct header colors');
+  const resolution = page.getByRole('spinbutton', { name: 'Curve to Mesh · Resolution' });
+  await resolution.fill('4.25');
+  await resolution.press('Enter');
+  assert.equal(await resolution.inputValue(), '16');
+  const position = await tubeNode.boundingBox();
+  await inlineRadius.fill('0.45');
+  await inlineRadius.press('Escape');
+  assert.equal(await inlineRadius.inputValue(), '0.25');
+  await inlineRadius.fill('0.375');
+  await inlineRadius.press('Enter');
+  assert.equal(await radius.inputValue(), '0.375');
+  assert.deepEqual(await tubeNode.boundingBox(), position);
+  const caps = page.getByRole('checkbox', { name: 'Curve to Mesh · Fill Caps' });
+  const initialCaps = await caps.isChecked();
+  await caps.click();
+  assert.equal(await caps.isChecked(), !initialCaps);
+  await caps.click();
   const portNames = tubeNode.locator('[data-slot=workflow-node-port-label]');
   assert.equal(await portNames.count(), 5);
   const clipped = await portNames.evaluateAll(labels =>
@@ -153,6 +182,7 @@ try {
   await details.click();
   await radius.fill('0.2');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  assert.equal(await inlineRadius.inputValue(), '0.2');
   await radius.scrollIntoViewIfNeeded();
   await shoot(page, 'geometry-inspector.png');
   download = page.waitForEvent('download');

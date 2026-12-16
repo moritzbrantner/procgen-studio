@@ -2,6 +2,8 @@
 
 Compose geometry from the groups in Asset Tooling's reviewed Geometry Nodes library. Each group is a node in the palette: its exposed inputs are inspector settings and input ports, and its geometry sockets are ports typed by the geometry kind the library declares for them (mesh, curve, points, instances or any). A port connects only to a port whose kind it accepts, so meshes, curves and point clouds reach only the groups that take them. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the producer's cache. Select a node to see its geometry in 3D and download it with its receipt.
 
+Change Radius and Resolution directly on a node, toggle a boolean, or choose the starter geometry from its output menu. Resolution takes whole numbers. Connecting a value replaces the input control with a socket. Disconnect it to edit the saved default again.
+
 The bundled graph builds a spiral, sweeps it into a tube, cuts a block out of it, scatters points over what is left and places a small block on every point:
 
 ![The docked Nodes pane lists the Geometry Nodes library and world assets beside the graph](review/palette.png)
