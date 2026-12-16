@@ -1,0 +1,115 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-16T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "hazel",
+        "kind": "woodland-bushes.kit.hazel-2",
+        "label": "Hazel 2",
+        "x": 45,
+        "y": 25,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "curtain",
+        "kind": "ivy.kit.curtain",
+        "label": "Curtain \u00b7 Ivy",
+        "x": 45,
+        "y": 157,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "drape",
+        "kind": "moss.kit.edge-drape",
+        "label": "Edge Drape \u00b7 Moss",
+        "x": 45,
+        "y": 289,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "review",
+        "kind": "foliage.review",
+        "label": "Compare LODs and collision",
+        "x": 485,
+        "y": 157,
+        "data": {},
+        "inputs": [
+          {
+            "id": "pieces",
+            "label": "Kit assets",
+            "cardinality": {
+              "min": 1
+            },
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "string"
+              }
+            }
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "edges": [
+      {
+        "id": "hazel-review",
+        "sourceNodeId": "hazel",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "curtain-review",
+        "sourceNodeId": "curtain",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "drape-review",
+        "sourceNodeId": "drape",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      }
+    ],
+    "viewport": {
+      "x": 25,
+      "y": 26,
+      "zoom": 0.92
+    }
+  }
+}

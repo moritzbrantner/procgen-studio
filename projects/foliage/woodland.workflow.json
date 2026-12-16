@@ -1,0 +1,115 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-16T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "mtree",
+        "kind": "studio.mtree",
+        "label": "MTree",
+        "x": 45,
+        "y": 25,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "infinigen-plant",
+        "kind": "studio.infinigen-plant",
+        "label": "Infinigen Plant",
+        "x": 45,
+        "y": 157,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "infinigen-mountain",
+        "kind": "studio.infinigen-mountain",
+        "label": "Infinigen Mountain",
+        "x": 45,
+        "y": 289,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "review",
+        "kind": "foliage.review",
+        "label": "Compare LODs and collision",
+        "x": 485,
+        "y": 157,
+        "data": {},
+        "inputs": [
+          {
+            "id": "pieces",
+            "label": "Kit assets",
+            "cardinality": {
+              "min": 1
+            },
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "string"
+              }
+            }
+          }
+        ],
+        "outputs": []
+      }
+    ],
+    "edges": [
+      {
+        "id": "mtree-review",
+        "sourceNodeId": "mtree",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "infinigen-plant-review",
+        "sourceNodeId": "infinigen-plant",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "infinigen-mountain-review",
+        "sourceNodeId": "infinigen-mountain",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      }
+    ],
+    "viewport": {
+      "x": 25,
+      "y": 26,
+      "zoom": 0.92
+    }
+  }
+}

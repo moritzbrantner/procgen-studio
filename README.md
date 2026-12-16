@@ -4,6 +4,10 @@ Open a procedural graph, edit its parameters, run it against its producer, then 
 
 [Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
 
+## Grow and inspect vegetation
+
+[Generate a woodland and compare foliage](projects/foliage/README.md) with MTree and Infinigen. Inspect individual mesh levels, wireframes and collision meshes from a bake or from the tree, bush, ivy and moss kits used in Worldgen.
+
 ## Author settlement props
 
 Build a graph from Asset Tooling’s 92 settlement props, change the vegetable-bed crop seed and inspect the resulting textured models together on a one-metre grid. Saved workflows cover a garden and market, interior furniture, and street infrastructure. The inspector includes the normal game bundle, a preview GLB, the replay recipe, descriptor and generation receipt for each selected prop. [Open the settlement workflows and capability inventory](projects/settlement/README.md)
