@@ -1,0 +1,186 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-12T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "street-path",
+        "kind": "geometry-nodes.group.street-path",
+        "label": "Street Path",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+          },
+          "length": 30,
+          "bend": 3
+        },
+        "inputs": [
+          {
+            "id": "length",
+            "label": "Length",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "End-to-end distance in metres."
+          },
+          {
+            "id": "bend",
+            "label": "Bend",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Sideways offset at the midpoint in metres."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "curve",
+            "label": "Curve",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "curve"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · curve",
+            "description": "Street centre line."
+          }
+        ],
+        "x": 50,
+        "y": 50
+      },
+      {
+        "id": "street-sweep",
+        "kind": "geometry-nodes.group.street-sweep",
+        "label": "Street Sweep",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+          },
+          "road_width": 6,
+          "sidewalk": 1.5,
+          "curb_height": 0.15
+        },
+        "inputs": [
+          {
+            "id": "curve",
+            "label": "Curve",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "curve"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · curve",
+            "optional": true,
+            "description": "Level centre line with unit radii and no tilt."
+          },
+          {
+            "id": "road_width",
+            "label": "Road Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Carriageway width in metres excluding sidewalks."
+          },
+          {
+            "id": "sidewalk",
+            "label": "Sidewalk",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Width of each sidewalk in metres."
+          },
+          {
+            "id": "curb_height",
+            "label": "Curb Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Height above the road surface in metres."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Road and both sidewalks."
+          }
+        ],
+        "x": 410,
+        "y": 50
+      }
+    ],
+    "edges": [
+      {
+        "id": "path-sweep",
+        "sourceNodeId": "street-path",
+        "sourcePortId": "curve",
+        "targetNodeId": "street-sweep",
+        "targetPortId": "curve"
+      }
+    ]
+  },
+  "documentId": "street",
+  "documentName": "street"
+}

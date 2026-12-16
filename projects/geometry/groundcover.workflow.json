@@ -1,0 +1,360 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-12T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "infinigen-mountain",
+        "kind": "geometry-nodes.group.infinigen-mountain",
+        "label": "Infinigen Mountain",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+          },
+          "seed": 42,
+          "width": 6,
+          "height": 0.75,
+          "resolution": 32
+        },
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Variation within the selected generator."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Horizontal extent in metres."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Vertical extent in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Samples per axis."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Grounded mesh in metres."
+          }
+        ],
+        "x": 40,
+        "y": 40
+      },
+      {
+        "id": "infinigen-plant",
+        "kind": "geometry-nodes.group.infinigen-plant",
+        "label": "Infinigen Plant",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+          },
+          "seed": 42,
+          "scale": 1,
+          "leaves": 7
+        },
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Variation within the selected generator."
+          },
+          {
+            "id": "scale",
+            "label": "Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Uniform multiplier on the generated dimensions."
+          },
+          {
+            "id": "leaves",
+            "label": "Leaves",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Number of leaves."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Grounded mesh in metres."
+          }
+        ],
+        "x": 40,
+        "y": 440
+      },
+      {
+        "id": "scatter",
+        "kind": "geometry-nodes.group.scatter-on-surface",
+        "label": "Scatter on Surface",
+        "x": 490,
+        "y": 200,
+        "inputs": [
+          {
+            "id": "surface",
+            "label": "Surface",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The mesh whose faces receive the points."
+          },
+          {
+            "id": "density",
+            "label": "Density",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Points per square metre of surface."
+          },
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "The seed: another seed places the points elsewhere."
+          },
+          {
+            "id": "instance",
+            "label": "Instance",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Geometry placed on every point in Instances (optional)."
+          },
+          {
+            "id": "instance_scale",
+            "label": "Instance Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Uniform scale of every instance."
+          },
+          {
+            "id": "align_to_normal",
+            "label": "Align to Normal",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Rotate each instance so its +Z follows the surface normal."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "points",
+            "label": "Points",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "The scattered points (a point cloud with `surface_normal`)."
+          },
+          {
+            "id": "instances",
+            "label": "Instances",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "instances"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · instances",
+            "description": "Instance placed on every point (instances)."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+          },
+          "density": 1.5,
+          "seed": 3,
+          "instance_scale": 1,
+          "align_to_normal": false
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "feed-surface",
+        "sourceNodeId": "infinigen-mountain",
+        "sourcePortId": "mesh",
+        "targetNodeId": "scatter",
+        "targetPortId": "surface"
+      },
+      {
+        "id": "feed-instance",
+        "sourceNodeId": "infinigen-plant",
+        "sourcePortId": "mesh",
+        "targetNodeId": "scatter",
+        "targetPortId": "instance"
+      }
+    ]
+  },
+  "documentId": "groundcover",
+  "documentName": "groundcover"
+}

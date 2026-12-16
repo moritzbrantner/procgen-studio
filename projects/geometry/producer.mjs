@@ -21,7 +21,7 @@ export async function loadProducer(assets) {
     if (typeof module[name] !== 'function') throw new Error(`${operation} in ${assets} has no ${name}`);
   }
   return {
-    list: options => module.listGeometryNodeGroups(options),
+    list: options => (module.listGeometryOperations ?? module.listGeometryNodeGroups)(options),
     run: (request, options) => module.runGeometryNodeGroup(request, options),
     /** The producer's own check of a request against a group's interface (values, limits, unsupported sockets). */
     check: (group, request) => module.normalizeGeometryNodeValues(group, request),
