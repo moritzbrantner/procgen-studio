@@ -18,6 +18,10 @@ with `bun run build` and `bun run example:build` before exporting.
 
 [Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
 
+## Product quality
+
+Run `bun run quality` for the [prioritized issues and reproduction guide](docs/domain/world-building.md#product-quality-backlog). Pass an exported inspection review or a Worldgen benchmark summary to extract Markdown evidence locally. Save the review beside its report and images. The command never posts to GitHub.
+
 ## Compare rendered assets and worlds
 
 [Inspect visual changes](docs/visual-inspection.md) across Worldgen captures and producer renders. Compare fixed views, review local differences and step through flight footage with `bun run inspect-world BEFORE AFTER NEW_DIRECTORY`.

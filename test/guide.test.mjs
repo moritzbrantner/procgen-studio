@@ -37,3 +37,12 @@ test('missing files, duplicate links and topics without checks fail visibly', ()
   expect(() => parseGuide(topic + topic)).toThrow('duplicate');
   expect(() => parseGuide(topic.replace('**Check**', ''))).toThrow('Missing check');
 });
+
+test('issue links open on GitHub and cannot replace a local source check', async () => {
+  const issue = 'https://github.com/moritzbrantner/worldgen/issues/244';
+  const text = '## Example\n**Check** [tracking issue](' + issue + ')';
+  expect(() => parseGuide(text)).toThrow('Missing check or source');
+  const guide = parseGuide(text + ' [source](https://github.com/moritzbrantner/worldgen/blob/main/README.md)');
+  expect(guide.topics[0].paths).toEqual(['worldgen/README.md']);
+  expect(await renderGuide(guide)).toContain('href="' + issue + '"');
+});
