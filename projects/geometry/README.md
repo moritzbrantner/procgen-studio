@@ -148,3 +148,20 @@ heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run" --no-f
 On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.mjs` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions.
 
 For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
+
+## Produce application LODs
+
+Add `--lods` to the Geometry adapter for one bake, a `--vary` batch or the local Studio server. It uses the same producer checkout and cache as the graph. Every triangle mesh goes through Asset Tooling's [LOD profiles](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#application-lods). The producer checks each chain before the run is saved. Curves, points and instance-only outputs remain in the original run.
+
+```sh
+run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \
+  --workflow projects/geometry/hamlet.workflow.json --lods --out artifacts/world)
+heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run/lods" --quality low --no-forest
+bun ../asset-tooling/scripts/studio-lods.ts "$run/lods" "$run-fixed" --fixed 2
+```
+
+The run still opens at full resolution. Its `lods/` directory is a separate, portable kit. The workflow receipt covers both. Batch comparison reports the far triangle total and unique mesh, buffer and texture bytes. High and Medium load all eligible levels in advance. Low skips full detail on multi-level pieces. For a smaller fixed package, choose level 0–3 as above. Run Worldgen's `studio_load` example on the raw, adaptive and fixed directories to compare loading on your machine.
+
+Start another asset by changing the workflow or its settings. To process an existing run or standalone GLB, use Asset Tooling directly. A rejected mesh stops the optimized bake and names the failing piece. The raw workflow can still be baked without the flag. Review silhouettes, materials and transitions in the intended consumer before using a kit in a game.
+
+Run `bun test ./test/geometry-lods.integration.mjs` with the Blender environment above. It repeats a street bake, changes its length and curve, reads actual triangle positions at every level and corrupts a temporary far mesh to check receipt verification.

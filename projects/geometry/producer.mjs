@@ -34,3 +34,18 @@ export async function loadProducer(assets) {
     identity: { checkout: assets, ...checkoutRevision(assets), operation, entry },
   };
 }
+
+// Isolate the recipe cache environment across concurrent variations.
+export async function buildLods({ assets, run, cache, signal, notify }) {
+  const script = join(assets, 'scripts/studio-lods.ts');
+  if (!existsSync(script)) throw new Error('--lods needs Asset Tooling with scripts/studio-lods.ts');
+  signal?.throwIfAborted();
+  const child = Bun.spawn([process.execPath, script, run, join(run, 'lods')], {
+    cwd: assets, env: { ...process.env, ASSET_TOOLING_GENERATION_CACHE_DIR: cache },
+    stdout: 'ignore', stderr: 'pipe', signal,
+  });
+  const [status, messages] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+  signal?.throwIfAborted();
+  if (status !== 0) throw new Error('Asset Tooling could not build LODs. ' + messages.trim());
+  notify(messages.trim());
+}
