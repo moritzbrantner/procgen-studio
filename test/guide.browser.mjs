@@ -29,7 +29,16 @@ try {
   assert.match(await page.locator('output').innerText(), /No matches/);
   await search.fill('');
   assert.equal(await results.count(), count);
+  await search.fill('product quality backlog');
+  assert.equal(await results.count(), 1);
+  await page.getByText('Product quality backlog', { exact: true }).click();
+  const issue = page.locator('#product-quality-backlog a[href*="/issues/"]').first();
+  await issue.waitFor();
+  assert.match(await issue.getAttribute('href'), /^https:\/\/github\.com\/moritzbrantner\/[\w-]+\/issues\/\d+$/);
+  await page.screenshot({ path: resolve(output, 'quality.png'), fullPage: true });
   await page.setViewportSize({ width: 375, height: 812 });
+  assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.screenshot({ path: resolve(output, 'quality-mobile.png'), fullPage: true });
   await search.fill('worldgen lake');
   await page.getByText('Trace uphill water', { exact: false }).first().click();
   await page.getByRole('link', { name: 'the east bank' }).waitFor();

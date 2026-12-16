@@ -14,7 +14,7 @@ export function parseGuide(markdown) {
     const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
     const body = lines.join('\n').trim();
     const paths = Array.from(body.matchAll(/\]\(([^)]+)\)/g), ([, url]) => url)
-      .filter(url => url.startsWith(github))
+      .filter(url => url.startsWith(github) && !/^[^/]+\/issues\/\d+$/.test(url.slice(github.length)))
       .map(url => url.slice(github.length).replace('/blob/main/', '/'));
     if (!id || ids.has(id)) throw new Error(`Invalid or duplicate guide heading: ${title}`);
     if (!body.includes('**Check**') || !paths.length) throw new Error(`Missing check or source: ${title}`);
