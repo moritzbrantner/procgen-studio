@@ -78,8 +78,20 @@ try {
   const world = await sources.locator('.r077-template > span:not(.sr-only)').allTextContents();
   assert.deepEqual([...groups, ...world].sort(), project.catalog.groups.map(group => group.name).sort());
   assert.ok(world.includes('MTree'));
-  assert.deepEqual(groups, ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
+  assert.deepEqual(groups, ['Rock Field', 'Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
   await shoot(page, 'geometry-palette.png');
+  // Both landscapes use the same editable graph and the producer's typed input contract.
+  for (const name of ['limestone-cliffs', 'mesa-scree']) {
+    await page.locator('input[aria-label="Workflow file"]').setInputFiles(join(studio, 'projects/geometry', name + '.workflow.json'));
+    const field = page.locator('[data-slot=workflow-builder-node][data-node-id="rock-field"]');
+    await field.waitFor();
+    assert.equal(await nodes.count(), 3);
+    assert.equal(await field.getByRole('spinbutton').count(), 7);
+    assert.equal(await page.locator('[data-slot=workflow-builder-edge]').count(), 2);
+    assert.equal(await page.getByRole('alert', { name: 'Library review' }).count(), 0);
+    await shoot(page, 'geometry-' + name + '.png');
+  }
+  await page.goto(url('/studio'));
   // Exercise actual hit targets before hovering or selecting a node.
   const nodeById = id => page.locator(`[data-slot=workflow-builder-node][data-node-id="${id}"]`);
   const spiral = nodeById('spiral');

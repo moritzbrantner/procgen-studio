@@ -157,6 +157,32 @@ On an unshared host without heavy, run the viewer directly. The preview lays mes
 
 For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
 
+## Rocks, cliffs and terrain
+
+Open [Limestone cliffs](limestone-cliffs.workflow.json) or [Mesa scree](mesa-scree.workflow.json) in Geometry. Both use the pinned Infinigen2 presets and A.N.T. Landscape from the setup above. They need no separate Infinigen Python environment. Select **Rock Field** to inspect the assembled patch.
+
+![Terrain and boulder connected to Rock Field](review/rock-field.png)
+
+| [Limestone cliffs](review/limestone-cliffs.png) | [Mesa scree](review/mesa-scree.png) |
+| --- | --- |
+| ![36 m limestone relief](review/limestone-cliffs.png) | ![42 m mesa relief](review/mesa-scree.png) |
+
+To reuse the graph, connect an upward-facing mesh in metres to **Terrain** and a solid stone to **Rock**. Keep the node IDs for the collision recipe, or update its model keys. Change the terrain seed to reshape the land, the boulder seed to reshape the source stone, or the field seed for placement, proportions and weathering. Spacing separates centres. Density sets the candidate count per square metre. Zero removes the stones. Burial sinks the rock pivot into the ground. Cliff Angle and Bed Height control exposed strata. Inspect the result after large scale or slope edits. Spacing does not guarantee disjoint footprints.
+
+From this checkout with the Blender environment above, bake a complete run with one command.
+
+```sh
+run=$(heavy --gpu bun src/cli.mjs bake --project projects/geometry/project.mjs \
+  --workflow projects/geometry/limestone-cliffs.workflow.json \
+  --collision projects/geometry/geology.collision.json --out artifacts/geology)
+```
+
+The optional `--collision` accepts a [model recipe](geology.collision.json) and implies `--lods`. Asset Tooling compiles the chosen variants after verifying their hashes. The run receipt covers the recipe, `collision.json`, and the four display levels in `lods/`. Use the combined `rock-field` mesh and its LOD1 triangle collision together. The bare `terrain` and the loose `boulder` with its LOD2 convex hull are separate alternatives. Placing all three at the same origin duplicates geometry.
+
+[Worldgen cliff preview](review/worldgen-cliffs.png) and [mesa preview](review/worldgen-mesa.png) show the assembled and bare surfaces side by side. The viewer's `--studio "$run/lods" --no-forest` mode places patches over its existing world at one anchor. Their edges can float or clip. It does not stitch patches into streamed ground or load collision into gameplay.
+
+Run `heavy --gpu bun test ./test/geology.integration.mjs` to rebuild both graphs, check fresh-cache repeatability and seed edits, test actual stone contact, compare collision triangles with the chosen mesh and check perimeter edges at every display level.
+
 ## Produce application LODs
 
 Add `--lods` to the Geometry adapter for one bake, a `--vary` batch or the local Studio server. It uses the same producer checkout and cache as the graph. Every triangle mesh goes through Asset Tooling's [LOD profiles](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#application-lods). The producer checks each chain before the run is saved. Curves, points and instance-only outputs remain in the original run.

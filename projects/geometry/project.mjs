@@ -8,7 +8,7 @@ import {
   createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, libraryKey,
   outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
 } from './catalog.mjs';
-import { buildLods, loadProducer } from './producer.mjs';
+import { buildKit, loadProducer } from './producer.mjs';
 import { describeGeometry } from './sidecar.mjs';
 import { buildGeometryViewer } from './viewer.mjs';
 
@@ -16,6 +16,7 @@ export const options = {
   ...Object.fromEntries(['asset-tooling', 'workflow-editor', 'workflow-runner', 'producer-cache']
     .map(key => [key, { type: 'string' }])),
   lods: { type: 'boolean' },
+  collision: { type: 'string' },
 };
 const maxDocumentBytes = 256 * 1024;
 const receiptName = 'workflow.receipt.json';
@@ -222,9 +223,13 @@ export async function openProject(values, studio) {
       const assets = nodes.flatMap(node => node.outputs.filter(output => output.summary?.mesh?.triangles > 0)
         .map(output => ({ key: node.id, variant: output.key, path: output.glb.path })));
       if (assets.length) await save(join(stage, 'manifest.json'), { assets });
-      if (values.lods) {
+      if (values.lods || values.collision) {
+        if (values.collision) {
+          await copyFile(resolve(values.collision), join(stage, 'collision.recipe.json'));
+          manifest.collision = 'collision.json';
+        }
         notify('Build and check mesh levels in Asset Tooling');
-        await buildLods({ assets: producer.identity.checkout, run: stage, cache, signal, notify });
+        await buildKit({ assets: producer.identity.checkout, run: stage, cache, signal, notify, collision: values.collision });
         manifest.lods = 'lods/manifest.json';
         await save(join(stage, 'geometry.json'), manifest);
       }
@@ -264,6 +269,10 @@ export async function openProject(values, studio) {
     }
     if (manifest.lods && (manifest.lods !== 'lods/manifest.json' || !listed.has(manifest.lods) || !listed.has('lods/studio.json'))) {
       throw new Error('Unverified geometry LOD manifest');
+    }
+    if (manifest.collision && (!manifest.lods || manifest.collision !== 'collision.json' ||
+        !listed.has(manifest.collision) || !listed.has('collision.recipe.json'))) {
+      throw new Error('Unverified geometry collision catalog');
     }
     return { root, manifest };
   }
