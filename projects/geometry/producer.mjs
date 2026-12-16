@@ -36,16 +36,25 @@ export async function loadProducer(assets) {
 }
 
 // Isolate the recipe cache environment across concurrent variations.
-export async function buildLods({ assets, run, cache, signal, notify }) {
-  const script = join(assets, 'scripts/studio-lods.ts');
-  if (!existsSync(script)) throw new Error('--lods needs Asset Tooling with scripts/studio-lods.ts');
-  signal?.throwIfAborted();
-  const child = Bun.spawn([process.execPath, script, run, join(run, 'lods')], {
-    cwd: assets, env: { ...process.env, ASSET_TOOLING_GENERATION_CACHE_DIR: cache },
-    stdout: 'ignore', stderr: 'pipe', signal,
-  });
-  const [status, messages] = await Promise.all([child.exited, new Response(child.stderr).text()]);
-  signal?.throwIfAborted();
-  if (status !== 0) throw new Error('Asset Tooling could not build LODs. ' + messages.trim());
-  notify(messages.trim());
+export async function buildKit({ assets, run, cache, signal, notify, collision }) {
+  const kit = join(run, 'lods');
+  await execute('studio-lods.ts', [run, kit]);
+  if (collision) {
+    notify('Compile collision from the selected kit variants in Asset Tooling');
+    await execute('kit-collision.ts', [join(run, 'collision.recipe.json'), '-', kit, join(run, 'collision.json')]);
+  }
+
+  async function execute(name, args) {
+    const script = join(assets, 'scripts', name);
+    if (!existsSync(script)) throw new Error('Missing Asset Tooling script ' + name);
+    signal?.throwIfAborted();
+    const child = Bun.spawn([process.execPath, script, ...args], {
+      cwd: assets, env: { ...process.env, ASSET_TOOLING_GENERATION_CACHE_DIR: cache },
+      stdout: 'ignore', stderr: 'pipe', signal,
+    });
+    const [status, messages] = await Promise.all([child.exited, new Response(child.stderr).text()]);
+    signal?.throwIfAborted();
+    if (status !== 0) throw new Error('Asset Tooling ' + name + ' failed. ' + messages.trim());
+    if (messages.trim()) notify(messages.trim());
+  }
 }

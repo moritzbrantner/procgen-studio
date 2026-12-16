@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "poses": {},
+  "models": {
+    "rock-field": { "variant": "lod1", "strategy": "trimesh", "yawDegrees": 0 },
+    "terrain": { "variant": "lod1", "strategy": "trimesh", "yawDegrees": 0 },
+    "boulder": { "variant": "lod2", "strategy": "convex", "yawDegrees": 0 }
+  }
+}

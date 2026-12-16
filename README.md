@@ -47,6 +47,8 @@ bun src/cli.mjs studio --project projects/field-path/project.mjs --asset-tooling
 
 ## Compose Geometry Nodes groups
 
+[Bake rocks, cliffs and terrain with LODs and collision](projects/geometry/README.md#rocks-cliffs-and-terrain)
+
 [Generate houses, trees, vegetation, furniture, streets and terrain with Blender and Infinigen, then preview the meshes in Worldgen](projects/geometry/README.md#world-assets).
 
 Build geometry from the groups in Asset Tooling's reviewed Geometry Nodes library, such as Spiral, Curve to Mesh, Boolean Cut, Scatter on Surface and Instance on Points. The palette offers every group the library can run. A group's inputs are inspector settings and ports. Its geometry ports are typed by the kind of geometry the library declares (mesh, curve, points or instances), and connect only where the kinds fit: the editor refuses a mesh wired into a curve input, and so does a headless bake, before Blender runs. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the cache. Select a node after a run to see its geometry, including curves and points, in 3D and download it with its receipt. A graph saved against an older group interface is reported when it is opened, and one saved before ports had kinds is typed with a notice. [Geometry workflow, prerequisites and replay](projects/geometry/README.md)
