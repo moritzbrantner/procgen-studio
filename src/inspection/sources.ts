@@ -75,11 +75,27 @@ export function source(root: string): Source {
   const args = json(join(root, '../command.json'));
   const inputs = json(join(root, '../../../inputs.json'));
   const view = args.find((s: string) => s.startsWith('--view='))?.slice(7);
-  const shots = r.stills.map((s: { name: string; frame: number | null; forest?: { levels?: number[] } }) => ({
-    id: s.name,
-    camera: s.name === 'view' ? view : (s.frame ?? s.name),
-    levels: s.forest?.levels,
-  }));
+  const roots: Record<string, { count: number; fnv1a64: string }> = {};
+  const shots = r.stills.map(
+    (s: {
+      name: string;
+      frame: number | null;
+      sceneSeconds?: number;
+      forest?: { levels?: number[] };
+      measure?: { grassRoots?: { count: number; fnv1a64: string } };
+    }) => {
+      const pose = s.name === 'view' ? view : (s.frame ?? s.name);
+      if (s.sceneSeconds !== undefined && (!Number.isFinite(s.sceneSeconds) || s.sceneSeconds < 0))
+        throw Error('Invalid capture time for ' + s.name);
+      if (s.measure?.grassRoots) roots[s.name] = s.measure.grassRoots;
+      // Keep archived pairs comparable, but never mix wall-clock captures with pinned stills.
+      return {
+        id: s.name,
+        camera: s.sceneSeconds === undefined ? pose : { pose, sceneSeconds: s.sceneSeconds },
+        levels: s.forest?.levels,
+      };
+    }
+  );
   requireViews(shots);
   if (!view || view !== inputs.plan.view || !shots.some((s: Shot) => s.id === 'view'))
     throw Error('Missing or inconsistent browser review pose');
@@ -87,6 +103,7 @@ export function source(root: string): Source {
     identity: { lane, seed: r.seed, size: r.viewport },
     context: {
       browser: r.browserVersion,
+      grassRoots: roots,
       gpu: inputs.gpu,
       revision: inputs.sources.worldgen,
       kits: inputs.kits,

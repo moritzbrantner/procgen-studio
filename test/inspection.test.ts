@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
@@ -118,5 +118,56 @@ test('native comparison includes the full half-second sequence and verifies pose
     expect(() => align(reference, source(dir))).toThrow('camera water');
   } finally {
     rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('browser comparisons require matching animation clocks but accept archived pairs', () => {
+  const root = mkdtempSync(join(tmpdir(), 'river-clock-'));
+  try {
+    const dir = join(root, '1/webgpu/webgpu');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(root, 'inputs.json'), JSON.stringify({ plan: { view: '0,1,2,3' }, sources: {} }));
+    writeFileSync(join(dir, '../command.json'), JSON.stringify(['--view=0,1,2,3']));
+    const load = (sceneSeconds?: number) => {
+      const stills = [
+        'low',
+        'downstream',
+        'rise',
+        'overview',
+        'water',
+        'grass',
+        'rock',
+        'house',
+        'landscape',
+        'view',
+      ].map((name) => ({
+        name,
+        frame: null,
+        sceneSeconds,
+        measure: { grassRoots: { count: 12, fnv1a64: '1234567890abcdef' } },
+      }));
+      writeFileSync(
+        join(dir, 'report.json'),
+        JSON.stringify({
+          stills,
+          backend: 'webgpu',
+          lane: { backend: 'webgpu', scene: {} },
+          seed: 'test',
+          pageErrors: [],
+          frames: 1800,
+          pixelRatio: 1,
+          viewport: [1920, 1080],
+        })
+      );
+      return source(dir);
+    };
+    const pinned = load(30);
+    expect(align(pinned, load(30))).toHaveLength(10);
+    expect(pinned.context).toMatchObject({ grassRoots: { rock: { count: 12 } } });
+    expect(() => align(pinned, load(31))).toThrow('camera');
+    expect(() => align(pinned, load())).toThrow('camera');
+    expect(align(load(), load())).toHaveLength(10);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
