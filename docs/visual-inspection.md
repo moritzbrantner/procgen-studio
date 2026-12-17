@@ -56,6 +56,13 @@ done
 ```
 
 Here `before` and `after` are the two absolute route output directories.
+Rebuild both sides with the same capture clock. Studio pairs older wall-clock
+captures with each other, and time-pinned stills with the same scene time.
+Camera and capture settings includes WebGPU `grassRoots` when the benchmark
+recorded them. Compare fingerprints only on matched devices and settings.
+These include occluded roots and exclude the frustum edges. Inspect the
+pixels too.
+
 The browser reports give the named stills and flight frame numbers. Studio
 checks the requested extra pose from the collector command. Generated
 browser stills have no recorded world-space transform. Confirm framing by
