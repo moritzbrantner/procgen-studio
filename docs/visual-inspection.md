@@ -63,10 +63,18 @@ recorded them. Compare fingerprints only on matched devices and settings.
 These include occluded roots and exclude the frustum edges. Inspect the
 pixels too.
 
-The browser reports give the named stills and flight frame numbers. Studio
-checks the requested extra pose from the collector command. Generated
-browser stills have no recorded world-space transform. Confirm framing by
-eye after terrain changes. Browser benchmarks supply stills only.
+Worldgen #247 moved the `house` camera to a clear angle on the same building.
+Capture a **fresh pair of references** before pixel or performance comparisons.
+The browser reports now record each still’s world-space `cameraPose` as x, y,
+z, yaw and pitch. Studio checks the pose as well as scene time and rejects
+mixing old and new captures. Two legacy reports can still be paired by
+name or frame. Confirm those older views by eye. Browser benchmarks supply
+stills only.
+
+For another layout, append `?seed=other` to the browser collector’s preview
+URL and use `--seed other` for the native river route. Keep the forest enabled.
+Check the roof edge, both ends of the wall and the stone base against the
+ground. An unavailable camera is a failed capture, never a substitute subject.
 
 ## Read the result
 

@@ -81,10 +81,16 @@ export function source(root: string): Source {
       name: string;
       frame: number | null;
       sceneSeconds?: number;
+      cameraPose?: number[];
       forest?: { levels?: number[] };
       measure?: { grassRoots?: { count: number; fnv1a64: string } };
     }) => {
-      const pose = s.name === 'view' ? view : (s.frame ?? s.name);
+      if (
+        s.cameraPose !== undefined &&
+        (!Array.isArray(s.cameraPose) || s.cameraPose.length !== 5 || !s.cameraPose.every(Number.isFinite))
+      )
+        throw Error('Invalid camera pose for ' + s.name);
+      const pose = s.cameraPose ?? (s.name === 'view' ? view : (s.frame ?? s.name));
       if (s.sceneSeconds !== undefined && (!Number.isFinite(s.sceneSeconds) || s.sceneSeconds < 0))
         throw Error('Invalid capture time for ' + s.name);
       if (s.measure?.grassRoots) roots[s.name] = s.measure.grassRoots;

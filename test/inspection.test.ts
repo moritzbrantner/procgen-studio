@@ -128,7 +128,7 @@ test('browser comparisons require matching animation clocks but accept archived 
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(root, 'inputs.json'), JSON.stringify({ plan: { view: '0,1,2,3' }, sources: {} }));
     writeFileSync(join(dir, '../command.json'), JSON.stringify(['--view=0,1,2,3']));
-    const load = (sceneSeconds?: number) => {
+    const load = (sceneSeconds?: number, house?: number[]) => {
       const stills = [
         'low',
         'downstream',
@@ -144,6 +144,7 @@ test('browser comparisons require matching animation clocks but accept archived 
         name,
         frame: null,
         sceneSeconds,
+        cameraPose: name === 'house' ? house : undefined,
         measure: { grassRoots: { count: 12, fnv1a64: '1234567890abcdef' } },
       }));
       writeFileSync(
@@ -167,6 +168,11 @@ test('browser comparisons require matching animation clocks but accept archived 
     expect(() => align(pinned, load(31))).toThrow('camera');
     expect(() => align(pinned, load())).toThrow('camera');
     expect(align(load(), load())).toHaveLength(10);
+    const clear = load(30, [68, 6, 79, -1.92, 0.02]);
+    expect(() => align(pinned, clear)).toThrow('camera house');
+    expect(() => align(clear, load(30, [70, 4, 50, 1.97, 0.13]))).toThrow('camera house');
+    expect(align(clear, load(30, [68, 6, 79, -1.92, 0.02]))).toHaveLength(10);
+    expect(() => load(30, [1, 2])).toThrow('camera');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
