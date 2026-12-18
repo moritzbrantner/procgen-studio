@@ -88,6 +88,12 @@ cargo test -p worldgen-core shore_triangles
 cargo run --release -p worldgen-core --example river_profile -- "green hills" plain > river.csv
 ```
 
+## Author a modular house in Blender
+
+Use the [Village library](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/village.md) to start with individual CC0 parts. Rebuild the [two plans](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/village.json), open the generated Village.blend and select a wall. Change **Modifiers → Facade → Bay** to swap the opening and trim together. Drag **Adjustable bay** from the Asset Browser to start a new layout on a 2 m grid. Keep hand edits in a separate file.
+
+**Check** the [saved Blender scenes](https://github.com/moritzbrantner/asset-tooling/blob/main/test/blender/village/verify.py) with the documented command. Compare a doorway with a solid wall in the same socket, then hide the Guildhall roof and inspect the stair opening. These are authoring examples. The existing game houses and runtime collision still use the workflow below.
+
 ## Build enterable houses and furnish interiors
 
 Use the [Outpost plan](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/outpost/plan.workflow.json) for a fast layout check without Blender. Then follow the [full house workflow](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/outpost/README.md) to assemble [textured modules](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/outpost-kit.md). Review [furniture](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/settlement/furniture.workflow.json) independently before testing [Worldgen interiors](https://github.com/moritzbrantner/worldgen/blob/main/docs/buildings.md).
