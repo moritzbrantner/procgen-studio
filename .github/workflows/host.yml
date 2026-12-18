@@ -9,6 +9,6 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6
         with:
-          bun-version: 1.4.5
+          bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun test ./test projects/outpost/catalog.test.ts projects/outpost/viewer.test.mjs projects/settlement/catalog.test.mjs projects/settlement/viewer.test.mjs projects/field-path/wfc.test.mjs projects/field-path/viewer.test.mjs projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs
