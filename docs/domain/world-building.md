@@ -90,9 +90,11 @@ cargo run --release -p worldgen-core --example river_profile -- "green hills" pl
 
 ## Author a modular house in Blender
 
-Use the [Village library](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/village.md) to start with individual CC0 parts. Rebuild the [two plans](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/village.json), open the generated Village.blend and select a wall. Change **Modifiers → Facade → Bay** to swap the opening and trim together. Drag **Adjustable bay** from the Asset Browser to start a new layout on a 2 m grid. Keep hand edits in a separate file.
+Use the [Village library](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/village.md) to start with individual CC0 parts. Rebuild the [example plans](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/village.json), open the generated Village.blend and select a wall. Change **Modifiers → Facade → Bay** to swap the opening and trim together. Drag **Adjustable bay** from the Asset Browser to start a new layout on a 2 m grid. Keep hand edits in a separate file.
 
-**Check** the [saved Blender scenes](https://github.com/moritzbrantner/asset-tooling/blob/main/test/blender/village/verify.py) with the documented command. Compare a doorway with a solid wall in the same socket, then hide the Guildhall roof and inspect the stair opening. These are authoring examples. The existing game houses and runtime collision still use the workflow below.
+Use **Wayside** to start a side extension, **Gatehouse** for a double-height spire with opposing wings and **Cloister** for a courtyard. The main wall owns each connection. Read wing rows from outside the wing itself. Pick a doorway on the ground floor with solid upper bays above the joint. The [Blender recipe](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/village.py) validates roof sizes and joint spacing.
+
+**Check** the [saved Blender scenes](https://github.com/moritzbrantner/asset-tooling/blob/main/test/blender/village/verify.py) with the documented command. Compare a doorway with a solid wall in the same socket, then hide the Guildhall roof and inspect the stair opening. At a wing joint, check that the ridge runs out from the host wall and the opening leads through it. Inspect the evaluated mesh because a quaternion import can ignore Euler rotation edits. These are authoring examples. The existing game houses and runtime collision still use the workflow below.
 
 ## Build enterable houses and furnish interiors
 
