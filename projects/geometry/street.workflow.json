@@ -12,7 +12,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b",
+            "digest": "37dbd3177e2809d8f83f6fe09bb59aea23fa28cb41b97865b3be6d2df86c14ab"
           },
           "length": 30,
           "bend": 3
@@ -75,7 +76,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b",
+            "digest": "37dbd3177e2809d8f83f6fe09bb59aea23fa28cb41b97865b3be6d2df86c14ab"
           },
           "road_width": 6,
           "sidewalk": 1.5,
