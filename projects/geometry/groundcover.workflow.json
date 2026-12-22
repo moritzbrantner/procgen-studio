@@ -12,7 +12,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
+            "digest": "b1cd50bd22ba110965607977e76b6712a830204f6cb9443e83056adc7825f6ba"
           },
           "seed": 42,
           "width": 6,
@@ -97,7 +98,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
+            "digest": "e24d1a266d685ca67ec6dacbfb131eda761c78757111e3982ec159519c3ad4b7"
           },
           "seed": 42,
           "scale": 1,
@@ -329,7 +331,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
+            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
           },
           "density": 1.5,
           "seed": 3,
