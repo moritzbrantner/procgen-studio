@@ -78,9 +78,9 @@ try {
   const world = await sources.locator('.r077-template > span:not(.sr-only)').allTextContents();
   const operations = await page.getByRole('region', { name: 'Mesh operations' }).locator('.r077-template > span:not(.sr-only)').allTextContents();
   assert.deepEqual([...groups, ...world, ...operations].sort(), project.catalog.groups.map(group => group.name).sort());
-  assert.deepEqual(operations, ['Simplify Mesh', 'Bake Maps']);
+  assert.deepEqual(operations, ['Simplify Mesh', 'Bake Maps', 'Bake Rock Surface', 'Levels of Detail', 'Check Levels', 'Collision Mesh']);
   assert.ok(world.includes('MTree'));
-  assert.deepEqual(groups, ['Rock Field', 'Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
+  assert.deepEqual(groups, ['Rock Field', 'Bedded Rock', 'Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
   await shoot(page, 'geometry-palette.png');
   // Both landscapes use the same editable graph and the producer's typed input contract.
   for (const name of ['limestone-cliffs', 'mesa-scree']) {
@@ -100,6 +100,12 @@ try {
   assert.equal(await page.locator('[data-slot=workflow-builder-edge]').count(), 5);
   assert.equal(await page.getByRole('alert', { name: 'Library review' }).count(), 0);
   await shoot(page, 'geometry-baked-cliffs.png');
+  await page.locator('input[aria-label="Workflow file"]').setInputFiles(join(studio, 'projects/geometry/limestone-outcrop.workflow.json'));
+  await page.locator('[data-slot=workflow-builder-node][data-node-id="checked"]').waitFor();
+  assert.equal(await nodes.count(), 6);
+  assert.equal(await page.locator('[data-slot=workflow-builder-edge]').count(), 9);
+  assert.equal(await page.getByRole('alert', { name: 'Library review' }).count(), 0);
+  await shoot(page, 'geometry-limestone-outcrop.png');
   await page.goto(url('/studio'));
   // Exercise actual hit targets before hovering or selecting a node.
   const nodeById = id => page.locator(`[data-slot=workflow-builder-node][data-node-id="${id}"]`);
