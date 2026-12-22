@@ -76,7 +76,9 @@ try {
   const groups = await library.locator('.r077-template > span:not(.sr-only)').allTextContents();
   const sources = page.getByRole('region', { name: 'World assets' });
   const world = await sources.locator('.r077-template > span:not(.sr-only)').allTextContents();
-  assert.deepEqual([...groups, ...world].sort(), project.catalog.groups.map(group => group.name).sort());
+  const operations = await page.getByRole('region', { name: 'Mesh operations' }).locator('.r077-template > span:not(.sr-only)').allTextContents();
+  assert.deepEqual([...groups, ...world, ...operations].sort(), project.catalog.groups.map(group => group.name).sort());
+  assert.deepEqual(operations, ['Simplify Mesh', 'Bake Maps']);
   assert.ok(world.includes('MTree'));
   assert.deepEqual(groups, ['Rock Field', 'Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
   await shoot(page, 'geometry-palette.png');
@@ -91,6 +93,13 @@ try {
     assert.equal(await page.getByRole('alert', { name: 'Library review' }).count(), 0);
     await shoot(page, 'geometry-' + name + '.png');
   }
+  // The groups and the mesh operations are nodes of one graph.
+  await page.locator('input[aria-label="Workflow file"]').setInputFiles(join(studio, 'projects/geometry/baked-cliffs.workflow.json'));
+  await page.locator('[data-slot=workflow-builder-node][data-node-id="baked"]').waitFor();
+  assert.equal(await nodes.count(), 5);
+  assert.equal(await page.locator('[data-slot=workflow-builder-edge]').count(), 5);
+  assert.equal(await page.getByRole('alert', { name: 'Library review' }).count(), 0);
+  await shoot(page, 'geometry-baked-cliffs.png');
   await page.goto(url('/studio'));
   // Exercise actual hit targets before hovering or selecting a node.
   const nodeById = id => page.locator(`[data-slot=workflow-builder-node][data-node-id="${id}"]`);

@@ -10,6 +10,8 @@ export const groupKindPrefix = 'geometry-nodes.group.';
 export const starterKind = 'geometry.starter';
 export const valueKindPrefix = 'geometry.value.';
 const category = 'Geometry Nodes library';
+/** Palette sections of the producer's steps that are not node groups, by the family the listing gives them. */
+const familyCategories = { world_sources: 'World assets', mesh_operations: 'Mesh operations' };
 
 /** The geometry kinds a socket declares (asset-tooling#1106): one component, or `any` for every component. */
 export const geometryKinds = ['mesh', 'curve', 'points', 'instances', 'any'];
@@ -183,7 +185,7 @@ export function createGeometryCatalog(listing) {
     const data = { [libraryKey]: library };
     for (const socket of values) if (socket.default !== null && socket.default !== undefined) data[socketKey(socket.name)] = socket.default;
     templates.push({
-      id: kind, kind, label: group.name, category: group.family === 'world_sources' ? 'World assets' : category, description: group.description, data,
+      id: kind, kind, label: group.name, category: Object.hasOwn(familyCategories, group.family) ? familyCategories[group.family] : category, description: group.description, data,
       inputs: group.inputs.map(port), outputs: group.outputs.map(socket => port({ ...socket, direction: 'output' })),
       inspectorFields: values.map(field),
     });
