@@ -23,6 +23,11 @@ export async function loadProducer(assets) {
   return {
     list: options => (module.listGeometryOperations ?? module.listGeometryNodeGroups)(options),
     run: (request, options) => module.runGeometryNodeGroup(request, options),
+    /**
+     * Runs `body`'s steps on one Blender that ends with it (asset-tooling#1247), with the bytes and cache keys of separate
+     * runs. `options.steps` receives how each one ran. A checkout from before it starts Blender for every step.
+     */
+    warm: module.withWarmGeometryNodes ?? (body => body()),
     /** The producer's own check of a request against a group's interface (values, limits, unsupported sockets). */
     check: (group, request) => module.normalizeGeometryNodeValues(group, request),
     parseSidecar: value => module.parseGeometrySidecar(value),
