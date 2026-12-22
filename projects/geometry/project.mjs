@@ -211,7 +211,9 @@ export async function openProject(values, studio) {
       }
 
       const request = { runId: id, workflow: graph, input: {} };
-      const result = await runner.dispatch({ ...request, signal });
+      const steps = [];
+      const result = await producer.warm(() => runner.dispatch({ ...request, signal }), { cacheDirectory: cache, signal, steps });
+      for (const step of steps) if (step.reason) notify(`${step.recipe} ran in a Blender of its own: ${step.reason}`);
       signal?.throwIfAborted();
       if (result.status !== 'succeeded') throw new Error(result.error?.message ?? 'Geometry workflow failed');
       await rm(join(stage, 'nodes'), { recursive: true, force: true });
