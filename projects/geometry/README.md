@@ -129,7 +129,7 @@ bun src/cli.mjs studio --project projects/geometry/project.mjs \
   --workflow projects/geometry/hamlet.workflow.json --out ../artifacts/world
 ```
 
-Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains the street and scatter tools.
+Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains the street and scatter tools. **Mesh operations** reduces a mesh and bakes its surface.
 
 | Workflow | What to try | Source and limits |
 | --- | --- | --- |
@@ -184,6 +184,18 @@ The optional `--collision` accepts a [model recipe](geology.collision.json) and 
 [Worldgen cliff preview](review/worldgen-cliffs.png) and [mesa preview](review/worldgen-mesa.png) show the assembled and bare surfaces side by side. The viewer's `--studio "$run/lods" --no-forest` mode places patches over its existing world at one anchor. Their edges can float or clip. It does not stitch patches into streamed ground or load collision into gameplay.
 
 Run `heavy --gpu bun test ./test/geology.integration.mjs` to rebuild both graphs, check fresh-cache repeatability and seed edits, test actual stone contact, compare collision triangles with the chosen mesh and check perimeter edges at every display level.
+
+## Simplify and bake in the graph
+
+Open [Baked cliffs](baked-cliffs.workflow.json) to follow one rock field from generator to baked mesh: **Rock Field → Simplify Mesh → Bake Maps**. Bake Maps takes two meshes. **Detailed** is the rock field, whose surface it keeps as maps. **Mesh** is the reduced one that takes them. The result has one material with an object-space normal map, a base colour, and occlusion, roughness and metallic in one image. The viewer shows all three.
+
+![Rock Field, Simplify Mesh and Bake Maps in one graph](review/baked-cliffs.png)
+
+![The rock field, the reduced mesh and the reduced mesh with its baked maps](review/baked-cliffs-stages.jpg)
+
+Change **Triangles** on Simplify Mesh to run only the simplification and the bake again. Change **Texture Size** to run only the bake. The generators and the field come from the cache. Studio refuses a curve or points into either operation before Blender starts. Asset Tooling refuses a budget the separate stones cannot reach, and a baked mesh fed back into a group, whose turned or instanced copies would be lit wrongly. Bake last, and use `--lods` on a graph without Bake Maps: levels are baked from the detailed mesh, each with its own maps.
+
+Asset Tooling owns [both operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs the world sources above, without `--infinigen`.
 
 ## Produce application LODs
 

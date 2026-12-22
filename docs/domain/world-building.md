@@ -60,6 +60,8 @@ Start with the [undergrowth graph](https://github.com/moritzbrantner/procgen-stu
 
 Open [Limestone cliffs](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/limestone-cliffs.workflow.json) and [Mesa scree](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/mesa-scree.workflow.json) to compare the Infinigen2 and A.N.T. Landscape workflow. Follow [Geometry setup](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md) and [limestone kit generation](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md). Use [Worldgen rock placement](https://github.com/moritzbrantner/worldgen/blob/main/docs/rocks.md) for the streamed scene.
 
+Open [Baked cliffs](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/baked-cliffs.workflow.json) to reduce a rock field and bake its surface in the same graph. Bake last: [the maps](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md) hold directions in the mesh's own frame.
+
 **Check** contact at the uphill and downhill ends. Studio's patch preview anchors an assembly at one point. Its perimeter can float. Inspect every level's perimeter and collision separately from actual terrain contact. From Studio with producer prerequisites installed, run the real geology check.
 
 ```sh

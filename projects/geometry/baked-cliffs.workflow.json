@@ -1,0 +1,638 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-22T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "terrain",
+        "kind": "geometry-nodes.group.infinigen-cliff",
+        "label": "Infinigen Cliff",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+          },
+          "seed": 42,
+          "width": 36,
+          "height": 15,
+          "resolution": 112
+        },
+        "x": 50,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Variation within the selected generator."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Horizontal extent in metres."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Vertical extent in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Samples per axis."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Grounded mesh in metres."
+          }
+        ]
+      },
+      {
+        "id": "boulder",
+        "kind": "geometry-nodes.group.infinigen-boulder",
+        "label": "Infinigen Boulder",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+          },
+          "seed": 22,
+          "width": 2.6,
+          "height": 1.75,
+          "resolution": 16
+        },
+        "x": 50,
+        "y": 305,
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Variation within the selected generator."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Horizontal extent in metres."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Vertical extent in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Samples per axis."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Grounded mesh in metres."
+          }
+        ]
+      },
+      {
+        "id": "rock-field",
+        "kind": "geometry-nodes.group.rock-field",
+        "label": "Rock Field",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+          },
+          "seed": 104,
+          "spacing": 1.85,
+          "density": 0.18,
+          "scale": 1.05,
+          "burial": 0.42,
+          "cliff_angle": 41,
+          "bed_height": 1.1
+        },
+        "x": 415,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "terrain",
+            "label": "Terrain",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Upward-facing terrain in metres."
+          },
+          {
+            "id": "rock",
+            "label": "Rock",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A solid stone in metres."
+          },
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Scatter, scale, rotation and weathering."
+          },
+          {
+            "id": "spacing",
+            "label": "Spacing",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Minimum distance between stone centres in metres."
+          },
+          {
+            "id": "density",
+            "label": "Density",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Maximum candidates per square metre. Zero leaves just the relief."
+          },
+          {
+            "id": "scale",
+            "label": "Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Largest stone as a multiple of the input rock."
+          },
+          {
+            "id": "burial",
+            "label": "Burial",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Fraction of stone height below its surface anchor."
+          },
+          {
+            "id": "cliff_angle",
+            "label": "Cliff Angle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Slope in degrees where exposed stone replaces soil."
+          },
+          {
+            "id": "bed_height",
+            "label": "Bed Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per layer of exposed rock."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Terrain and embedded stones in one local frame."
+          }
+        ]
+      },
+      {
+        "id": "simplified",
+        "kind": "geometry-nodes.group.simplify-mesh",
+        "label": "Simplify Mesh",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+          },
+          "triangles": 6000
+        },
+        "x": 780,
+        "y": 225,
+        "inputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The detailed mesh to reduce."
+          },
+          {
+            "id": "triangles",
+            "label": "Triangles",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Triangles the result may have, met within 3 %."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The reduced mesh, smooth-shaded."
+          }
+        ]
+      },
+      {
+        "id": "baked",
+        "kind": "geometry-nodes.group.bake-maps",
+        "label": "Bake Maps",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+          },
+          "texture_size": 1024,
+          "samples": 4,
+          "margin": 4,
+          "occlusion": true
+        },
+        "x": 1145,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "detailed",
+            "label": "Detailed",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The mesh whose surface is kept as maps."
+          },
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The reduced mesh that takes the maps, in the same place."
+          },
+          {
+            "id": "texture_size",
+            "label": "Texture Size",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Width and height of every map in pixels, a power of two."
+          },
+          {
+            "id": "samples",
+            "label": "Samples",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Cycles samples per pixel."
+          },
+          {
+            "id": "margin",
+            "label": "Margin",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Pixels between UV islands."
+          },
+          {
+            "id": "occlusion",
+            "label": "Occlusion",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Bake the detailed mesh's ambient occlusion."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The reduced mesh with its baked maps."
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "feed-terrain",
+        "sourceNodeId": "terrain",
+        "sourcePortId": "mesh",
+        "targetNodeId": "rock-field",
+        "targetPortId": "terrain"
+      },
+      {
+        "id": "feed-rock",
+        "sourceNodeId": "boulder",
+        "sourcePortId": "mesh",
+        "targetNodeId": "rock-field",
+        "targetPortId": "rock"
+      },
+      {
+        "id": "field-simplified",
+        "sourceNodeId": "rock-field",
+        "sourcePortId": "mesh",
+        "targetNodeId": "simplified",
+        "targetPortId": "mesh"
+      },
+      {
+        "id": "field-baked",
+        "sourceNodeId": "rock-field",
+        "sourcePortId": "mesh",
+        "targetNodeId": "baked",
+        "targetPortId": "detailed"
+      },
+      {
+        "id": "simplified-baked",
+        "sourceNodeId": "simplified",
+        "sourcePortId": "mesh",
+        "targetNodeId": "baked",
+        "targetPortId": "mesh"
+      }
+    ]
+  },
+  "documentId": "limestone-cliffs",
+  "documentName": "limestone-cliffs"
+}

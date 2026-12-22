@@ -321,3 +321,20 @@ test('nested Blender blocks are neither palette actions nor authoring errors', (
   expect(withBlock.templates).toEqual(catalog.templates);
   expect(catalogNotices(withBlock)).toEqual([]);
 });
+
+test('the producer\'s mesh operations have their own palette section and take meshes only', async () => {
+  const operations = await Bun.file(new URL('./fixtures/mesh-operations.json', import.meta.url)).json();
+  const mixed = changed(copy => copy.groups.push(...operations));
+  const templates = mixed.templates.filter(item => item.category === 'Mesh operations');
+  expect(templates.map(item => item.label)).toEqual(['Simplify Mesh', 'Bake Maps']);
+  expect(templates[1].inputs.filter(isGeometryPort).map(port => port.id)).toEqual(['detailed', 'mesh']);
+  expect(templates[0].inspectorFields.find(field => field.path === 'triangles')).toMatchObject({ kind: 'number', integer: true, defaultValue: 2000, min: 16, max: 200000 });
+  // The groups keep their section, and an unknown family falls back to it.
+  expect(mixed.templates.find(item => item.kind === curveToMesh).category).toBe('Geometry Nodes library');
+  expect(changed(copy => copy.groups.push({ ...operations[0], family: 'toString' })).templates.find(item => item.label === 'Simplify Mesh').category).toBe('Geometry Nodes library');
+  const node = (id, name) => ({ id, label: name, ...structuredClone(mixed.templates.find(item => item.kind === groupKind(name))) });
+  const wire = (from, port) => ({ nodes: [{ ...node('a', from), id: 'a' }, { ...node('b', 'Simplify Mesh'), id: 'b' }],
+    edges: [{ id: 'e', sourceNodeId: 'a', sourcePortId: port, targetNodeId: 'b', targetPortId: 'mesh' }] });
+  expect(geometryConnectionErrors(wire('Curve to Mesh', 'mesh'), mixed)).toEqual([]);
+  expect(geometryConnectionErrors(wire('Spiral', 'curve'), mixed)).toHaveLength(1);
+});

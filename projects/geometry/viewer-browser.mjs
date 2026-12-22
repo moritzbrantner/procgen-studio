@@ -128,7 +128,12 @@ async function select(node) {
     for (const output of node.outputs) {
       const bytes = Uint8Array.from(atob(output.glb), c => c.charCodeAt(0));
       const gltf = await new GLTFLoader().parseAsync(bytes.buffer, '');
-      gltf.scene.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; } });
+      gltf.scene.traverse(object => {
+        if (!object.isMesh) return;
+        object.castShadow = true; object.receiveShadow = true;
+        // glTF has no field for an object-space normal map; Asset Tooling's bakes mark the material.
+        for (const material of [object.material].flat()) if (material.userData.normalMapSpace === 'object') material.normalMapType = THREE.ObjectSpaceNormalMap;
+      });
       root.add(gltf.scene);
       if (output.sidecar) root.add(sidecarObjects(output.sidecar));
     }

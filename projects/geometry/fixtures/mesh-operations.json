@@ -1,0 +1,148 @@
+[
+  {
+    "name": "Simplify Mesh",
+    "description": "Collapse a mesh to a triangle budget, keeping its outline, materials and attributes. Fails when the budget cannot be met.",
+    "inputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The detailed mesh to reduce.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Triangles",
+        "identifier": "Triangles",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Triangles the result may have, met within 3 %.",
+        "default": 2000,
+        "min": 16,
+        "max": 200000,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The reduced mesh, smooth-shaded.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "role": "group",
+    "family": "mesh_operations",
+    "supported": true,
+    "diagnostics": [],
+    "digest": "84696cc17396205ed8137d84552ef91e75cedbbd680cd5423de42a21d8aad857"
+  },
+  {
+    "name": "Bake Maps",
+    "description": "Bake a detailed mesh onto its reduced one: an object-space normal map, base colour and occlusion, roughness and metallic on fresh UVs. The result has one material.",
+    "inputs": [
+      {
+        "name": "Detailed",
+        "identifier": "Detailed",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The mesh whose surface is kept as maps.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The reduced mesh that takes the maps, in the same place.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Texture Size",
+        "identifier": "Texture Size",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Width and height of every map in pixels, a power of two.",
+        "default": 1024,
+        "min": 16,
+        "max": 2048,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Samples",
+        "identifier": "Samples",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Cycles samples per pixel.",
+        "default": 4,
+        "min": 1,
+        "max": 64,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Margin",
+        "identifier": "Margin",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Pixels between UV islands.",
+        "default": 4,
+        "min": 1,
+        "max": 16,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Occlusion",
+        "identifier": "Occlusion",
+        "type": "BOOLEAN",
+        "geometryKind": null,
+        "description": "Bake the detailed mesh's ambient occlusion.",
+        "default": true,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The reduced mesh with its baked maps.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "role": "group",
+    "family": "mesh_operations",
+    "supported": true,
+    "diagnostics": [],
+    "digest": "26008cc260351eb301b6e50f92073fb92d47fecde5cd9ccc83b15087e4eeb1b5"
+  }
+]
