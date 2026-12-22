@@ -62,6 +62,8 @@ Open [Limestone cliffs](https://github.com/moritzbrantner/procgen-studio/blob/ma
 
 Open [Baked cliffs](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/baked-cliffs.workflow.json) to reduce a rock field and bake its surface in the same graph. Bake last: [the maps](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md) hold directions in the mesh's own frame.
 
+Open [Limestone outcrop](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/limestone-outcrop.workflow.json) to build one piece of the limestone kit, with its surface, levels and collision. The kit build runs the same steps.
+
 **Check** contact at the uphill and downhill ends. Studio's patch preview anchors an assembly at one point. Its perimeter can float. Inspect every level's perimeter and collision separately from actual terrain contact. From Studio with producer prerequisites installed, run the real geology check.
 
 ```sh

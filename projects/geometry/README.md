@@ -195,7 +195,21 @@ Open [Baked cliffs](baked-cliffs.workflow.json) to follow one rock field from ge
 
 Change **Triangles** on Simplify Mesh to run only the simplification and the bake again. Change **Texture Size** to run only the bake. The generators and the field come from the cache. Studio refuses a curve or points into either operation before Blender starts. Asset Tooling refuses a budget the separate stones cannot reach, and a baked mesh fed back into a group, whose turned or instanced copies would be lit wrongly. Bake last, and use `--lods` on a graph without Bake Maps: levels are baked from the detailed mesh, each with its own maps.
 
-Asset Tooling owns [both operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs the world sources above, without `--infinigen`.
+Asset Tooling owns [the operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs the world sources above, without `--infinigen`.
+
+## Build a kit's outcrop
+
+Open [Limestone outcrop](limestone-outcrop.workflow.json) to build `outcrop-1` of the [limestone kit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md) as a graph: **Bedded Rock → Simplify Mesh → Bake Rock Surface → Levels of Detail → Check Levels**, and **Collision Mesh** from the sculpt.
+
+![Bedded Rock, Simplify Mesh, Bake Rock Surface and Collision Mesh in one graph](review/limestone-outcrop.png)
+
+- **Bake Rock Surface** paints the reduced rock from CC0 scans: moss on top, dark in the cracks, soil at the foot.
+- **Check Levels** refuses levels that break the kit policy, for example when a far level loses the rock's outline, and names the level.
+- Asset Tooling's kit build runs the same steps with the same settings, so this graph's files are the kit's before it packs them into its atlas.
+
+Change **Seed**, **Width**, **Depth**, **Height**, **Lean** or **Taper** on Bedded Rock for another rock. For quick previews set **Detail** to 0.08 and **Texture Size** to 256.
+
+Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.mjs` to compare every file with the kit's own steps, change the seed, and check that levels in the wrong order are refused. It needs the rock scans the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) list.
 
 ## Produce application LODs
 

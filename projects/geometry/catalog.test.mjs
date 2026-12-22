@@ -326,7 +326,7 @@ test('the producer\'s mesh operations have their own palette section and take me
   const operations = await Bun.file(new URL('./fixtures/mesh-operations.json', import.meta.url)).json();
   const mixed = changed(copy => copy.groups.push(...operations));
   const templates = mixed.templates.filter(item => item.category === 'Mesh operations');
-  expect(templates.map(item => item.label)).toEqual(['Simplify Mesh', 'Bake Maps']);
+  expect(templates.map(item => item.label)).toEqual(['Simplify Mesh', 'Bake Maps', 'Bake Rock Surface', 'Levels of Detail', 'Check Levels', 'Collision Mesh']);
   expect(templates[1].inputs.filter(isGeometryPort).map(port => port.id)).toEqual(['detailed', 'mesh']);
   expect(templates[0].inspectorFields.find(field => field.path === 'triangles')).toMatchObject({ kind: 'number', integer: true, defaultValue: 2000, min: 16, max: 200000 });
   // The groups keep their section, and an unknown family falls back to it.

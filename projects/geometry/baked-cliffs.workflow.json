@@ -12,7 +12,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
           },
           "seed": 42,
           "width": 36,
@@ -97,7 +97,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
           },
           "seed": 22,
           "width": 2.6,
@@ -182,7 +182,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
           },
           "seed": 104,
           "spacing": 1.85,
@@ -366,9 +366,10 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
           },
-          "triangles": 6000
+          "triangles": 6000,
+          "part_triangles": 0
         },
         "x": 780,
         "y": 225,
@@ -415,6 +416,16 @@
             "badge": "integer",
             "optional": true,
             "description": "Triangles the result may have, met within 3 %."
+          },
+          {
+            "id": "part_triangles",
+            "label": "Part Triangles",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Triangles each loose part but the largest keeps, such as the stones round a rock's foot. 0 collapses all parts alike."
           }
         ],
         "outputs": [
@@ -451,7 +462,7 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "61227487a4c2df512acf87f8a08313f3447cfd529aefb76bb5075cc1036cf38d"
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
           },
           "texture_size": 1024,
           "samples": 4,

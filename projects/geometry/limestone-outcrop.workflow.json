@@ -1,0 +1,1017 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-22T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "rock",
+        "kind": "geometry-nodes.group.bedded-rock",
+        "label": "Bedded Rock",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
+          },
+          "seed": 5401,
+          "width": 12.06,
+          "depth": 7.792,
+          "height": 4.462,
+          "lean_x": 0.3,
+          "lean_y": -0.1,
+          "taper": 0.2,
+          "top_slope": 0.14,
+          "apron": 0.35,
+          "bury": 0.4,
+          "detail": 0.03,
+          "stones": 20
+        },
+        "x": 50,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Which rock: strata, fractures, joints, weathering and stones."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along X, with the stones at the foot."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y, with the stones at the foot."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the ground to the top."
+          },
+          {
+            "id": "lean_x",
+            "label": "Lean X",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the top is shifted along X."
+          },
+          {
+            "id": "lean_y",
+            "label": "Lean Y",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the top is shifted along Y."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the rock narrows towards its top, as a share of its radius."
+          },
+          {
+            "id": "top_slope",
+            "label": "Top Slope",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far one side of the top falls away, as a share of the height."
+          },
+          {
+            "id": "apron",
+            "label": "Apron",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the foot spreads, as a share of the radius."
+          },
+          {
+            "id": "bury",
+            "label": "Bury",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the foot reaches below the ground."
+          },
+          {
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sculpt's points. The kit bakes from 0.03."
+          },
+          {
+            "id": "stones",
+            "label": "Stones",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Loose stones round the foot."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The rock and its stones, on the ground at the footprint's centre, with a Mask point colour: gravel, grass, moss and cavities."
+          }
+        ]
+      },
+      {
+        "id": "simplified",
+        "kind": "geometry-nodes.group.simplify-mesh",
+        "label": "Simplify Mesh",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
+          },
+          "triangles": 2000,
+          "part_triangles": 16
+        },
+        "x": 415,
+        "y": 225,
+        "inputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The detailed mesh to reduce."
+          },
+          {
+            "id": "triangles",
+            "label": "Triangles",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Triangles the result may have, met within 3 %."
+          },
+          {
+            "id": "part_triangles",
+            "label": "Part Triangles",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Triangles each loose part but the largest keeps, such as the stones round a rock's foot. 0 collapses all parts alike."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The reduced mesh, smooth-shaded."
+          }
+        ]
+      },
+      {
+        "id": "baked",
+        "kind": "geometry-nodes.group.bake-rock-surface",
+        "label": "Bake Rock Surface",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
+          },
+          "texture_size": 1024,
+          "samples": 4,
+          "margin": 2,
+          "occlusion": false,
+          "reach": 0.5,
+          "border": 0.02,
+          "tangent_space": true
+        },
+        "x": 780,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "detailed",
+            "label": "Detailed",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The sculpted rock in metres, with a point colour named Mask."
+          },
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The reduced rock that takes the maps, in the same place."
+          },
+          {
+            "id": "texture_size",
+            "label": "Texture Size",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Width and height of every map in pixels, a power of two."
+          },
+          {
+            "id": "samples",
+            "label": "Samples",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Cycles samples per pixel."
+          },
+          {
+            "id": "margin",
+            "label": "Margin",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Pixels between UV islands."
+          },
+          {
+            "id": "occlusion",
+            "label": "Occlusion",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Bake the detailed mesh's ambient occlusion. The Mask's alpha already darkens cavities."
+          },
+          {
+            "id": "reach",
+            "label": "Reach",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a ray starts outside the reduced rock, and the depth it may travel below it. More than any layer or stone stands proud."
+          },
+          {
+            "id": "border",
+            "label": "Border",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the maps kept empty along every edge, so a kit can place them side by side in an atlas."
+          },
+          {
+            "id": "tangent_space",
+            "label": "Tangent Space",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Write the normal map in tangent space, for renderers and kits that take no object-space map."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The reduced rock with its baked maps."
+          }
+        ]
+      },
+      {
+        "id": "levels",
+        "kind": "geometry-nodes.group.levels-of-detail",
+        "label": "Levels of Detail",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
+          },
+          "level_1": 0.48,
+          "level_2": 0.235,
+          "level_3": 0.115,
+          "part_triangles": 4
+        },
+        "x": 1145,
+        "y": 225,
+        "inputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The finished game mesh, baked or not."
+          },
+          {
+            "id": "level_1",
+            "label": "Level 1",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the mesh's triangles level 1 keeps."
+          },
+          {
+            "id": "level_2",
+            "label": "Level 2",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the mesh's triangles level 2 keeps."
+          },
+          {
+            "id": "level_3",
+            "label": "Level 3",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the mesh's triangles level 3 keeps."
+          },
+          {
+            "id": "part_triangles",
+            "label": "Part Triangles",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "The fewest triangles each loose part but the largest keeps, which takes the rest. 4 keep a stone solid. 0 collapses all parts alike."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "level_1",
+            "label": "Level 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The mesh for the middle distance."
+          },
+          {
+            "id": "level_2",
+            "label": "Level 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The mesh for far away."
+          },
+          {
+            "id": "level_3",
+            "label": "Level 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The mesh for the horizon."
+          }
+        ]
+      },
+      {
+        "id": "checked",
+        "kind": "geometry-nodes.group.check-levels",
+        "label": "Check Levels",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
+          },
+          "triangles": 2000,
+          "mesh_ends": 60,
+          "level_1_ends": 180,
+          "level_2_ends": 300
+        },
+        "x": 1510,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The game mesh."
+          },
+          {
+            "id": "level_1",
+            "label": "Level 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Level 1 of the mesh, in the same place."
+          },
+          {
+            "id": "level_2",
+            "label": "Level 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Level 2 of the mesh, in the same place."
+          },
+          {
+            "id": "level_3",
+            "label": "Level 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Level 3 of the mesh, in the same place."
+          },
+          {
+            "id": "triangles",
+            "label": "Triangles",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "The most triangles the game mesh may have."
+          },
+          {
+            "id": "mesh_ends",
+            "label": "Mesh Ends",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres at which the mesh gives way to the next level."
+          },
+          {
+            "id": "level_1_ends",
+            "label": "Level 1 Ends",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres at which Level 1 gives way to the next level."
+          },
+          {
+            "id": "level_2_ends",
+            "label": "Level 2 Ends",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres at which Level 2 gives way to the next level."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "levels",
+            "label": "Levels",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The mesh and its levels side by side."
+          }
+        ]
+      },
+      {
+        "id": "collision",
+        "kind": "geometry-nodes.group.collision-mesh",
+        "label": "Collision Mesh",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "9fdc9c3b842a92c22a65a9e8c7fe015067d6d7aaac5e0d736ec1233a9c656a95"
+          },
+          "lean_x": 0.3,
+          "lean_y": -0.1,
+          "bury": 0.4
+        },
+        "x": 415,
+        "y": 560,
+        "inputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The sculpted rock, before Simplify Mesh."
+          },
+          {
+            "id": "lean_x",
+            "label": "Lean X",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The Lean X the rock was made with."
+          },
+          {
+            "id": "lean_y",
+            "label": "Lean Y",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The Lean Y the rock was made with."
+          },
+          {
+            "id": "bury",
+            "label": "Bury",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the hull reaches below the ground."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The hull, wound outward."
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "rock-mesh-simplified-mesh",
+        "sourceNodeId": "rock",
+        "sourcePortId": "mesh",
+        "targetNodeId": "simplified",
+        "targetPortId": "mesh"
+      },
+      {
+        "id": "rock-mesh-baked-detailed",
+        "sourceNodeId": "rock",
+        "sourcePortId": "mesh",
+        "targetNodeId": "baked",
+        "targetPortId": "detailed"
+      },
+      {
+        "id": "simplified-mesh-baked-mesh",
+        "sourceNodeId": "simplified",
+        "sourcePortId": "mesh",
+        "targetNodeId": "baked",
+        "targetPortId": "mesh"
+      },
+      {
+        "id": "baked-mesh-levels-mesh",
+        "sourceNodeId": "baked",
+        "sourcePortId": "mesh",
+        "targetNodeId": "levels",
+        "targetPortId": "mesh"
+      },
+      {
+        "id": "baked-mesh-checked-mesh",
+        "sourceNodeId": "baked",
+        "sourcePortId": "mesh",
+        "targetNodeId": "checked",
+        "targetPortId": "mesh"
+      },
+      {
+        "id": "levels-level_1-checked-level_1",
+        "sourceNodeId": "levels",
+        "sourcePortId": "level_1",
+        "targetNodeId": "checked",
+        "targetPortId": "level_1"
+      },
+      {
+        "id": "levels-level_2-checked-level_2",
+        "sourceNodeId": "levels",
+        "sourcePortId": "level_2",
+        "targetNodeId": "checked",
+        "targetPortId": "level_2"
+      },
+      {
+        "id": "levels-level_3-checked-level_3",
+        "sourceNodeId": "levels",
+        "sourcePortId": "level_3",
+        "targetNodeId": "checked",
+        "targetPortId": "level_3"
+      },
+      {
+        "id": "rock-mesh-collision-mesh",
+        "sourceNodeId": "rock",
+        "sourcePortId": "mesh",
+        "targetNodeId": "collision",
+        "targetPortId": "mesh"
+      }
+    ]
+  },
+  "documentId": "limestone-outcrop",
+  "documentName": "Limestone outcrop"
+}

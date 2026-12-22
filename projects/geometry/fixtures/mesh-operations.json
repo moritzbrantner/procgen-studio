@@ -26,6 +26,18 @@
         "max": 200000,
         "subtype": null,
         "supported": true
+      },
+      {
+        "name": "Part Triangles",
+        "identifier": "Part Triangles",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Triangles each loose part but the largest keeps, such as the stones round a rock's foot. 0 collapses all parts alike.",
+        "default": 0,
+        "min": 0,
+        "max": 1000,
+        "subtype": null,
+        "supported": true
       }
     ],
     "outputs": [
@@ -46,7 +58,7 @@
     "family": "mesh_operations",
     "supported": true,
     "diagnostics": [],
-    "digest": "84696cc17396205ed8137d84552ef91e75cedbbd680cd5423de42a21d8aad857"
+    "digest": "8dd0a36a15ea116e0ccf8c8b3791090da8f4772bcd1420f943eb540b9ed9b2c0"
   },
   {
     "name": "Bake Maps",
@@ -143,6 +155,442 @@
     "family": "mesh_operations",
     "supported": true,
     "diagnostics": [],
-    "digest": "26008cc260351eb301b6e50f92073fb92d47fecde5cd9ccc83b15087e4eeb1b5"
+    "digest": "151d9f0f12757824261121ba696d24ec4437f84dcbb107d911f33ffe71bc162a"
+  },
+  {
+    "name": "Bake Rock Surface",
+    "description": "Paint a rock from its Mask colour and CC0 scans, and bake it onto the reduced mesh: rock, with gravel (red), grass (green) and moss (blue) blended in and cavities darkened (alpha). Maps as Bake Maps writes them.",
+    "inputs": [
+      {
+        "name": "Detailed",
+        "identifier": "Detailed",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The sculpted rock in metres, with a point colour named Mask.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The reduced rock that takes the maps, in the same place.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Texture Size",
+        "identifier": "Texture Size",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Width and height of every map in pixels, a power of two.",
+        "default": 1024,
+        "min": 16,
+        "max": 2048,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Samples",
+        "identifier": "Samples",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Cycles samples per pixel.",
+        "default": 4,
+        "min": 1,
+        "max": 64,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Margin",
+        "identifier": "Margin",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "Pixels between UV islands.",
+        "default": 4,
+        "min": 1,
+        "max": 16,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Occlusion",
+        "identifier": "Occlusion",
+        "type": "BOOLEAN",
+        "geometryKind": null,
+        "description": "Bake the detailed mesh's ambient occlusion. The Mask's alpha already darkens cavities.",
+        "default": false,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Reach",
+        "identifier": "Reach",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "Metres a ray starts outside the reduced rock, and the depth it may travel below it. More than any layer or stone stands proud.",
+        "default": 0.5,
+        "min": 0.01,
+        "max": 5,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Border",
+        "identifier": "Border",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "The share of the maps kept empty along every edge, so a kit can place them side by side in an atlas.",
+        "default": 0,
+        "min": 0,
+        "max": 0.2,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Tangent Space",
+        "identifier": "Tangent Space",
+        "type": "BOOLEAN",
+        "geometryKind": null,
+        "description": "Write the normal map in tangent space, for renderers and kits that take no object-space map.",
+        "default": false,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The reduced rock with its baked maps.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "role": "group",
+    "family": "mesh_operations",
+    "supported": true,
+    "diagnostics": [],
+    "digest": "c42da8d56457e29aa04bc0cfc893953f7a16294c2ea22cfc7625055b33303f00"
+  },
+  {
+    "name": "Levels of Detail",
+    "description": "Make three coarser levels of a game mesh for greater distances. They keep its UVs, so all four share one set of baked maps.",
+    "inputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The finished game mesh, baked or not.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 1",
+        "identifier": "Level 1",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "The share of the mesh's triangles level 1 keeps.",
+        "default": 0.48,
+        "min": 0.01,
+        "max": 1,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 2",
+        "identifier": "Level 2",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "The share of the mesh's triangles level 2 keeps.",
+        "default": 0.235,
+        "min": 0.01,
+        "max": 1,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 3",
+        "identifier": "Level 3",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "The share of the mesh's triangles level 3 keeps.",
+        "default": 0.115,
+        "min": 0.01,
+        "max": 1,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Part Triangles",
+        "identifier": "Part Triangles",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "The fewest triangles each loose part but the largest keeps, which takes the rest. 4 keep a stone solid. 0 collapses all parts alike.",
+        "default": 4,
+        "min": 0,
+        "max": 1000,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Level 1",
+        "identifier": "Level 1",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The mesh for the middle distance.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 2",
+        "identifier": "Level 2",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The mesh for far away.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 3",
+        "identifier": "Level 3",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The mesh for the horizon.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "role": "group",
+    "family": "mesh_operations",
+    "supported": true,
+    "diagnostics": [],
+    "digest": "cf855890accee5d7058bdb2001b97f1c49fabbafb5404debbdbf1990750b12ab"
+  },
+  {
+    "name": "Check Levels",
+    "description": "Hold a mesh and its three levels against the kit policy: triangle shares, and outlines measured where each level takes over. Fails naming the level that breaks it.",
+    "inputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The game mesh.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 1",
+        "identifier": "Level 1",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "Level 1 of the mesh, in the same place.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 2",
+        "identifier": "Level 2",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "Level 2 of the mesh, in the same place.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 3",
+        "identifier": "Level 3",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "Level 3 of the mesh, in the same place.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Triangles",
+        "identifier": "Triangles",
+        "type": "INT",
+        "geometryKind": null,
+        "description": "The most triangles the game mesh may have.",
+        "default": 2000,
+        "min": 16,
+        "max": 200000,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Mesh Ends",
+        "identifier": "Mesh Ends",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "Metres at which the mesh gives way to the next level.",
+        "default": 60,
+        "min": 1,
+        "max": 10000,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 1 Ends",
+        "identifier": "Level 1 Ends",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "Metres at which Level 1 gives way to the next level.",
+        "default": 180,
+        "min": 1,
+        "max": 10000,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Level 2 Ends",
+        "identifier": "Level 2 Ends",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "Metres at which Level 2 gives way to the next level.",
+        "default": 300,
+        "min": 1,
+        "max": 10000,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Levels",
+        "identifier": "Levels",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The mesh and its levels side by side.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "role": "group",
+    "family": "mesh_operations",
+    "supported": true,
+    "diagnostics": [],
+    "digest": "e1995d0eb759bfa789fabf721f5a284c93fc35ac8152c469ad38e61be9e2e44d"
+  },
+  {
+    "name": "Collision Mesh",
+    "description": "A closed low mesh round a rock for gameplay. Its loose stones and soft foot stay out, so a character walks onto them.",
+    "inputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The sculpted rock, before Simplify Mesh.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Lean X",
+        "identifier": "Lean X",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "The Lean X the rock was made with.",
+        "default": 0,
+        "min": -5,
+        "max": 5,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Lean Y",
+        "identifier": "Lean Y",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "The Lean Y the rock was made with.",
+        "default": 0,
+        "min": -5,
+        "max": 5,
+        "subtype": null,
+        "supported": true
+      },
+      {
+        "name": "Bury",
+        "identifier": "Bury",
+        "type": "FLOAT",
+        "geometryKind": null,
+        "description": "Metres the hull reaches below the ground.",
+        "default": 0.4,
+        "min": 0.05,
+        "max": 3,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "outputs": [
+      {
+        "name": "Mesh",
+        "identifier": "Mesh",
+        "type": "GEOMETRY",
+        "geometryKind": "mesh",
+        "description": "The hull, wound outward.",
+        "default": null,
+        "min": null,
+        "max": null,
+        "subtype": null,
+        "supported": true
+      }
+    ],
+    "role": "group",
+    "family": "mesh_operations",
+    "supported": true,
+    "diagnostics": [],
+    "digest": "6edec612ef467c2ff2f2bdea546fab83267501e6c7e56ee2ad1366ec1a62c7b7"
   }
 ]
