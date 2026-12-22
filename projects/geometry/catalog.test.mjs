@@ -44,7 +44,7 @@ test('every supported library group becomes a palette template with typed ports 
     ['radius', 'number', 0.1, 0.001, 100], ['resolution', 'number', 8, 3, 256], ['fill_caps', 'boolean', false, undefined, undefined],
   ]);
   expect(tube.inspectorFields[0].description).toContain('Tube radius in metres.');
-  expect(tube.data).toEqual({ [libraryKey]: catalog.library, radius: 0.1, resolution: 8, fill_caps: false });
+  expect(tube.data).toEqual({ [libraryKey]: { ...catalog.library, digest: group(listing, 'Curve to Mesh').digest }, radius: 0.1, resolution: 8, fill_caps: false });
   const scatter = template(groupKind('Scatter on Surface'));
   expect(scatter.inputs.filter(isGeometryPort).map(port => port.id)).toEqual(['surface', 'instance']);
   expect(scatter.outputs.map(port => port.id)).toEqual(['points', 'instances']);
@@ -234,6 +234,7 @@ test('drift: an added, removed or retyped socket, a removed group and a changed 
     cut.inputs = cut.inputs.filter(socket => socket.name !== 'Hole Tolerant');
     group(copy, 'Scatter on Surface').inputs.find(socket => socket.name === 'Seed').type = 'FLOAT';
     copy.library.sha256 = 'b'.repeat(64);
+    for (const item of copy.groups) item.digest = 'b'.repeat(64);
   });
   const { errors, notices } = reviewGeometryDocument(saved.document, drifted);
   expect(errors).toEqual([
@@ -242,13 +243,19 @@ test('drift: an added, removed or retyped socket, a removed group and a changed 
     "Scatter on Surface (scatter): the library group's interface changed since this graph was saved: input 'Seed' changed from integer to float (saved value 3 kept in the file). Replace the node from the palette and re-enter the values you want to keep.",
   ]);
   expect(notices).toHaveLength(5);
-  expect(notices[1]).toBe(`Curve to Mesh (tube): saved against asset-tooling.geometry-nodes v1 (${listing.library.sha256.slice(0, 12)}); the library is now asset-tooling.geometry-nodes v1 (bbbbbbbbbbbb).`);
+  expect(notices[1]).toBe(`Curve to Mesh (tube): saved against asset-tooling.geometry-nodes v1 (${group(listing, 'Curve to Mesh').digest.slice(0, 12)}); the library is now asset-tooling.geometry-nodes v1 (bbbbbbbbbbbb).`);
 
-  // Only the digest changed: the graph still runs, with a notice per group node.
-  const digest = reviewGeometryDocument(saved.document, changed(copy => { copy.library.sha256 = 'c'.repeat(64); }));
+  // Another group joined the library: its digest changed, but none of this graph's groups did.
+  const grown = changed(copy => { copy.library.sha256 = 'c'.repeat(64); });
+  expect(reviewGeometryDocument(saved.document, grown)).toEqual({ errors: [], notices: [] });
+  // One group changed inside: the graph still runs, with a notice for its node only.
+  const digest = reviewGeometryDocument(saved.document, changed(copy => { group(copy, 'Scatter on Surface').digest = 'd'.repeat(64); }));
   expect(digest.errors).toEqual([]);
-  expect(digest.notices).toHaveLength(5);
-  expect(digest.notices[3]).toMatch(/^Scatter on Surface \(scatter\): saved against .* \(cccccccccccc\)\. The group's interface is unchanged, but its geometry may differ\.$/);
+  expect(digest.notices).toEqual([expect.stringMatching(/^Scatter on Surface \(scatter\): saved against .* \(dddddddddddd\)\. The group's interface is unchanged, but its geometry may differ\.$/)]);
+  // A graph saved without its groups' digests can only be compared by the whole library's.
+  const older = structuredClone(saved.document);
+  for (const node of older.nodes) if (node.data[libraryKey]) delete node.data[libraryKey].digest;
+  expect(reviewGeometryDocument(older, grown).notices).toHaveLength(5);
   const version = reviewGeometryDocument(saved.document, changed(copy => { copy.library.version = 2; }));
   expect(version.errors).toEqual([]);
   expect(version.notices[0]).toMatch(/v1 .* is now asset-tooling.geometry-nodes v2/);

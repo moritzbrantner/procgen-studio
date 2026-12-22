@@ -346,7 +346,7 @@ try {
   const older = JSON.parse(await readFile(saved, 'utf8'));
   const tube = older.document.nodes.find(node => node.id === 'tube');
   tube.inputs = tube.inputs.filter(port => port.id !== 'fill_caps');
-  tube.data.$library = { ...tube.data.$library, sha256: '0'.repeat(64) };
+  tube.data.$library = { ...tube.data.$library, sha256: '0'.repeat(64), digest: '0'.repeat(64) };
   const olderPath = join(out, 'older.workflow.json');
   await writeFile(olderPath, JSON.stringify(older));
   await page.locator('input[aria-label="Workflow file"]').setInputFiles(olderPath);

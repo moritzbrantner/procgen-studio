@@ -109,7 +109,7 @@ function missingInstances(points, scale, vertices) {
 async function libraryCopy(name, module, edit) {
   const copy = join(root, name);
   await mkdir(copy);
-  for (const entry of ['src', 'adapters', 'schemas', 'package.json', 'bunfig.toml', 'tsconfig.json']) {
+  for (const entry of ['src', 'adapters', 'catalog', 'schemas', 'package.json', 'bunfig.toml', 'tsconfig.json']) {
     if (existsSync(join(assets, entry))) await cp(join(assets, entry), join(copy, entry), { recursive: true });
   }
   await symlink(join(assets, 'node_modules'), join(copy, 'node_modules'));
