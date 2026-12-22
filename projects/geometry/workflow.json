@@ -91,7 +91,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b",
+            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
           },
           "start_radius": 1.2,
           "end_radius": 1.8,
@@ -196,7 +197,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b",
+            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
           },
           "radius": 0.25,
           "resolution": 16,
@@ -350,7 +352,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b",
+            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
           },
           "hole_tolerant": false
         }
@@ -521,7 +524,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b",
+            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
           },
           "density": 10,
           "seed": 3,
@@ -671,7 +675,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b"
+            "sha256": "c31db553d8d274054f6faf29f659ae4e0dc2d4916ea2e41be043136c0be1c65b",
+            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
           },
           "scale": 0.05,
           "align_to_normal": false

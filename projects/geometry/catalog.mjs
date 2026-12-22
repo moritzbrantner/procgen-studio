@@ -182,7 +182,8 @@ export function createGeometryCatalog(listing) {
     kinds.add(kind);
     if (diagnostics.length) { unsupported.push({ name: group.name, kind, diagnostics: [...new Set(diagnostics)] }); continue; }
     const values = group.inputs.filter(socket => socket.type !== 'GEOMETRY');
-    const data = { [libraryKey]: library };
+    // `sha256` is the whole library's, which every new group changes; `digest` is this group's own.
+    const data = { [libraryKey]: group.digest ? { ...library, digest: group.digest } : library };
     for (const socket of values) if (socket.default !== null && socket.default !== undefined) data[socketKey(socket.name)] = socket.default;
     templates.push({
       id: kind, kind, label: group.name, category: Object.hasOwn(familyCategories, group.family) ? familyCategories[group.family] : category, description: group.description, data,
@@ -221,7 +222,8 @@ const portSignature = port => JSON.stringify([port.label, port.badge, port.type]
 /**
  * Compare a saved graph with the current library. `errors` are changes that stop the graph from running: a group
  * removed from the library or now unsupported, an input or output added, removed or retyped, or a setting without a
- * socket. `notices` record a library digest or version that differs while the group's interface is the same. Every
+ * socket. `notices` record a group whose own digest, or a library whose version, differs while the interface is the same.
+ * A graph saved before Studio kept the group's digest is compared by the whole library's. Every
  * message names the node and keeps the saved value in view; nothing is changed or dropped.
  */
 export function reviewGeometryDocument(document, catalog) {
@@ -276,8 +278,12 @@ export function reviewGeometryDocument(document, catalog) {
     const was = isObject(saved[libraryKey]) ? saved[libraryKey] : undefined;
     if (!was) {
       notices.push(`${name}: saved without a library record; it runs against ${library.id} v${library.version} (${library.sha256.slice(0, 12)}).`);
-    } else if (was.sha256 !== library.sha256 || was.version !== library.version || was.id !== library.id) {
-      notices.push(`${name}: saved against ${was.id} v${was.version} (${String(was.sha256).slice(0, 12)}); the library is now ${library.id} v${library.version} (${library.sha256.slice(0, 12)}).` +
+      continue;
+    }
+    const now = template.data[libraryKey];
+    const [before, after] = was.digest && now.digest ? [was.digest, now.digest] : [was.sha256, now.sha256];
+    if (before !== after || was.version !== now.version || was.id !== now.id) {
+      notices.push(`${name}: saved against ${was.id} v${was.version} (${String(before).slice(0, 12)}); the library is now ${now.id} v${now.version} (${after.slice(0, 12)}).` +
         (changes.length ? '' : ' The group\'s interface is unchanged, but its geometry may differ.'));
     }
   }
