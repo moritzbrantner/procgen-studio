@@ -1,0 +1,10 @@
+[Unit]
+Description=ProcGen Studio producer integrations every night
+
+[Timer]
+OnCalendar=*-*-* 02:00
+# A night with the machine off is caught up at the next start.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
