@@ -187,7 +187,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "0331cd5fe7e0ab2f7be3d2a113178509705c8c49d10addd291bf61833fac2d0d"
+            "digest": "af43ef90cf01b76413b851e927836cad7842b3b617e295c102498ac3af799774"
           },
           "triangles": 2000,
           "part_triangles": 16
@@ -284,7 +284,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "6d3f2601781368b2ed6acdfff936538670a945cc16ae66bc2d7a858933380e11"
+            "digest": "1f4359bc22f9cdc519ff96f97778e4ffb0aedc0d8c5e6afb4841f92797d0f082"
           },
           "texture_size": 1024,
           "samples": 4,
@@ -643,7 +643,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "0331cd5fe7e0ab2f7be3d2a113178509705c8c49d10addd291bf61833fac2d0d"
+            "digest": "af43ef90cf01b76413b851e927836cad7842b3b617e295c102498ac3af799774"
           },
           "triangles": 1800,
           "part_triangles": 16
@@ -740,7 +740,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "6d3f2601781368b2ed6acdfff936538670a945cc16ae66bc2d7a858933380e11"
+            "digest": "1f4359bc22f9cdc519ff96f97778e4ffb0aedc0d8c5e6afb4841f92797d0f082"
           },
           "texture_size": 1024,
           "samples": 4,
@@ -1099,7 +1099,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "0331cd5fe7e0ab2f7be3d2a113178509705c8c49d10addd291bf61833fac2d0d"
+            "digest": "af43ef90cf01b76413b851e927836cad7842b3b617e295c102498ac3af799774"
           },
           "triangles": 1800,
           "part_triangles": 16
@@ -1196,7 +1196,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "6d3f2601781368b2ed6acdfff936538670a945cc16ae66bc2d7a858933380e11"
+            "digest": "1f4359bc22f9cdc519ff96f97778e4ffb0aedc0d8c5e6afb4841f92797d0f082"
           },
           "texture_size": 512,
           "samples": 4,
@@ -1381,7 +1381,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "b1b54d53ff6d786c18c4cd58abc2a021d588a5ea53462d0e69b2f0a6764e087f"
+            "digest": "a4b9d1d858e8903010e32c5369af8b1a7cf2299f034f64b8db224701d13dc342"
           },
           "atlas_size": 2048,
           "margin": 2
@@ -2084,6 +2084,697 @@
             "description": "Mesh 12 on the atlas, empty when nothing is connected."
           }
         ]
+      },
+      {
+        "id": "graded",
+        "kind": "geometry-nodes.group.grade-stone",
+        "label": "Grade Stone",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
+            "digest": "df45c30dde5c9a853b62e4fe5c3a99d77dde3b75e1069d3362b1f3f8bd6705f2"
+          }
+        },
+        "x": 1510,
+        "y": 565,
+        "inputs": [
+          {
+            "id": "mesh_1",
+            "label": "Mesh 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A baked mesh with a base colour map."
+          },
+          {
+            "id": "mesh_2",
+            "label": "Mesh 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_3",
+            "label": "Mesh 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_4",
+            "label": "Mesh 4",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_5",
+            "label": "Mesh 5",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_6",
+            "label": "Mesh 6",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_7",
+            "label": "Mesh 7",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_8",
+            "label": "Mesh 8",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_9",
+            "label": "Mesh 9",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_10",
+            "label": "Mesh 10",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_11",
+            "label": "Mesh 11",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          },
+          {
+            "id": "mesh_12",
+            "label": "Mesh 12",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Another baked mesh, or nothing."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh_1",
+            "label": "Mesh 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 1 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_2",
+            "label": "Mesh 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 2 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_3",
+            "label": "Mesh 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 3 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_4",
+            "label": "Mesh 4",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 4 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_5",
+            "label": "Mesh 5",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 5 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_6",
+            "label": "Mesh 6",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 6 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_7",
+            "label": "Mesh 7",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 7 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_8",
+            "label": "Mesh 8",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 8 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_9",
+            "label": "Mesh 9",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 9 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_10",
+            "label": "Mesh 10",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 10 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_11",
+            "label": "Mesh 11",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 11 with its colour graded, empty when nothing is connected."
+          },
+          {
+            "id": "mesh_12",
+            "label": "Mesh 12",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Mesh 12 with its colour graded, empty when nothing is connected."
+          }
+        ]
       }
     ],
     "edges": [
@@ -2169,6 +2860,27 @@
         "sourceNodeId": "ledge-baked",
         "sourcePortId": "mesh",
         "targetNodeId": "atlas",
+        "targetPortId": "mesh_3"
+      },
+      {
+        "id": "atlas-graded-mesh_1",
+        "sourceNodeId": "atlas",
+        "sourcePortId": "mesh_1",
+        "targetNodeId": "graded",
+        "targetPortId": "mesh_1"
+      },
+      {
+        "id": "atlas-graded-mesh_2",
+        "sourceNodeId": "atlas",
+        "sourcePortId": "mesh_2",
+        "targetNodeId": "graded",
+        "targetPortId": "mesh_2"
+      },
+      {
+        "id": "atlas-graded-mesh_3",
+        "sourceNodeId": "atlas",
+        "sourcePortId": "mesh_3",
+        "targetNodeId": "graded",
         "targetPortId": "mesh_3"
       }
     ]

@@ -403,7 +403,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "0331cd5fe7e0ab2f7be3d2a113178509705c8c49d10addd291bf61833fac2d0d"
+            "digest": "af43ef90cf01b76413b851e927836cad7842b3b617e295c102498ac3af799774"
           },
           "triangles": 6000,
           "part_triangles": 0
@@ -500,7 +500,7 @@
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "5741c76d1d83ce85f9057a795816c556537c1eda3d16afd0aeb09da79c993f7c"
+            "digest": "652384c7d32b414bbcf4e61bca20f5981d789b82f1e19ce74908ab13389fdf6f"
           },
           "texture_size": 1024,
           "samples": 4,

@@ -1,6 +1,7 @@
 // Explicit acceptance of the limestone rocks graph with the real producer and Blender: three sculpted pieces, each Bedded
-// Rock → Simplify Mesh → Bake Rock Surface, then all three through Pack Atlas onto one material and one set of images.
-// The atlas is measured from the published GLBs with Asset Tooling's own test/atlas-measure.ts, and every file must be
+// Rock → Simplify Mesh → Bake Rock Surface, then all three through Pack Atlas onto one material and one set of images,
+// and through Grade Stone for the rock kits' colours.
+// Atlas and grade are measured from the published GLBs with Asset Tooling's own test/atlas-measure.ts, and every file must be
 // the one the producer's steps give for the kit's settings in a cache of their own. It needs the four rock scans
 // (`git lfs pull` in asset-tooling, see its docs/limestone-rocks.md) and is not part of `bun test ./test`:
 //
@@ -53,6 +54,8 @@ beforeAll(async () => {
     }
     made.atlas = await run('atlas', { group: 'Pack Atlas', values: { 'Atlas Size': SIZE, Margin: MARGIN } },
       Object.fromEntries(PIECES.map((piece, index) => [`Mesh ${index + 1}`, from(made[`${piece}-baked`])])));
+    made.graded = await run('graded', { group: 'Grade Stone', values: {} },
+      Object.fromEntries(PIECES.map((_, index) => [`Mesh ${index + 1}`, from(made.atlas, `Mesh ${index + 1}`)])));
     return made;
   }
   studio = await bake(saved);
@@ -66,7 +69,7 @@ test('one run sculpts, reduces and bakes three pieces and packs them, byte for b
     expect(studio.nodes[id].cache).toBe('miss');
     expect(result.cache).toBe('miss');
     const expected = Object.fromEntries(Object.entries(result.outputs).filter(([, made]) => made.summary.mesh).map(([socket, made]) => [socket, made.glb.sha256]));
-    expect(Object.keys(expected).length).toBe(id === 'atlas' ? 3 : 1);
+    expect(Object.keys(expected).length).toBe(id === 'atlas' || id === 'graded' ? 3 : 1);
     expect(digests(studio.nodes[id].outputs.filter(item => item.summary?.mesh))).toEqual(expected);
   }
 });
@@ -106,7 +109,40 @@ test('the three packed meshes share one material and atlas, each on a rectangle 
   expect(studio.manifest.assets.filter(asset => asset.key.startsWith('atlas')).length).toBe(3);
 });
 
-test('a repeat comes from the cache, and another seed for one piece runs that piece and the atlas again', async () => {
+test('the graded meshes keep their atlas and take the stone grade: muted colour, the same lightness, nothing else', async () => {
+  const { KINDS, STONE_CHROMA, movedBy, pixelDifference, readBaked, rounded, stoneColour } = measure;
+  const read = id => Promise.all(PIECES.map(async (_, index) => readBaked(await glb(studio, id, `Mesh ${index + 1}`))));
+  const [packed, graded] = [await read('atlas'), await read('graded')];
+  for (const [index, after] of graded.entries()) {
+    const before = packed[index];
+    for (const kind of ['normal', 'rough']) expect(Buffer.compare(after.images[kind], before.images[kind])).toBe(0);
+    for (const kind of KINDS) expect(Buffer.compare(after.images[kind], graded[0].images[kind])).toBe(0);
+    expect(after.position).toEqual(before.position);
+    // A UV goes through glTF's flipped V and back, which costs float32 its last bit.
+    expect(after.uv.length === before.uv.length && after.uv.every((value, i) => Math.abs(value - before.uv[i]) < 1e-6)).toBe(true);
+    expect(after.document.getRoot().listMaterials()).toHaveLength(1);
+  }
+  // Measured on the ledge's own rectangle of the atlas, with Asset Tooling's measure, which does not use the grade's code.
+  const baked = await readBaked(await glb(studio, 'ledge-baked', 'Mesh'));
+  const { x, y, edge } = rounded(movedBy(baked.uv, packed[2].uv, SIZE));
+  const part = ({ width, pixels }) => {
+    const cut = new Uint8Array(edge * edge * 4);
+    for (let row = 0; row < edge; row++) cut.set(pixels.subarray(((y + row) * width + x) * 4, ((y + row) * width + x + edge) * 4), row * edge * 4);
+    return { width: edge, height: edge, pixels: cut };
+  };
+  const [plain, stone] = [part(packed[0].maps.colour), part(graded[0].maps.colour)];
+  const was = stoneColour(plain), is = stoneColour(stone);
+  // The control: the ungraded moss and grass miss the limit the graded map meets.
+  expect(was.chroma).toBeGreaterThan(2 * STONE_CHROMA);
+  expect(is.chroma).toBeLessThanOrEqual(STONE_CHROMA);
+  expect(is.speckle).toBeLessThan(was.speckle * 0.5);
+  expect(is.lightness.reduce((most, value, i) => Math.max(most, Math.abs(value - was.lightness[i])), 0)).toBeLessThan(0.01);
+  expect(pixelDifference(stone, plain).share).toBeGreaterThan(0.5);
+  expect(studio.nodes.graded.outputs.filter(item => item.summary?.mesh).map(item => item.socket)).toEqual(['Mesh 1', 'Mesh 2', 'Mesh 3']);
+  expect(studio.manifest.assets.filter(asset => asset.key.startsWith('graded')).length).toBe(3);
+});
+
+test('a repeat comes from the cache, and another seed for one piece runs that piece, the atlas and the grade again', async () => {
   const again = await bake(saved);
   for (const id of Object.keys(own)) {
     expect(again.nodes[id].cache).toBe('hit');
@@ -116,7 +152,7 @@ test('a repeat comes from the cache, and another seed for one piece runs that pi
   node(graph, 'ledge').data.seed = 6111;
   const other = await bake(graph);
   for (const id of Object.keys(own)) {
-    const changed = id.startsWith('ledge') || id === 'atlas';
+    const changed = id.startsWith('ledge') || id === 'atlas' || id === 'graded';
     expect(other.nodes[id].cache).toBe(changed ? 'miss' : 'hit');
     if (!changed) expect(digests(other.nodes[id].outputs)).toEqual(digests(studio.nodes[id].outputs));
   }

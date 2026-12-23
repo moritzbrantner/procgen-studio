@@ -239,22 +239,25 @@ Change **Seed**, **Width**, **Depth**, **Height**, **Lean** or **Taper** on Bedd
 
 Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.mjs` to compare every file with the kit's own steps, change the seed, and check that levels in the wrong order are refused. It needs the rock scans the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) list.
 
-## Finish a set of rocks on one atlas
+## Finish a set of rocks on one atlas, in the kit's colours
 
-Open [Limestone rocks](limestone-rocks.workflow.json) to finish three pieces of the kit as a set: `outcrop-1`, `outcrop-2` and `ledge` are each sculpted, reduced and baked as above, and **Pack Atlas** then puts all three on one material and one set of images.
+Open [Limestone rocks](limestone-rocks.workflow.json) to finish three pieces of the kit as a set: `outcrop-1`, `outcrop-2` and `ledge` are each sculpted, reduced and baked as above, **Pack Atlas** then puts all three on one material and one set of images, and **Grade Stone** gives that atlas the rock kits' colours.
 
 ![The three pieces with their own maps above, and on the shared atlas below](review/limestone-rocks-own-maps-above-atlas-below.jpg)
 
+![The packed pieces above, and graded below](review/limestone-rocks-packed-above-graded-below.jpg)
+
 - Pack Atlas copies each piece's maps texel for texel into a rectangle of its own and moves the UVs there. Nothing is scaled: the outcrops keep 1,024 pixels, the ledge 512.
 - It has twelve mesh inputs and outputs. Connect as many as the set has. An unconnected output stays empty and is not offered as an asset.
-- Pack last. A mesh without baked maps is refused by name before anything is published.
+- Pack after the bakes, and grade after packing. A mesh without baked maps is refused by name before anything is published.
+- Grade Stone puts Greyhaven's stone grade on the packed colour: lightness stays, grass and moss go to a muted olive, and stone to one warm grey. Normal and roughness, UVs and shape stay as Pack Atlas made them, and the three meshes still share one set of images. Its outputs are the finished set. Graded piece by piece before packing, the atlas would differ from the kit's.
 - A run publishes each packed mesh as its own GLB, and each holds the whole atlas. Packing textures once for a game is the kit build's job.
 
-Change a piece's **Seed** to run only that piece and the atlas again. The other two come from the cache. For a fourth piece, add its three nodes and connect its bake to **Mesh 4**.
+Change a piece's **Seed** to run only that piece, the atlas and the grade again. The other two come from the cache. For a fourth piece, add its three nodes and connect its bake to **Mesh 4** of Pack Atlas and that output to **Mesh 4** of Grade Stone.
 
-Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.mjs` to compare every file with the producer's own steps, measure rectangles and texels from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) and takes about 10 minutes.
+Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.mjs` to compare every file with the producer's own steps, measure rectangles, texels and the graded colour from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) and takes about 10 minutes.
 
-Not in this graph: levels of detail on the atlas, the kit's stone grade ([asset-tooling#1264](https://github.com/moritzbrantner/asset-tooling/issues/1264)), KTX2 and the kit's five scanned pieces.
+Not in this graph: levels of detail on the atlas, KTX2 and the kit's five scanned pieces.
 
 ## Produce application LODs
 
