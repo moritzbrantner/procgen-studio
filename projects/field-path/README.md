@@ -2,6 +2,8 @@
 
 The bundled graph lays out a 6 × 5 farm of field paths with Wave Function Collapse and composes the image from Asset Tooling's textured field-path tiles. Change the grid, the layout seed, the tile weights or the pinned cells, run it, and inspect the layout with its tile codes.
 
+This is a bounded 2D layout. Roads and streets in a streamed world belong to Worldgen: see [the one owner per overlap](../../docs/domain/world-building.md#find-the-one-owner-of-terrain-roads-scatter-trees-and-rocks).
+
 ![Layouts for seeds 1 to 4 with path.1110 pinned at (3, 2), compared side by side](review/seeds.jpg)
 
 ## The graph

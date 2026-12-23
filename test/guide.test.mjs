@@ -11,6 +11,7 @@ test('symptom searches find the owning workflow and evidence', () => {
     ['BARK inverted', 'asset-tooling/scripts/verify-tree-winding.ts'],
     ['lake   edges', 'worldgen/docs/river-surfaces.md'],
     ['LOD popping', 'worldgen/crates/worldgen-scene/src/transition.rs'],
+    ['one owner', 'worldgen/crates/worldgen-core/src/surface.rs'],
   ]) {
     const found = guide.topics.filter(t => matches(t.title, query));
     expect(found).toHaveLength(1);
