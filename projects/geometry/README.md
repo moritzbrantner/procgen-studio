@@ -239,6 +239,23 @@ Change **Seed**, **Width**, **Depth**, **Height**, **Lean** or **Taper** on Bedd
 
 Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.mjs` to compare every file with the kit's own steps, change the seed, and check that levels in the wrong order are refused. It needs the rock scans the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) list.
 
+## Finish a set of rocks on one atlas
+
+Open [Limestone rocks](limestone-rocks.workflow.json) to finish three pieces of the kit as a set: `outcrop-1`, `outcrop-2` and `ledge` are each sculpted, reduced and baked as above, and **Pack Atlas** then puts all three on one material and one set of images.
+
+![The three pieces with their own maps above, and on the shared atlas below](review/limestone-rocks-own-maps-above-atlas-below.jpg)
+
+- Pack Atlas copies each piece's maps texel for texel into a rectangle of its own and moves the UVs there. Nothing is scaled: the outcrops keep 1,024 pixels, the ledge 512.
+- It has twelve mesh inputs and outputs. Connect as many as the set has. An unconnected output stays empty and is not offered as an asset.
+- Pack last. A mesh without baked maps is refused by name before anything is published.
+- A run publishes each packed mesh as its own GLB, and each holds the whole atlas. Packing textures once for a game is the kit build's job.
+
+Change a piece's **Seed** to run only that piece and the atlas again. The other two come from the cache. For a fourth piece, add its three nodes and connect its bake to **Mesh 4**.
+
+Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.mjs` to compare every file with the producer's own steps, measure rectangles and texels from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) and takes about 10 minutes.
+
+Not in this graph: levels of detail on the atlas, the kit's stone grade ([asset-tooling#1264](https://github.com/moritzbrantner/asset-tooling/issues/1264)), KTX2 and the kit's five scanned pieces.
+
 ## Produce application LODs
 
 Add `--lods` to the Geometry adapter for one bake, a `--vary` batch or the local Studio server. It uses the same producer checkout and cache as the graph. Every triangle mesh goes through Asset Tooling's [LOD profiles](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#application-lods). The producer checks each chain before the run is saved. Curves, points and instance-only outputs remain in the original run.
