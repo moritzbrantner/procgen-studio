@@ -213,6 +213,8 @@ async function main() {
 }
 
 if (import.meta.main) {
+  // Worldgen is built with Cargo, which rustup installs here. The systemd unit's PATH does not have it.
+  process.env.PATH += ':' + join(homedir(), '.cargo/bin');
   main().catch((error) => {
     console.error(error instanceof Error ? error.message : error);
     process.exitCode = 1;
