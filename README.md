@@ -4,7 +4,7 @@ Open a procedural graph, edit its parameters, run it against its producer, then 
 
 [Search the world building field guide](https://moritzbrantner.github.io/procgen-studio/guide/) for workflows, failure symptoms and verification steps across Studio, Asset Tooling, Render Engine and Worldgen. The [Markdown source](docs/domain/world-building.md) also works offline.
 
-Run `bun run guide` to list topics or `bun run guide "inverted bark"` to print matches. All search terms must match within one topic. To add a topic, write a unique level-two heading, link to the owning repository using a GitHub `blob/main` URL and include a **Check** paragraph. Keep recipes and configuration in their owning project. Run `bun run guide --check` with the four sibling checkouts to find missing reference paths. Run `bun run guide --build` for the Pages HTML in `dist/pages/guide/` and copy `site/style.css` to `dist/pages/` for local styling.
+Run `bun run guide` to list topics or `bun run guide "inverted bark"` to print matches. All search terms must match within one topic. To add a topic, write a unique level-two heading, link to the owning repository using a GitHub `blob/main` URL and include a **Check** paragraph. Keep recipes and configuration in their owning project. Run `bun run guide --check` with Asset Tooling, Render Engine and Worldgen checked out beside Studio to find missing reference paths. Run `bun run guide --build` for the Pages HTML in `dist/pages/guide/` and copy `site/style.css` to `dist/pages/` for local styling.
 
 The Nodes pane starts open on screens at least 1160 pixels wide. Search the catalog, click
 a result or drag it onto the canvas. Resize the pane with its divider, hide it, or use Float
@@ -13,10 +13,28 @@ number field to commit, or press Escape to cancel. Checkboxes and menus update i
 A wire supplies the value of a connected input. For advanced settings, select the node,
 edit the inspector and click Apply. Expand Node
 details to rename it or edit its coordinates. This works in the local Studio and newly exported
-workflow editors. Rebuild both the sibling Workflow Editor package and its example stylesheet
-with `bun run build` and `bun run example:build` before exporting.
+workflow editors. `bun run producers` builds the Workflow Editor package and stylesheet that exports
+use. In a checkout of your own, rebuild both with `bun run build` and `bun run example:build`.
 
 [Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
+
+## Set up
+
+```sh
+bun install --frozen-lockfile
+bun run producers
+```
+
+The second command fetches Workflow Editor, Workflow Runner and Asset Tooling at the revisions in [`producers.json`](producers.json) into `.producers/`, installs them and builds the two workflow packages. It leaves a copy alone that is already built at its pin. To move to another revision, change it in `producers.json` and run the command again. Until then Studio refuses the outdated copy.
+
+The fetch leaves Git LFS files as pointers. The projects that read Asset Tooling's LFS assets say so in their READMEs. Pull them after a fetch, and again after changing its pin:
+
+```sh
+git -C .producers/asset-tooling lfs install --local
+git -C .producers/asset-tooling lfs pull
+```
+
+To run against a producer you are editing, pass its checkout with `--workflow-editor`, `--workflow-runner` or `--asset-tooling`, and build it yourself. Each run's `workflow.receipt.json` lists the three producers under `producers`: the pinned revision, the revision in use when the project was opened, whether tracked files had local edits (`dirty`) and whether a flag replaced the pinned copy (`override`). A producer that the project does not run has `used: false`.
 
 ## Product quality
 
@@ -38,12 +56,13 @@ Build a graph from Asset Tooling’s 92 settlement props, change the vegetable-b
 
 The Outpost graph connects a house family to roof, porch and layout choices. Asset Tooling assembles the real textured modules. Inspect the result in 3D, hide the roof to see the floor panels, and download the GLB or the complete offline project.
 
-Install Studio dependencies and use built sibling Workflow Editor and Workflow Runner checkouts. Point Asset Tooling at its pinned Blender executable. [House workflow, prerequisites and replay](projects/outpost/README.md)
+[Set up the pinned producers](#set-up), then point Asset Tooling at its pinned Blender executable. [House workflow, prerequisites and replay](projects/outpost/README.md)
 
 ```sh
 bun install --frozen-lockfile
+bun run producers
 ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/outpost/project.mjs \
-  --asset-tooling ../asset-tooling --out ../artifacts/outpost --port 4784
+  --out ../artifacts/outpost --port 4784
 ```
 
 For a plan-only session, add `--workflow projects/outpost/plan.workflow.json`. This uses the same planner without invoking Blender.
@@ -53,7 +72,7 @@ For a plan-only session, add `--workflow projects/outpost/plan.workflow.json`. T
 Choose a grid size, layout seed, tile weights and pinned cells. Wave Function Collapse then generates a closed network of farm paths. The rust-kernels `wfc-simple-tiled` solver arranges Asset Tooling's 16 textured field-path tiles by their own connection metadata. The producer composes the layout image, and Studio shows it with each cell's tile code and the inputs needed to replay it. A contradiction or an exhausted solver budget fails the run with the reason. [Field-path workflow, prerequisites and replay](projects/field-path/README.md)
 
 ```sh
-bun src/cli.mjs studio --project projects/field-path/project.mjs --asset-tooling ../asset-tooling \
+bun src/cli.mjs studio --project projects/field-path/project.mjs \
   --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled --out ../artifacts/field-path --port 4785
 ```
 
@@ -67,19 +86,19 @@ Build geometry from the groups in Asset Tooling's reviewed Geometry Nodes librar
 
 ```sh
 ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
-  --asset-tooling ../asset-tooling --out ../artifacts/geometry --port 4786
+  --out ../artifacts/geometry --port 4786
 ```
 
 ## Run Greyhaven
 
-Use Bun and working checkouts of Workflow Editor, Workflow Runner, Asset Tooling and MMORPG. The R077 adapter uses the existing MMORPG terrain authoring environment, its fetched assets and the producer’s Blender toolchain. Build Workflow Editor’s distribution and example stylesheet and Workflow Runner’s distribution in their own checkouts. The [R077 generation guide](https://github.com/moenarch-games/mmorpg/blob/agent/r077-wooded-hills/docs/reviews/r077-wooded-hills/README.md) includes the asset and district setup.
+[Set up the pinned producers](#set-up) and check out MMORPG beside Studio. The R077 adapter uses the existing MMORPG terrain authoring environment, its fetched assets and the producer’s Blender toolchain. The [R077 generation guide](https://github.com/moenarch-games/mmorpg/blob/agent/r077-wooded-hills/docs/reviews/r077-wooded-hills/README.md) includes the asset and district setup.
 
-From this directory, with those repositories checked out alongside it, run:
+From this directory, run:
 
 ```sh
 bun src/cli.mjs studio --project ../mmorpg/web/scripts/r077-workflow/project.mjs \
-  --workflow-editor ../workflow-editor --workflow-runner ../workflow-runner \
-  --asset-tooling ../asset-tooling --out ../artifacts/r077-studio --port 4777
+  --workflow-editor .producers/workflow-editor --workflow-runner .producers/workflow-runner \
+  --asset-tooling .producers/asset-tooling --out ../artifacts/r077-studio --port 4777
 ```
 
 Open the local address printed by the command. In the regional graph, **Plan the hamlet** feeds **Fit a kitchen garden**. The garden places one vegetable bed on either side of the path for each selected pair. Bake the district and choose **Vegetable beds** or **Garden gate** in its viewer. Save the graph to keep your choices.
@@ -121,7 +140,7 @@ The Studio owns its local HTTP interface, run controls, artifact delivery and sh
 
 After building the guide and copying its stylesheet, run `heavy --gpu bun test/guide.browser.mjs` with Playwright available (or set `PLAYWRIGHT_MODULE` to its absolute entry point). This exercises filtering, deep links, mobile layout and screenshots.
 
-Run `bun test` from this checkout. The editor integration test uses the built sibling Workflow Editor, or the checkout selected by `WORKFLOW_EDITOR_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.mjs` (see each project's README).
+Run `bun test` from this checkout. The editor integration tests use the pinned Workflow Editor and Workflow Runner from `bun run producers`, or the checkouts selected by `WORKFLOW_EDITOR_TEST_DIR` and `WORKFLOW_RUNNER_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.mjs` (see each project's README).
 
 The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
 

@@ -6,10 +6,11 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { openProject } from '../projects/settlement/project.mjs';
 import { serveStudio } from '../src/server.mjs';
+import { pinnedCheckout } from '../src/producers.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const studio = resolve(import.meta.dir, '..');
-const assets = resolve(process.env.SETTLEMENT_ASSET_TOOLING ?? '../asset-tooling');
+const assets = resolve(process.env.SETTLEMENT_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const out = await mkdtemp(join(tmpdir(), 'settlement-browser-'));
 const project = await openProject({ out, 'asset-tooling': assets }, studio);
 const initial = await project.compile(await readFile(project.workflow, 'utf8'));

@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { checkoutRevision } from './wfc.mjs';
+import { checkoutRevision } from '../../src/producers.mjs';
 
 const compositionOperation = 'recipe.field-path.composition@1';
 const load = (assets, path) => import(pathToFileURL(join(assets, path)).href);

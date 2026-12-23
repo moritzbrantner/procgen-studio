@@ -3,11 +3,12 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, mkdir, readdir, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { openProject } from './project.mjs';
+import { pinnedCheckout } from '../../src/producers.mjs';
 import { fixtureCatalog } from './catalog-fixture.mjs';
 
 const studio = resolve(import.meta.dir, '../..');
-const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? join(studio, '../workflow-editor'));
-const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? join(studio, '../workflow-runner'));
+const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
+const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? pinnedCheckout('workflow-runner'));
 const testProject = test.skipIf(!existsSync(join(editor, 'dist/react.js')) || !existsSync(join(runner, 'dist/index.js')));
 const receipt = root => Bun.file(join(root, 'workflow.receipt.json')).json();
 const readGraph = filename => Bun.file(join(import.meta.dir, filename)).json();

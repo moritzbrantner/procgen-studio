@@ -14,10 +14,11 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { openProject } from '../projects/geometry/project.mjs';
 import { serveStudio } from '../src/server.mjs';
+import { pinnedCheckout } from '../src/producers.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const studio = resolve(import.meta.dir, '..');
-const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '../asset-tooling');
+const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const shots = process.env.GEOMETRY_SCREENSHOTS;
 const out = await mkdtemp(join(tmpdir(), 'geometry-browser-'));
 const project = await openProject({ out, 'asset-tooling': assets }, studio);

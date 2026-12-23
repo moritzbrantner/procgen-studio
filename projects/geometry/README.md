@@ -43,11 +43,11 @@ Inputs the library has no group for, such as a cutter block, come in as **Starte
 
 ## Build and inspect
 
-Install the Studio dependencies with `bun install --frozen-lockfile`. Build the sibling Workflow Editor (including its example stylesheet) and Workflow Runner. You also need an Asset Tooling checkout that includes [moritzbrantner/asset-tooling#1109](https://github.com/moritzbrantner/asset-tooling/pull/1109) (geometry kinds, the Spiral, Points to Curve and Instance on Points groups and sidecar v2), with `bun install --frozen-lockfile`, and the Blender release pinned in its `adapters/blender/release.json` (5.3.0; `bun scripts/install-blender.ts <dir>` in Asset Tooling installs it).
+[Set up Studio and its pinned producers](../../README.md#set-up). You also need the Blender release pinned in Asset Tooling's `adapters/blender/release.json` (5.3.0; `bun scripts/install-blender.ts <dir>` in `.producers/asset-tooling` installs it). Another Asset Tooling checkout must include [moritzbrantner/asset-tooling#1109](https://github.com/moritzbrantner/asset-tooling/pull/1109) (geometry kinds, the Spiral, Points to Curve and Instance on Points groups and sidecar v2).
 
 ```sh
 ASSET_TOOLING_BLENDER=/path/to/blender-5.3.0-linux-x64/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
-  --asset-tooling ../asset-tooling --out ../artifacts/geometry --port 4786
+  --out ../artifacts/geometry --port 4786
 ```
 
 Open the printed address. Look under *Geometry Nodes library* in the **Nodes** pane. If the pane is hidden, choose **Show Node palette**. Select a node to edit its inputs, **Apply**, then **Run workflow**. The run events list what each geometry input received and whether each group was a **cache hit** or ran in Blender. After a run, select a node and choose **Inspect the selected node in 3D** to open the viewer on it. Meshes and instances are drawn from the GLB, curves as lines and point clouds as dots. A curve is drawn as the polyline Blender evaluated, which the producer's `geometry-nodes-sidecar-v2` carries in `curves.evaluated`, so a smooth Points to Curve (a NURBS) is drawn as the curve that Curve to Mesh sweeps. A v1 sidecar, such as the committed arch or an older run, has no evaluated polyline: its Catmull-Rom, Bezier and poly curves are evaluated as Blender evaluates them, and a NURBS is drawn as its dashed control polygon. The viewer offers each output's GLB and sidecar, the producer's `geometry-nodes.receipt.json` and the underlying generation receipt for download.
@@ -92,14 +92,14 @@ An external tool's node is replaced only after our group meets every limit of As
 | ![The mountain, with the cliff and river beside it](review/changeover-landforms.jpg) | ![The boulder of the hamlet and the stones of the two rock fields](review/changeover-boulders.jpg) |
 | ![Woodland on the mountain and on Terrain](review/changeover-woodland.jpg) | ![Limestone cliffs with the tool's stones and with Boulder's](review/changeover-limestone-cliffs.jpg) |
 
-Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the sibling `../asset-tooling` otherwise.
+Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
 ## Replay
 
 ```sh
 ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/project.mjs --workflow /path/to/geometry.workflow.json \
-  --asset-tooling ../asset-tooling --out ../artifacts/geometry
-ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/project.mjs --asset-tooling ../asset-tooling \
+  --out ../artifacts/geometry
+ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/project.mjs \
   --out ../artifacts/geometry --vary scatter.seed=1..4
 ```
 
@@ -117,7 +117,7 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/proje
 The real integration test is explicit and fails when a prerequisite is missing:
 
 ```sh
-GEOMETRY_ASSET_TOOLING=/abs/asset-tooling ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/geometry.integration.mjs
+ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/geometry.integration.mjs
 ```
 
 It bakes the saved workflow through `bun src/cli.mjs bake` and measures the geometry independently (`test/geometry-glb.mjs`):
@@ -142,12 +142,12 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 
 ## World assets
 
-Use the built sibling Workflow Editor and Runner described above, a sibling asset-tooling checkout with `listGeometryOperations` and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden and groundcover workflows. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
+Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden and groundcover workflows. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
 
 From procgen-studio, fetch the inputs once and start an editable session.
 
 ```sh
-(cd ../asset-tooling && bun scripts/fetch-world-sources.ts --infinigen)
+(cd .producers/asset-tooling && bun scripts/fetch-world-sources.ts --infinigen)
 export ASSET_TOOLING_BLENDER="$(command -v blender)"
 export TMPDIR="$HOME/.cache/tmp-blender"
 mkdir -p "$TMPDIR"
@@ -267,7 +267,7 @@ Add `--lods` to the Geometry adapter for one bake, a `--vary` batch or the local
 run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \
   --workflow projects/geometry/hamlet.workflow.json --lods --out artifacts/world)
 heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run/lods" --quality low --no-forest
-bun ../asset-tooling/scripts/studio-lods.ts "$run/lods" "$run-fixed" --fixed 2
+bun .producers/asset-tooling/scripts/studio-lods.ts "$run/lods" "$run-fixed" --fixed 2
 ```
 
 The run still opens at full resolution. Its `lods/` directory is a separate, portable kit. The workflow receipt covers both. Batch comparison reports the far triangle total and unique mesh, buffer and texture bytes. High and Medium load all eligible levels in advance. Low skips full detail on multi-level pieces. For a smaller fixed package, choose level 0–3 as above. Run Worldgen's `studio_load` example on the raw, adaptive and fixed directories to compare loading on your machine.

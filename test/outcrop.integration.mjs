@@ -11,8 +11,9 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { openProject } from '../projects/geometry/project.mjs';
+import { pinnedCheckout } from '../src/producers.mjs';
 
-const root = resolve(import.meta.dir, '..'), assets = resolve(process.env.ASSET_TOOLING_ROOT ?? join(root, '../asset-tooling'));
+const root = resolve(import.meta.dir, '..'), assets = resolve(process.env.ASSET_TOOLING_ROOT ?? pinnedCheckout('asset-tooling'));
 const read = path => Bun.file(path).json();
 const saved = await read(join(root, 'projects/geometry/limestone-outcrop.workflow.json'));
 const node = (graph, id) => graph.document.nodes.find(item => item.id === id);

@@ -1,0 +1,14 @@
+{
+  "workflow-editor": {
+    "repository": "https://github.com/moritzbrantner/workflow-editor",
+    "revision": "64aa1f4b5777c62b5379519e73d7fac61f6ff0a3"
+  },
+  "workflow-runner": {
+    "repository": "https://github.com/moritzbrantner/workflow-runner",
+    "revision": "3fdea303ed8b688f0a59672784eb4575601a8eef"
+  },
+  "asset-tooling": {
+    "repository": "https://github.com/moritzbrantner/asset-tooling",
+    "revision": "da3e5da16f3f9d95e30f4df5001f306022f3b791"
+  }
+}

@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildAuthor } from '../../src/author.mjs';
+import { openProducers } from '../../src/producers.mjs';
 import { digest, readKit } from './kit.mjs';
 import { viewer } from './viewer.mjs';
 
@@ -18,8 +19,9 @@ const maxDocumentBytes = 256 * 1024;
 const load = (root, name) => import(pathToFileURL(join(root, 'dist', name + '.js')).href);
 
 export async function openProject(values, studio) {
-  const editor = resolve(values['workflow-editor'] ?? join(studio, '../workflow-editor'));
-  const runtime = await load(resolve(values['workflow-runner'] ?? join(studio, '../workflow-runner')), 'index');
+  const producers = await openProducers(values, studio, ['workflow-editor', 'workflow-runner']);
+  const editor = producers.paths['workflow-editor'];
+  const runtime = await load(producers.paths['workflow-runner'], 'index');
   const persistence = await load(editor, 'persistence'), compiler = await load(editor, 'compiler');
   const out = resolve(values.out ?? join(studio, 'artifacts/foliage'));
   const kits = resolve(values.kits ?? join(studio, '../worldgen/apps/web-three/public/kits'));
@@ -101,7 +103,7 @@ export async function openProject(values, studio) {
         levels: levels.map(({ scene, ...level }) => level), collisionTriangles: collisionMesh?.triangles.length ?? (collision === 'none' ? 0 : null) });
       const products = selected.map(asset => ({ id: asset.id, ...describe(asset),
         ...(asset.baseline ? { baseline: describe(asset.baseline) } : {}) }));
-      await Bun.write(join(stage, receipt), JSON.stringify({ hashes, products, evidence: runtime.createWorkflowRunEvidence(request, result) }, null, 2));
+      await Bun.write(join(stage, receipt), JSON.stringify({ hashes, producers: producers.receipt, products, evidence: runtime.createWorkflowRunEvidence(request, result) }, null, 2));
       signal?.throwIfAborted();
       await rename(stage, target);
       return target;

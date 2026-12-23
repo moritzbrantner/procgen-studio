@@ -3,8 +3,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { buildAuthor } from './author.mjs';
+import { pinnedCheckout } from './producers.mjs';
 
-const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? '../workflow-editor');
+const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
 
 test('project adapter builds a self-contained editor and safely embeds workflow data', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'procgen-author-'));

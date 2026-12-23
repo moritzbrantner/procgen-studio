@@ -3,6 +3,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildAuthor } from '../../src/author.mjs';
+import { openProducers } from '../../src/producers.mjs';
 import { downloadRoles } from '../../src/asset-downloads.ts';
 import { createSettlementCatalog, isObject, settlementCatalogSource, settlementSettings, showcase } from './catalog.mjs';
 import { artifactNames, digest, generateProp, readProducerCatalog } from './producer.mjs';
@@ -33,14 +34,12 @@ async function checkRunFile(root, ref) {
 }
 
 export async function openProject(values, studio) {
-  const workspace = resolve(studio, '..');
-  const editor = resolve(values['workflow-editor'] ?? join(workspace, 'workflow-editor'));
-  const runnerRoot = resolve(values['workflow-runner'] ?? join(workspace, 'workflow-runner'));
-  const assets = resolve(values['asset-tooling'] ?? join(workspace, 'asset-tooling'));
+  const producers = await openProducers(values, studio);
+  const editor = producers.paths['workflow-editor'], assets = producers.paths['asset-tooling'];
   const out = resolve(values.out ?? join(studio, 'artifacts/settlement'));
   const cache = resolve(values['producer-workspace'] ?? join(out, '.asset-workspaces'));
   const [persistence, compiler, core, runtime, producerCatalog] = await Promise.all([
-    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(runnerRoot, 'index'),
+    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'),
     readProducerCatalog(assets),
   ]);
   const catalog = createSettlementCatalog(producerCatalog);
@@ -139,7 +138,7 @@ export async function openProject(values, studio) {
         const bytes = await readFile(join(stage, path));
         return { path, sha256: digest(bytes), byteLength: bytes.length };
       }));
-      await save(join(stage, receiptName), { schema: generatedReceipt, evidence: runtime.createWorkflowRunEvidence(request, result), files, products });
+      await save(join(stage, receiptName), { schema: generatedReceipt, producers: producers.receipt, evidence: runtime.createWorkflowRunEvidence(request, result), files, products });
       signal?.throwIfAborted();
       await rename(stage, target);
       return target;

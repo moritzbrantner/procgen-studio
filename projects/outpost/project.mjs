@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { buildAuthor } from '../../src/author.mjs';
+import { openProducers } from '../../src/producers.mjs';
 import { zipSync } from 'fflate';
 import { designValue, houseRequest, houseSettings, nodeTemplates, upgradeDocument } from './catalog.ts';
 import { buildHouseViewer } from './viewer.mjs';
@@ -32,13 +33,11 @@ async function runProducer(assets, mode, request, workspace) {
 }
 
 export async function openProject(values, studio) {
-  const workspace = resolve(studio, '..');
-  const editor = resolve(values['workflow-editor'] ?? join(workspace, 'workflow-editor'));
-  const runnerRoot = resolve(values['workflow-runner'] ?? join(workspace, 'workflow-runner'));
-  const assets = resolve(values['asset-tooling'] ?? join(workspace, 'asset-tooling'));
+  const producers = await openProducers(values, studio);
+  const editor = producers.paths['workflow-editor'], assets = producers.paths['asset-tooling'];
   const out = resolve(values.out ?? join(studio, 'artifacts/outpost'));
   const [persistence, compiler, core, runtime, author] = await Promise.all([
-    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(runnerRoot, 'index'),
+    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'),
     buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.ts'), project: {
       title: 'Outpost house workflow', catalogName: 'Outpost', saveName: 'outpost.workflow.json', graphLabel: 'Outpost workflow graph',
       hostedHint: 'Connect the design choices to the house and run the workflow.',
@@ -128,7 +127,7 @@ export async function openProject(values, studio) {
       if (result.status !== 'succeeded') throw new Error(result.error?.message ?? 'Workflow failed');
       await save(join(stage, 'workflow.json'), file);
       await Bun.write(join(stage, 'workflow.html'), author(file));
-      await save(join(stage, 'workflow.receipt.json'), { evidence: runtime.createWorkflowRunEvidence(request, result),
+      await save(join(stage, 'workflow.receipt.json'), { producers: producers.receipt, evidence: runtime.createWorkflowRunEvidence(request, result),
         workflowSha256: hash(await readFile(join(stage, 'workflow.json'))), planSha256: hash(await readFile(join(stage, 'plan.json'))),
         recipeSha256: hash(await readFile(join(stage, 'recipe.json'))), ...(model ? { model } : {}) });
       if (model) {
