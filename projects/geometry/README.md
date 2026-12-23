@@ -159,6 +159,8 @@ On the shared Linux GPU host, graphs of node groups alone need no lease. Put the
 
 Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains our own groups, among them Terrain, Boulder and the street and scatter tools. **Mesh operations** reduces a mesh and bakes its surface.
 
+These graphs build bounded assets and previews. Worldgen owns streamed terrain, roads and placement: see [the one owner per overlap](../../docs/domain/world-building.md#find-the-one-owner-of-terrain-roads-scatter-trees-and-rocks) before growing a landform, street or scatter graph into a world.
+
 | Workflow | What to try | Source and limits |
 | --- | --- | --- |
 | [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |

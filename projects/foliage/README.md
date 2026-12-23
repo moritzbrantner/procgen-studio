@@ -7,6 +7,10 @@ normal. Change one scatter seed to redistribute that layer independently.
 Open each node's output in the Geometry inspector. The two scatter
 outputs are separate instance sets.
 
+This scatter is a preview. Worldgen owns which plants stand where in a
+streamed world, and Asset Tooling owns the tree generators: see
+[the one owner per overlap](../../docs/domain/world-building.md#find-the-one-owner-of-terrain-roads-scatter-trees-and-rocks).
+
 ## Generate and inspect
 
 Follow the [Geometry prerequisites](../geometry/README.md) for Workflow

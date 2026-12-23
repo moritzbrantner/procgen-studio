@@ -18,7 +18,7 @@ try {
   assert(count > 1);
   await search.fill('inverted BARK');
   assert.equal(await results.count(), 1);
-  await page.getByText('Grow trees', { exact: false }).first().click();
+  await page.locator('summary', { hasText: 'Grow trees' }).click();
   await page.getByRole('link', { name: 'winding verifier' }).waitFor();
   await page.screenshot({ path: resolve(output, 'search.png') });
   await page.getByRole('link', { name: 'Link to this topic' }).click();
