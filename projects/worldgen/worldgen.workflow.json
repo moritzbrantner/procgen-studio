@@ -1,0 +1,179 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-23T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "seed",
+        "kind": "worldgen.seed",
+        "label": "Seed",
+        "x": 80,
+        "y": 80,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.seed"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "seed": "green hills"
+        }
+      },
+      {
+        "id": "settlements",
+        "kind": "worldgen.settlements",
+        "label": "Settlement Rules",
+        "x": 80,
+        "y": 260,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "settlements",
+            "label": "Settlements",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.settlements"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "density": 1,
+          "rules": {}
+        }
+      },
+      {
+        "id": "world",
+        "kind": "worldgen.plan",
+        "label": "World Plan",
+        "x": 460,
+        "y": 140,
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.seed"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "settlements",
+            "label": "Settlements",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.settlements"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "id": "minimap",
+            "label": "Minimap",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.minimap"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "heightfield",
+            "label": "Heightfield",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.heightfield"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "routes",
+            "label": "Routes",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.routes"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "centreX": 0,
+          "centreZ": 0,
+          "halfExtent": 800,
+          "metresPerPixel": 2
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "seed-to-world",
+        "sourceNodeId": "seed",
+        "sourcePortId": "seed",
+        "targetNodeId": "world",
+        "targetPortId": "seed"
+      },
+      {
+        "id": "settlements-to-world",
+        "sourceNodeId": "settlements",
+        "sourcePortId": "settlements",
+        "targetNodeId": "world",
+        "targetPortId": "settlements"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 10,
+      "zoom": 0.9
+    }
+  }
+}

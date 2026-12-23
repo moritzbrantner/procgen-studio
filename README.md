@@ -25,7 +25,7 @@ bun install --frozen-lockfile
 bun run producers
 ```
 
-The second command fetches Workflow Editor, Workflow Runner and Asset Tooling at the revisions in [`producers.json`](producers.json) into `.producers/`, installs them and builds the two workflow packages. It leaves a copy alone that is already built at its pin. To move to another revision, change it in `producers.json` and run the command again. Until then Studio refuses the outdated copy.
+The second command fetches Workflow Editor, Workflow Runner, Asset Tooling and Worldgen at the revisions in [`producers.json`](producers.json) into `.producers/`. It builds the two workflow packages and Worldgen's `worldgen-studio` command. Only the [Worldgen project](projects/worldgen/README.md) uses Worldgen, and only its build needs [Rust](https://rustup.rs/). Without Rust, name the others: `bun run producers workflow-editor workflow-runner asset-tooling`. The command leaves a copy alone that is already built at its pin. To move to another revision, change it in `producers.json` and run the command again. Until then Studio refuses the outdated copy.
 
 The fetch leaves Git LFS files as pointers. The projects that read Asset Tooling's LFS assets say so in their READMEs. Pull them after a fetch, and again after changing its pin:
 
@@ -34,7 +34,7 @@ git -C .producers/asset-tooling lfs install --local
 git -C .producers/asset-tooling lfs pull
 ```
 
-To run against a producer you are editing, pass its checkout with `--workflow-editor`, `--workflow-runner` or `--asset-tooling`, and build it yourself. Each run's `workflow.receipt.json` lists the three producers under `producers`: the pinned revision, the revision in use when the project was opened, whether tracked files had local edits (`dirty`) and whether a flag replaced the pinned copy (`override`). A producer that the project does not run has `used: false`.
+To run against a producer you are editing, pass its checkout with `--workflow-editor`, `--workflow-runner`, `--asset-tooling` or `--worldgen`, and build it yourself. Each run's `workflow.receipt.json` lists the four producers under `producers`: the pinned revision, the revision in use when the project was opened, whether tracked files had local edits (`dirty`) and whether a flag replaced the pinned copy (`override`). A producer that the project does not run has `used: false`.
 
 ## Product quality
 
@@ -74,6 +74,14 @@ Choose a grid size, layout seed, tile weights and pinned cells. Wave Function Co
 ```sh
 bun src/cli.mjs studio --project projects/field-path/project.mjs \
   --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled --out ../artifacts/field-path --port 4785
+```
+
+## Plan a world
+
+Set a world seed, the settlement rules and an area, and Worldgen generates its minimap, heightfield and routes. Studio shows the three side by side. No Blender or GPU is needed. [Worldgen workflow, outputs and replay](projects/worldgen/README.md)
+
+```sh
+bun src/cli.mjs studio --project projects/worldgen/project.mjs --out ../artifacts/worldgen --port 4787
 ```
 
 ## Compose Geometry Nodes groups
@@ -144,7 +152,7 @@ Run `bun test` from this checkout. The editor integration tests use the pinned W
 
 ### Run the real integrations every night
 
-Hosted CI runs no producer. A systemd timer on the local Linux machine runs the real integrations instead, at 02:00 or at the next start if the machine was off. It works in a clone of its own, which it updates to `main` first, so it tests the pins that are merged. The machine needs Bun, Git LFS, [uv](https://docs.astral.sh/uv/), an authenticated `gh` and `heavy`, the shared machine's GPU lock.
+Hosted CI runs no producer. A systemd timer on the local Linux machine runs the real integrations instead, at 02:00 or at the next start if the machine was off. It works in a clone of its own, which it updates to `main` first, so it tests the pins that are merged. The machine needs Bun, [Rust](https://rustup.rs/), Git LFS, [uv](https://docs.astral.sh/uv/), an authenticated `gh` and `heavy`, the shared machine's GPU lock.
 
 ```sh
 git clone https://github.com/moritzbrantner/procgen-studio ~/.local/share/procgen-integration
@@ -169,7 +177,7 @@ The first run downloads about 3 GB: the producers, the world sources, the Infini
 
 The run prints each test with `pass`, `fail` or `skip`, then `PASS` or `FAIL` for its file. A skipped test or a file without tests counts as a failure. `artifacts/integration/<time>/` holds `summary.txt` and one log per test file. After a failure the timer's run opens the issue "Nightly producer integrations fail", or comments on it while it is open, with the failing tests and the revisions. Close the issue once it is fixed. By hand, add `--report` to do the same. If the unit fails before the script starts, for example without a network, only `journalctl --user -u procgen-integration` shows it.
 
-A new `test/*.integration.mjs` is included without further setup. Two are left out because `producers.json` does not pin what they read: `field-path` needs the rust-kernels solver and `foliage` needs Worldgen's fetched kits. Set them up as their READMEs say and name them to run them, for example `bun run integration field-path`.
+A new `test/*.integration.mjs` is included without further setup. Two are left out because `bun run producers` does not fetch what they read: `field-path` needs the rust-kernels solver and `foliage` needs Worldgen's fetched kits. Set them up as their READMEs say and name them to run them, for example `bun run integration field-path`.
 
 The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
 
