@@ -78,9 +78,15 @@ try {
   const world = await sources.locator('.r077-template > span:not(.sr-only)').allTextContents();
   const operations = await page.getByRole('region', { name: 'Mesh operations' }).locator('.r077-template > span:not(.sr-only)').allTextContents();
   assert.deepEqual([...groups, ...world, ...operations].sort(), project.catalog.groups.map(group => group.name).sort());
-  assert.deepEqual(operations, ['Simplify Mesh', 'Bake Maps', 'Bake Rock Surface', 'Levels of Detail', 'Check Levels', 'Collision Mesh']);
-  assert.ok(world.includes('MTree'));
-  assert.deepEqual(groups, ['Rock Field', 'Bedded Rock', 'Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep']);
+  // Each section shows the producer's steps of its kind, in the producer's order. A fixed list here went stale with
+  // every group the library gained, so the sections are checked against the catalog and by one known member each.
+  const section = name => project.catalog.templates.filter(item => item.category === name).map(item => item.label);
+  assert.deepEqual(operations, section('Mesh operations'));
+  assert.deepEqual(groups, section('Geometry Nodes library'));
+  assert.deepEqual(world, section('World assets'));
+  assert.ok(operations.includes('Bake Maps') && operations.includes('Pack Atlas'));
+  assert.ok(world.includes('MTree') && !groups.includes('MTree'));
+  assert.ok(groups.includes('Terrain') && groups.includes('Boulder') && groups.includes('Street Sweep'));
   await shoot(page, 'geometry-palette.png');
   // Both landscapes use the same editable graph and the producer's typed input contract.
   for (const name of ['limestone-cliffs', 'mesa-scree']) {
@@ -152,14 +158,19 @@ try {
   await title(spiral).click();
   await title(sweep).click({ modifiers: ['Shift'] });
   await page.keyboard.press('ControlOrMeta+g');
-  const group = page.locator('[data-slot=workflow-group]');
+  // The editor draws a group on its graph canvas: one frame, whose members leave the page while it is collapsed
+  // (workflow-editor's group-collapse.e2e.spec.ts). The older `workflow-group` frame of its own is gone.
+  const group = page.locator('[data-slot=workflow-builder-group]');
   await group.waitFor({ timeout: 3000 });
-  await group.getByRole('button', { name: /^Minimize .* group$/ }).click();
-  for (const member of [spiral, sweep]) assert.equal(await member.getAttribute('data-hidden'), 'true');
+  await page.getByRole('button', { name: 'Collapse Group 1', exact: true }).click();
+  await page.locator('[data-slot=workflow-builder-group][data-collapsed=true]').waitFor({ timeout: 3000 });
+  for (const member of [spiral, sweep]) assert.equal(await member.count(), 0);
   assert.ok(await title(nodeById('cut')).isVisible());
-  await group.getByRole('button', { name: /^Expand .* group$/ }).click();
-  await page.keyboard.press('ControlOrMeta+Shift+g');
-  assert.equal(await group.count(), 0);
+  await page.getByRole('button', { name: 'Expand Group 1', exact: true }).click();
+  await title(spiral).waitFor({ timeout: 3000 });
+  await page.getByRole('button', { name: 'Open Group 1 group menu', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Ungroup', exact: true }).click();
+  await group.waitFor({ state: 'detached', timeout: 3000 });
   for (const member of [spiral, sweep]) assert.ok(await title(member).isVisible());
   assert.equal(await turns.inputValue(), originalTurns);
   const search = palette.getByLabel('Search node palette');
