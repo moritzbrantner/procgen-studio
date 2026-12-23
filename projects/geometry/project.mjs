@@ -51,7 +51,8 @@ export async function openProject(values, studio) {
   const workspace = resolve(studio, '..');
   const editor = resolve(values['workflow-editor'] ?? join(workspace, 'workflow-editor'));
   const runnerRoot = resolve(values['workflow-runner'] ?? join(workspace, 'workflow-runner'));
-  const assets = resolve(values['asset-tooling'] ?? join(workspace, 'asset-tooling'));
+  // GEOMETRY_ASSET_TOOLING names another producer checkout for every command and test that does not pass one.
+  const assets = resolve(values['asset-tooling'] ?? process.env.GEOMETRY_ASSET_TOOLING ?? join(workspace, 'asset-tooling'));
   const out = resolve(values.out ?? join(studio, 'artifacts/geometry'));
   // Asset Tooling's generation cache: an unchanged node is reused from here across runs.
   const cache = resolve(values['producer-cache'] ?? join(out, '.geometry-cache'));

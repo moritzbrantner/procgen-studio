@@ -5,20 +5,27 @@
   "document": {
     "nodes": [
       {
-        "id": "infinigen-mountain",
-        "kind": "geometry-nodes.group.infinigen-mountain",
-        "label": "Infinigen Mountain",
+        "id": "terrain",
+        "kind": "geometry-nodes.group.terrain",
+        "label": "Terrain",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
-            "digest": "b1cd50bd22ba110965607977e76b6712a830204f6cb9443e83056adc7825f6ba"
+            "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
+            "digest": "3f560437802985d9abd54ef4a4ee23419123cee7c20520998adf9b9a8a7f7458"
           },
           "seed": 42,
           "width": 6,
+          "depth": 6,
           "height": 0.75,
-          "resolution": 32
+          "detail": 0.2,
+          "features": 2,
+          "contrast": 0.36,
+          "roughness": 0.5,
+          "edge_falloff": 4,
+          "plateau": 1,
+          "octaves": 8
         },
         "inputs": [
           {
@@ -29,7 +36,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which relief: every hill and hollow."
           },
           {
             "id": "width",
@@ -39,7 +46,17 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Horizontal extent in metres."
+            "description": "Metres along X."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y."
           },
           {
             "id": "height",
@@ -49,17 +66,77 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Vertical extent in metres."
+            "description": "Metres from the lowest to the highest point."
           },
           {
-            "id": "resolution",
-            "label": "Resolution",
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sheet's points. At most 1025 points lie along a side."
+          },
+          {
+            "id": "features",
+            "label": "Features",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many broad hills or hollows fit across the shorter side."
+          },
+          {
+            "id": "contrast",
+            "label": "Contrast",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the broad heights vary, as a share of their mean."
+          },
+          {
+            "id": "roughness",
+            "label": "Roughness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How strong each finer octave is, as a share of the one before."
+          },
+          {
+            "id": "edge_falloff",
+            "label": "Edge Falloff",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How the border runs out to level ground: 2 leaves a round foot, higher values fill the corners, 0 leaves the edges open."
+          },
+          {
+            "id": "plateau",
+            "label": "Plateau",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the relief's height above which it is cut flat. 1 cuts nothing."
+          },
+          {
+            "id": "octaves",
+            "label": "Octaves",
             "type": {
               "kind": "number"
             },
             "badge": "integer",
             "optional": true,
-            "description": "Samples per axis."
+            "description": "Layers of noise, each twice as fine as the one before."
           }
         ],
         "outputs": [
@@ -84,7 +161,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The relief as an open sheet, centred on its footprint with its lowest point at 0."
           }
         ],
         "x": 40,
@@ -344,7 +421,7 @@
     "edges": [
       {
         "id": "feed-surface",
-        "sourceNodeId": "infinigen-mountain",
+        "sourceNodeId": "terrain",
         "sourcePortId": "mesh",
         "targetNodeId": "scatter",
         "targetPortId": "surface"
