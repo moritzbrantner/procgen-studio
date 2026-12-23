@@ -20,11 +20,11 @@ The solver is the `wfc-simple-tiled` process from [rust-kernels](https://github.
 
 ## Build and inspect
 
-Install the Studio dependencies with `bun install --frozen-lockfile` and build the sibling Workflow Editor (including its example stylesheet) and Workflow Runner. Clone Asset Tooling and run `bun install --frozen-lockfile` there. The field-path tiles are generated from code, so they need neither Blender nor Git LFS. Build the kernel in a rust-kernels checkout with `cargo build --release -p rust-kernels-wfc-json`.
+[Set up Studio and its pinned producers](../../README.md#set-up). The field-path tiles are generated from code, so they need neither Blender nor Git LFS. Build the kernel in a rust-kernels checkout with `cargo build --release -p rust-kernels-wfc-json`.
 
 ```sh
 bun src/cli.mjs studio --project projects/field-path/project.mjs \
-  --asset-tooling ../asset-tooling --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled \
+  --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled \
   --out ../artifacts/field-path --port 4785
 ```
 
@@ -43,8 +43,8 @@ Before composing, the adapter checks the kernel's grid with `evaluateFieldPathLa
 
 ```sh
 bun src/cli.mjs bake --project projects/field-path/project.mjs --workflow /path/to/field-path.workflow.json \
-  --asset-tooling ../asset-tooling --out ../artifacts/field-path
-bun src/cli.mjs bake --project projects/field-path/project.mjs --asset-tooling ../asset-tooling \
+  --out ../artifacts/field-path
+bun src/cli.mjs bake --project projects/field-path/project.mjs \
   --out ../artifacts/field-path --vary layout.seed=1..6
 ```
 
@@ -55,7 +55,7 @@ bun src/cli.mjs bake --project projects/field-path/project.mjs --asset-tooling .
 The real integration test is explicit and fails when a prerequisite is missing:
 
 ```sh
-FIELD_PATH_ASSET_TOOLING=/abs/asset-tooling FIELD_PATH_WFC_KERNEL=/abs/rust-kernels/target/release/wfc-simple-tiled \
+FIELD_PATH_WFC_KERNEL=/abs/rust-kernels/target/release/wfc-simple-tiled \
   bun test ./test/field-path.integration.mjs
 ```
 

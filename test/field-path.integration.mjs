@@ -1,23 +1,24 @@
 // Real integration: the saved field-path workflow through `bun src/cli.mjs bake`, the project adapter, Asset Tooling's
 // field-path family and the rust-kernels WFC binary. Run it explicitly; it is not part of `bun test ./test`:
 //
-//   FIELD_PATH_ASSET_TOOLING=/abs/asset-tooling FIELD_PATH_WFC_KERNEL=/abs/rust-kernels/target/release/wfc-simple-tiled \
+//   FIELD_PATH_WFC_KERNEL=/abs/rust-kernels/target/release/wfc-simple-tiled \
 //     bun test ./test/field-path.integration.mjs
 //
-// Missing prerequisites fail the file; nothing here is skipped.
+// FIELD_PATH_ASSET_TOOLING names another Asset Tooling checkout than the pinned one. Missing prerequisites fail the file; nothing here is skipped.
 import { beforeAll, afterAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { accessSync, constants, existsSync } from 'node:fs';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
+import { pinnedCheckout } from '../src/producers.mjs';
 
 const studio = resolve(import.meta.dir, '..');
 const workspace = resolve(studio, '..');
-const assets = resolve(process.env.FIELD_PATH_ASSET_TOOLING ?? join(workspace, 'asset-tooling'));
+const assets = resolve(process.env.FIELD_PATH_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const kernel = resolve(process.env.FIELD_PATH_WFC_KERNEL ?? join(workspace, 'rust-kernels/target/release/wfc-simple-tiled'));
-const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? join(workspace, 'workflow-editor'));
-const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? join(workspace, 'workflow-runner'));
+const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
+const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? pinnedCheckout('workflow-runner'));
 
 const missing = [
   [join(assets, 'src/field-path-tiles.ts'), 'Asset Tooling with the field-path family (FIELD_PATH_ASSET_TOOLING)'],
@@ -118,6 +119,9 @@ test('bakes the saved workflow with the real producer and kernel; the independen
   expect(layout.kernel.sha256).toBe(sha256(await readFile(kernel)));
   expect(layout.kernel.revision).toBe(git(dirname(kernel), 'rev-parse', 'HEAD'));
   expect(layout.producer.revision).toBe(git(assets, 'rev-parse', 'HEAD'));
+  for (const [name, path] of Object.entries({ 'workflow-editor': editor, 'workflow-runner': runner, 'asset-tooling': assets })) {
+    expect(receipt.producers[name]).toMatchObject({ revision: git(path, 'rev-parse', 'HEAD'), override: path !== pinnedCheckout(name) });
+  }
   expect(layout.stats.attempts).toBeGreaterThan(0);
   expect(layout.stats.propagationSteps).toBeGreaterThan(0);
   expect(layout.evaluation).toEqual(report);

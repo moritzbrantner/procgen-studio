@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { checkoutRevision } from '../../src/producers.mjs';
 
 export const kernelSchema = 'rust-kernels.wfc.simple-tiled.v1';
 // Image space, as the producer's connection metadata states (origin top-left, x right, y down). The kernel's yPos
@@ -121,17 +122,6 @@ export async function runKernel(binary, request, { signal } = {}) {
   }
   if (code !== (response?.status === 'invalid' ? 2 : 0)) throw new Error(`wfc-simple-tiled exited with ${code} for status ${response?.status}`);
   return { response, grid: readKernelResponse(response, request) };
-}
-
-function git(cwd, args) {
-  const result = Bun.spawnSync(['git', ...args], { cwd, stdout: 'pipe', stderr: 'ignore' });
-  return result.exitCode === 0 ? result.stdout.toString().trim() : null;
-}
-
-/** What identifies a checkout's build: its commit and whether tracked files differ from it. */
-export function checkoutRevision(path) {
-  const revision = git(path, ['rev-parse', 'HEAD']);
-  return { revision, dirty: revision ? git(path, ['status', '--porcelain', '--untracked-files=no']) !== '' : null };
 }
 
 /** The kernel binary's digest and the rust-kernels revision of the checkout it was built in. */

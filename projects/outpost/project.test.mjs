@@ -6,9 +6,10 @@ import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { openProject } from './project.mjs';
+import { pinnedCheckout } from '../../src/producers.mjs';
 
-const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? '../workflow-editor');
-const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? '../workflow-runner');
+const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
+const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? pinnedCheckout('workflow-runner'));
 const assets = process.env.OUTPOST_ASSET_TOOLING;
 
 // Setting OUTPOST_ASSET_TOOLING asks for the real producer tests, so missing prerequisites fail the file instead of skipping.

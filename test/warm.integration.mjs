@@ -9,8 +9,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openProject } from '../projects/geometry/project.mjs';
+import { pinnedCheckout } from '../src/producers.mjs';
 
-const root = resolve(import.meta.dir, '..'), assets = resolve(process.env.ASSET_TOOLING_ROOT ?? join(root, '../asset-tooling'));
+const root = resolve(import.meta.dir, '..'), assets = resolve(process.env.ASSET_TOOLING_ROOT ?? pinnedCheckout('asset-tooling'));
 const blender = process.env.ASSET_TOOLING_BLENDER;
 if (!blender) throw new Error('ASSET_TOOLING_BLENDER is not set');
 const saved = await Bun.file(join(root, 'projects/geometry/workflow.json')).json();

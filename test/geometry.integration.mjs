@@ -16,12 +16,12 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { distanceToMesh, glbInstances, glbTriangles, meshVolume } from './geometry-glb.mjs';
 import { cloudPoints, curvePolylines } from '../projects/geometry/sidecar.mjs';
+import { pinnedCheckout } from '../src/producers.mjs';
 
 const studio = resolve(import.meta.dir, '..');
-const workspace = resolve(studio, '..');
-const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? join(workspace, 'asset-tooling'));
-const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? join(workspace, 'workflow-editor'));
-const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? join(workspace, 'workflow-runner'));
+const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
+const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
+const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? pinnedCheckout('workflow-runner'));
 const blender = process.env.ASSET_TOOLING_BLENDER;
 
 const missing = [

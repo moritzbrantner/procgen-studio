@@ -65,9 +65,9 @@ run these commands from Studio. Keep the output directory between builds
 to reuse unchanged work.
 
 ```sh
-trees="$PWD/../asset-tooling/.artifacts/trees"
+trees="$PWD/.producers/asset-tooling/.artifacts/trees"
 (
-  cd ../asset-tooling
+  cd .producers/asset-tooling
   bun scripts/fetch-world-sources.ts --mtree-only
   ASSET_TOOLING_BLENDER="$PWD/scripts/blender-heavy.sh" \
     bun scripts/build-greyhaven-trees.ts --mtree --out "$trees"
@@ -103,7 +103,7 @@ and test a broad and a narrow crown. Keep mesh validation in the producer.
 bun test ./test/foliage.integration.mjs
 review=$(bun src/cli.mjs bake --project projects/foliage/project.mjs \
   --workflow projects/foliage/undergrowth.workflow.json)
-export PLAYWRIGHT_MODULE="$PWD/../asset-tooling/node_modules/@playwright/test/index.mjs"
+export PLAYWRIGHT_MODULE="$PWD/.producers/asset-tooling/node_modules/@playwright/test/index.mjs"
 heavy --gpu bun test/foliage.browser.mjs "$review" artifacts/foliage/screenshots
 ```
 

@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { checkoutRevision } from '../field-path/wfc.mjs';
+import { checkoutRevision } from '../../src/producers.mjs';
 
 export const operation = 'asset-tooling/operations/geometry-nodes';
 

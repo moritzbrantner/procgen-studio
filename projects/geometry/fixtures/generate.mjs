@@ -1,6 +1,6 @@
 // Writes the starter geometry the Geometry project feeds into the library groups. Run it from the Studio checkout:
 //
-//   bun projects/geometry/fixtures/generate.mjs --asset-tooling ../asset-tooling
+//   bun projects/geometry/fixtures/generate.mjs
 //
 // The library has no group that makes a cutter block, so it comes in as geometry; the arch curve predates the Spiral
 // group and stays for graphs saved with it (fixtures/untyped.workflow.json). These files use
@@ -13,9 +13,10 @@ import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { pinnedCheckout } from '../../../src/producers.mjs';
 
 const { values } = parseArgs({ options: { 'asset-tooling': { type: 'string' } } });
-const assets = resolve(values['asset-tooling'] ?? join(import.meta.dir, '../../../../asset-tooling'));
+const assets = resolve(values['asset-tooling'] ?? pinnedCheckout('asset-tooling'));
 const require = createRequire(join(assets, 'package.json'));
 const { Document, NodeIO } = await import(pathToFileURL(require.resolve('@gltf-transform/core')).href);
 const { serializeGeometrySidecar } = await import(pathToFileURL(join(assets, 'src/geometry-nodes.ts')).href);

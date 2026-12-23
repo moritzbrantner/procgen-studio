@@ -11,7 +11,7 @@ For work spanning producers, Studio, rendering or gameplay, consult the
 When a workflow changes or a recurring defect is explained, update the relevant
 topic with the decision, the owning source and a reproducible check. Keep
 implementation details in the owning repository. Use `bun run guide --check`
-when the sibling checkouts are available.
+when Asset Tooling, Render Engine and Worldgen are checked out beside Studio.
 
 ## Capability-first experiment (owner directive, 2026-12-11)
 
@@ -34,7 +34,7 @@ For procedural generation, authoring and inspection capabilities in this reposit
 
 ## Practical constraints
 
-Use Bun and the existing project test paths; the Outpost plan-only path does not need Blender. Real integration tests use the documented sibling checkouts and producer. Preserve the cheap hosted unit-test path; make required real integration checks explicit and non-skipping when invoked. Do not introduce a parallel test runner, orchestrator, queue, status label, approval service or publishing workflow for this experiment. Keep asset generation disposable; do not publish assets or change game authority as part of test-only work.
+Use Bun and the existing project test paths; the Outpost plan-only path does not need Blender. Real integration tests use the producers pinned in `producers.json` and fetched by `bun run producers`. Preserve the cheap hosted unit-test path; make required real integration checks explicit and non-skipping when invoked. Do not introduce a parallel test runner, orchestrator, queue, status label, approval service or publishing workflow for this experiment. Keep asset generation disposable; do not publish assets or change game authority as part of test-only work.
 
 Evaluate the first six capability-first issues using their existing PR evidence: which specified checks actually executed, which negative controls detected incorrect output, which defects escaped the initial implementation, and which attempts were blocked or required rework. Report available usage/timing evidence only; do not create a telemetry system or claim causal improvement without a comparable baseline.
 

@@ -1,4 +1,4 @@
-// Compiles saved field-path documents with the built sibling Workflow Editor and Workflow Runner (like Outpost's
+// Compiles saved field-path documents with the pinned Workflow Editor and Workflow Runner (like Outpost's
 // project test). Baking needs Asset Tooling and the WFC kernel: see test/field-path.integration.mjs.
 import { expect, test } from 'bun:test';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -6,9 +6,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expandVariations } from '../../src/variations.mjs';
 import { openProject } from './project.mjs';
+import { pinnedCheckout } from '../../src/producers.mjs';
 
-const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? '../workflow-editor');
-const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? '../workflow-runner');
+const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
+const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? pinnedCheckout('workflow-runner'));
 const studio = resolve(import.meta.dir, '../..');
 
 test('compiles the saved graph and refuses broken wiring, settings and missing prerequisites', async () => {

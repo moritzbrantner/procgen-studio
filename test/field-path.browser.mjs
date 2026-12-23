@@ -11,10 +11,11 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { openProject } from '../projects/field-path/project.mjs';
 import { serveStudio } from '../src/server.mjs';
+import { pinnedCheckout } from '../src/producers.mjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const studio = resolve(import.meta.dir, '..');
-const assets = resolve(process.env.FIELD_PATH_ASSET_TOOLING ?? '../asset-tooling');
+const assets = resolve(process.env.FIELD_PATH_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const kernel = resolve(process.env.FIELD_PATH_WFC_KERNEL ?? '../rust-kernels/target/release/wfc-simple-tiled');
 const shots = process.env.FIELD_PATH_SCREENSHOTS;
 const out = await mkdtemp(join(tmpdir(), 'field-path-browser-'));

@@ -1,5 +1,5 @@
 // Templates from library interfaces, port typing, drift review and request building (no Blender, no producer, no
-// sibling checkouts). listing-fixture.json is Asset Tooling's real listGeometryNodeGroups() output for the native library
+// pinned producers). listing-fixture.json is Asset Tooling's real listGeometryNodeGroups() output for the native library
 // including the street groups, with a geometry kind on every socket, on Blender 5.3.0;
 // test/geometry.integration.mjs checks the live one. fixtures/untyped.workflow.json is the starter workflow as Studio
 // saved it before geometry ports had kinds.

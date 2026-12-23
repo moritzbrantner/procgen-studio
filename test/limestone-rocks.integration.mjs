@@ -13,9 +13,10 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { openProject } from '../projects/geometry/project.mjs';
+import { pinnedCheckout } from '../src/producers.mjs';
 
 const root = resolve(import.meta.dir, '..');
-const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? join(root, '../asset-tooling'));
+const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const read = path => Bun.file(path).json();
 const saved = await read(join(root, 'projects/geometry/limestone-rocks.workflow.json'));
 const node = (graph, id) => graph.document.nodes.find(item => item.id === id);

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { buildAuthor } from '../../src/author.mjs';
+import { openProducers } from '../../src/producers.mjs';
 import { familySettings, layoutSettings, nodeTemplates } from './catalog.mjs';
 import { loadProducer } from './producer.mjs';
 import { buildLayoutViewer } from './viewer.mjs';
@@ -29,14 +30,13 @@ function checkRunId(id) {
 
 export async function openProject(values, studio) {
   const workspace = resolve(studio, '..');
-  const editor = resolve(values['workflow-editor'] ?? join(workspace, 'workflow-editor'));
-  const runnerRoot = resolve(values['workflow-runner'] ?? join(workspace, 'workflow-runner'));
-  const assets = resolve(values['asset-tooling'] ?? join(workspace, 'asset-tooling'));
+  const producers = await openProducers(values, studio);
+  const editor = producers.paths['workflow-editor'], assets = producers.paths['asset-tooling'];
   const kernel = resolve(values['wfc-kernel'] ?? join(workspace, 'rust-kernels/target/release/wfc-simple-tiled'));
   const out = resolve(values.out ?? join(studio, 'artifacts/field-path'));
   const store = join(out, '.asset-workspaces', 'field-path');
   const [persistence, compiler, core, runtime, author] = await Promise.all([
-    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(runnerRoot, 'index'),
+    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'),
     buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.mjs'), project: {
       title: 'Field-path layout', catalogName: 'Field path', saveName: 'field-path.workflow.json', graphLabel: 'Field-path workflow graph',
       hostedHint: 'Set the grid, seed and pins on Collapse a tile layout, then run the workflow.',
@@ -148,7 +148,7 @@ export async function openProject(values, studio) {
         const bytes = await readFile(join(stage, path));
         return { path, sha256: digest(bytes), byteLength: bytes.length };
       }));
-      await save(join(stage, receiptName), { schema: receiptSchema, evidence: runtime.createWorkflowRunEvidence(request, result), files });
+      await save(join(stage, receiptName), { schema: receiptSchema, producers: producers.receipt, evidence: runtime.createWorkflowRunEvidence(request, result), files });
       signal?.throwIfAborted();
       await rename(stage, target);
       return target;

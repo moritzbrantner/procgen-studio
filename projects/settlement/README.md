@@ -6,12 +6,12 @@ The graph palette reads Asset Tooling’s catalogue when Studio starts. Connect 
 
 ## Start and replay
 
-Install Studio dependencies with `bun install --frozen-lockfile`. Use sibling checkouts of Workflow Editor (build its distribution and example stylesheet), Workflow Runner (build its distribution), and Asset Tooling with Git LFS assets, its pinned Blender/toolchain and the selected-prop catalogue command. The producer uses Linux `flock` for concurrent access to each prop workspace. [Asset Tooling setup and producer contract](https://github.com/moritzbrantner/asset-tooling/blob/feature/settlement-prop-catalog/docs/settlement-props.md)
+[Set up Studio and its pinned producers](../../README.md#set-up), with Asset Tooling's Git LFS assets and its pinned Blender toolchain. The producer uses Linux `flock` for concurrent access to each prop workspace. [Asset Tooling setup and producer contract](https://github.com/moritzbrantner/asset-tooling/blob/feature/settlement-prop-catalog/docs/settlement-props.md)
 
 ```sh
 export ASSET_TOOLING_BLENDER=/path/to/blender
 bun src/cli.mjs studio --project projects/settlement/project.mjs \
-  --asset-tooling ../asset-tooling --out ../artifacts/settlement --port 4785
+  --out ../artifacts/settlement --port 4785
 ```
 
 Open the printed address, select **Vegetable Bed**, change **Crop seed**, and click **Apply**. **Save workflow** preserves edits. **Run workflow** executes the connected nodes. Nodes left disconnected stay available on the canvas. **Cancel run** stops an active settlement build. A completed run can be reopened by its run URL.
@@ -29,7 +29,7 @@ For headless generation of the same comparison:
 
 ```sh
 bun src/cli.mjs bake --project projects/settlement/project.mjs \
-  --asset-tooling ../asset-tooling --out ../artifacts/settlement \
+  --out ../artifacts/settlement \
   --workflow projects/settlement/parametric-furniture.workflow.json
 ```
 
@@ -59,7 +59,7 @@ bun scripts/build-settlement-props.ts --prop chair --out ../artifacts/chair
 `bun test` exercises catalogue parsing, invalid graphs, cancellation, corrupted inputs and output restoration, and host delivery. For the real browser-to-headless check, supply a Playwright installation with Chromium, the producer checkout and its Blender. The check cold-builds the default graph after editing the seed, inspects the generated meshes, downloads 15 files and compares them with their headless replay.
 
 ```sh
-SETTLEMENT_ASSET_TOOLING=../asset-tooling PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs \
+PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs \
   bun test/settlement.browser.mjs
 ```
 

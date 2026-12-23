@@ -4,6 +4,7 @@ import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { buildAuthor } from '../../src/author.mjs';
+import { openProducers } from '../../src/producers.mjs';
 import {
   createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, libraryKey,
   outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
@@ -48,16 +49,14 @@ async function listFiles(root, directory = '') {
 }
 
 export async function openProject(values, studio) {
-  const workspace = resolve(studio, '..');
-  const editor = resolve(values['workflow-editor'] ?? join(workspace, 'workflow-editor'));
-  const runnerRoot = resolve(values['workflow-runner'] ?? join(workspace, 'workflow-runner'));
   // GEOMETRY_ASSET_TOOLING names another producer checkout for every command and test that does not pass one.
-  const assets = resolve(values['asset-tooling'] ?? process.env.GEOMETRY_ASSET_TOOLING ?? join(workspace, 'asset-tooling'));
+  const producers = await openProducers({ ...values, 'asset-tooling': values['asset-tooling'] ?? process.env.GEOMETRY_ASSET_TOOLING }, studio);
+  const editor = producers.paths['workflow-editor'], assets = producers.paths['asset-tooling'];
   const out = resolve(values.out ?? join(studio, 'artifacts/geometry'));
   // Asset Tooling's generation cache: an unchanged node is reused from here across runs.
   const cache = resolve(values['producer-cache'] ?? join(out, '.geometry-cache'));
   const [persistence, compiler, core, runtime, producer] = await Promise.all([
-    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(runnerRoot, 'index'), loadProducer(assets),
+    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'), loadProducer(assets),
   ]);
   await mkdir(cache, { recursive: true });
   const listing = await producer.list({ cacheDirectory: cache });
@@ -241,7 +240,7 @@ export async function openProject(values, studio) {
       await save(join(stage, 'workflow.json'), file);
       await Bun.write(join(stage, 'workflow.html'), author(file));
       const files = await Promise.all((await listFiles(stage)).map(path => fileRef(stage, path)));
-      await save(join(stage, receiptName), { schema: receiptSchema, evidence: runtime.createWorkflowRunEvidence(request, result), files });
+      await save(join(stage, receiptName), { schema: receiptSchema, producers: producers.receipt, evidence: runtime.createWorkflowRunEvidence(request, result), files });
       signal?.throwIfAborted();
       await rename(stage, target);
       return target;
