@@ -142,6 +142,35 @@ After building the guide and copying its stylesheet, run `heavy --gpu bun test/g
 
 Run `bun test` from this checkout. The editor integration tests use the pinned Workflow Editor and Workflow Runner from `bun run producers`, or the checkouts selected by `WORKFLOW_EDITOR_TEST_DIR` and `WORKFLOW_RUNNER_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.mjs` (see each project's README).
 
+### Run the real integrations every night
+
+Hosted CI runs no producer. A systemd timer on the local Linux machine runs the real integrations instead, at 02:00 or at the next start if the machine was off. It works in a clone of its own, which it updates to `main` first, so it tests the pins that are merged. The machine needs Bun, Git LFS, [uv](https://docs.astral.sh/uv/), an authenticated `gh` and `heavy`, the shared machine's GPU lock.
+
+```sh
+git clone https://github.com/moritzbrantner/procgen-studio ~/.local/share/procgen-integration
+cd ~/.local/share/procgen-integration
+install -D -m 644 -t ~/.config/systemd/user scripts/systemd/procgen-integration.{service,timer}
+systemctl --user daemon-reload
+systemctl --user enable --now procgen-integration.timer
+systemctl --user list-timers procgen-integration.timer
+```
+
+Repeat the last four commands after a change to the unit files.
+
+To run it once by hand, use one of these:
+
+```sh
+bun run integration                                    # every integration, in any checkout
+bun run integration bake warm                          # only these test files
+systemctl --user start procgen-integration.service     # exactly what the timer does
+```
+
+The first run downloads about 3 GB: the producers, the world sources, the Infinigen environment, the rock scans and Asset Tooling's pinned Blender. Each test file then runs under `heavy --gpu`, one after the other.
+
+The run prints each test with `pass`, `fail` or `skip`, then `PASS` or `FAIL` for its file. A skipped test or a file without tests counts as a failure. `artifacts/integration/<time>/` holds `summary.txt` and one log per test file. After a failure the timer's run opens the issue "Nightly producer integrations fail", or comments on it while it is open, with the failing tests and the revisions. Close the issue once it is fixed. By hand, add `--report` to do the same. If the unit fails before the script starts, for example without a network, only `journalctl --user -u procgen-integration` shows it.
+
+A new `test/*.integration.mjs` is included without further setup. Two are left out because `producers.json` does not pin what they read: `field-path` needs the rust-kernels solver and `foliage` needs Worldgen's fetched kits. Set them up as their READMEs say and name them to run them, for example `bun run integration field-path`.
+
 The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
 
 ## Publish a showcase snapshot

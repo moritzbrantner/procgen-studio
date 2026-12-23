@@ -6,7 +6,8 @@
   "scripts": {
     "studio": "bun src/cli.mjs",
     "producers": "bun src/producers.mjs",
-    "guide": "bun scripts/guide.mjs",
+    "integration": "bun scripts/integration.ts",
+    "guide":"bun scripts/guide.mjs",
     "quality": "bun scripts/quality.ts",
     "inspect-world": "bun scripts/inspect-world.ts",
     "test": "bun test"

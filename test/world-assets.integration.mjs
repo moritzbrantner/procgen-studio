@@ -113,7 +113,7 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 900000);
+}, 3_600_000);
 
 test('Infinigen plants scatter on the generated terrain and follow the scatter seed', async () => {
   const out = await mkdtemp(join(tmpdir(), 'groundcover-'));

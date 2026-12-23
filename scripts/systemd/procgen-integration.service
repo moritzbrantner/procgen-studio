@@ -1,0 +1,13 @@
+[Unit]
+Description=ProcGen Studio producer integrations against the pinned revisions
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/procgen-integration
+Environment=PATH=%h/.bun/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStartPre=/usr/bin/git pull --quiet --ff-only
+ExecStart=%h/.bun/bin/bun scripts/integration.ts --report
+Nice=10
+# A stuck run ends here. The script gets the signal first, so it can still report which test was running.
+TimeoutStartSec=8h
+KillMode=mixed

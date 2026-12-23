@@ -30,8 +30,10 @@ beforeAll(async () => {
   out = await mkdtemp(join(tmpdir(), 'limestone-outcrop-'));
   project = await openProject({ out, 'asset-tooling': assets }, root);
   const { runLimestoneOutcrop } = await import(pathToFileURL(join(assets, 'src/limestone-outcrops.ts')).href);
-  [studio, kit] = await Promise.all([bake(saved), runLimestoneOutcrop('outcrop-1', {
-    directory: join(out, 'kit'), cacheDirectory: join(out, 'kit-cache'), levels: [0.48, 0.235, 0.115], distances: [60, 180, 300] })]);
+  // One after the other: beside the Studio run the kit's steps would use its Blender, which stops when that run ends.
+  studio = await bake(saved);
+  kit = await runLimestoneOutcrop('outcrop-1', {
+    directory: join(out, 'kit'), cacheDirectory: join(out, 'kit-cache'), levels: [0.48, 0.235, 0.115], distances: [60, 180, 300] });
 }, 1_800_000);
 afterAll(() => rm(out, { recursive: true, force: true }));
 
