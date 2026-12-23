@@ -79,6 +79,12 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/landfor
 
 The node becomes the named group as the palette adds it today, with its current ports, defaults and library record. Settings you name go on top, everything else takes the group's defaults. The node keeps its place, its label if you had chosen one, and its ID unless `--id` gives another. A connection stays on the port with the same ID. Name the new port with `--port old=new` where the IDs differ. The file is written only if nothing would be lost: a setting the group does not have, a connection without a port or one that the kinds refuse stops it with a message. The result must compile like any saved graph.
 
+When only the library moved on and a node shows a notice, replace it by its own group with `--keep`. It keeps every setting and takes today's library record:
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/baked-cliffs.workflow.json baked "Bake Maps" --keep
+```
+
 An external tool's node is replaced only after our group meets every limit of Asset Tooling's [oracle parity](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/oracle-parity.md) and old and new were looked at side by side. Terrain replaced the A.N.T. mountain and Boulder the tool's boulder this way:
 
 | Old above, new below | |

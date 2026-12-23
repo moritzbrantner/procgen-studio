@@ -1,19 +1,22 @@
 // Change a node of a saved Geometry graph over to another group of the producer's library, as the palette adds it today.
-//   bun scripts/replace-node.mjs GRAPH.workflow.json NODE "Group Name" [setting=value ...] [--id NEW] [--label TEXT]
-//     [--port old=new ...] [--asset-tooling DIR]
-// Settings not named take the group's defaults. See projects/geometry/README.md, "Change a node over to another group".
+//   bun scripts/replace-node.mjs GRAPH.workflow.json NODE "Group Name" [setting=value ...] [--keep] [--id NEW]
+//     [--label TEXT] [--port old=new ...] [--asset-tooling DIR]
+// Settings not named take the group's defaults, or with --keep the node's own values: use --keep with the node's own
+// group to follow a library change. See projects/geometry/README.md, "Change a node over to another group".
 import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { groupKind, replaceGeometryNode } from '../projects/geometry/catalog.mjs';
 import { openProject } from '../projects/geometry/project.mjs';
 
+const usage = 'Usage: bun scripts/replace-node.mjs GRAPH.workflow.json NODE "Group Name" [setting=value ...] [--keep] [--id NEW] [--label TEXT] [--port old=new ...] [--asset-tooling DIR]';
 const { values, positionals } = parseArgs({ allowPositionals: true, options: {
-  id: { type: 'string' }, label: { type: 'string' }, port: { type: 'string', multiple: true }, 'asset-tooling': { type: 'string' },
+  keep: { type: 'boolean' }, id: { type: 'string' }, label: { type: 'string' }, port: { type: 'string', multiple: true },
+  'asset-tooling': { type: 'string' },
 } });
 const [file, node, group, ...pairs] = positionals;
 if (!file || !node || !group) {
-  console.error('Usage: bun scripts/replace-node.mjs GRAPH.workflow.json NODE "Group Name" [setting=value ...] [--id NEW] [--label TEXT] [--port old=new ...] [--asset-tooling DIR]');
+  console.error(usage);
   process.exit(2);
 }
 const pair = text => {
@@ -27,7 +30,7 @@ try {
   const saved = JSON.parse(await readFile(file, 'utf8'));
   const settings = Object.fromEntries(pairs.map(pair).map(([key, value]) => [key, JSON.parse(value)]));
   const document = replaceGeometryNode(saved.document, project.catalog, node, groupKind(group),
-    { settings, id: values.id, label: values.label, ports: Object.fromEntries((values.port ?? []).map(pair)) });
+    { settings, keep: values.keep, id: values.id, label: values.label, ports: Object.fromEntries((values.port ?? []).map(pair)) });
   const text = JSON.stringify({ ...saved, document }, null, 2) + '\n';
   // The graph must still compile: every setting within its limits, every connection allowed.
   project.compile(text);

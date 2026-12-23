@@ -294,8 +294,8 @@ const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * A copy of `document` in which the node `id` is the library group `kind` as the palette would add it today: its
- * current ports, defaults and library record, with `settings` on top. Place, id and label stay unless `to.id` or
- * `to.label` say otherwise. A connection stays on the port with the same ID, or moves to the one `to.ports` names for
+ * current ports, defaults and library record, with the old node's settings (`to.keep`) and then `to.settings` on top.
+ * Place, id and label stay unless `to.id` or `to.label` say otherwise. A connection stays on the port with the same ID, or moves to the one `to.ports` names for
  * it; one that would be lost, or that the kinds refuse, is an error, and so is a setting the group has no input for.
  * This is how a saved graph changes over from an external tool's node to our own (asset-tooling docs/oracle-parity.md).
  */
@@ -307,11 +307,13 @@ export function replaceGeometryNode(document, catalog, id, kind, to = {}) {
   const newId = to.id ?? id;
   if (newId !== id && document.nodes.some(node => node.id === newId)) throw new Error(`The graph already has a node ${newId}`);
   const values = new Set(template.inputs.filter(port => !isGeometryPort(port)).map(port => port.id));
-  for (const key of Object.keys(to.settings ?? {})) {
+  // `to.keep` carries every setting of the old node over, for the same group at a newer library: all of them or none.
+  const kept = to.keep ? Object.fromEntries(Object.entries(isObject(old.data) ? old.data : {}).filter(([key]) => key !== libraryKey)) : {};
+  for (const key of Object.keys({ ...kept, ...to.settings })) {
     if (!values.has(key)) throw new Error(`${template.label} has no input ${key}; it has ${[...values].join(', ')}`);
   }
   const made = { id: newId, kind, label: to.label ?? (old.label === catalog.templates.find(item => item.kind === old.kind)?.label ? template.label : old.label),
-    data: { ...structuredClone(template.data), ...to.settings }, inputs: structuredClone(template.inputs), outputs: structuredClone(template.outputs) };
+    data: { ...structuredClone(template.data), ...structuredClone(kept), ...to.settings }, inputs: structuredClone(template.inputs), outputs: structuredClone(template.outputs) };
   // The old node's key order, so a diff shows the node and not a reshuffle.
   const node = Object.fromEntries([...Object.keys(old), ...Object.keys(made)].filter((key, index, all) => all.indexOf(key) === index)
     .map(key => [key, Object.hasOwn(made, key) ? made[key] : old[key]]));

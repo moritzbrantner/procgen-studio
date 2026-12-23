@@ -371,6 +371,19 @@ test('a saved node changes over to another group as the palette adds it, with it
   expect(replaceGeometryNode(named, catalog, 'spiral', streetPath).nodes.find(node => node.id === 'spiral').label).toBe('Stair rail');
   expect(replaceGeometryNode(named, catalog, 'spiral', streetPath, { label: 'Lane' }).nodes.find(node => node.id === 'spiral').label).toBe('Lane');
 
+  // The same group again takes today's library record and keeps every setting: how a graph follows a library change.
+  const stale = structuredClone(saved.document);
+  const tube = stale.nodes.find(node => node.id === 'tube');
+  tube.data = { ...tube.data, [libraryKey]: { ...tube.data[libraryKey], digest: 'f'.repeat(64) }, radius: 0.4 };
+  expect(reviewGeometryDocument(stale, catalog).notices.some(notice => notice.includes('(tube)'))).toBe(true);
+  const refreshed = replaceGeometryNode(stale, catalog, 'tube', curveToMesh, { keep: true, settings: { resolution: 8 } });
+  expect(refreshed.nodes.find(node => node.id === 'tube').data).toEqual({ ...template(curveToMesh).data, radius: 0.4, resolution: 8, fill_caps: true });
+  expect(reviewGeometryDocument(refreshed, catalog).notices.filter(notice => notice.includes('(tube)'))).toEqual([]);
+  expect(refreshed.edges).toEqual(stale.edges);
+  // Without `keep` the group's defaults come back; with it, a setting the new group lacks is refused, not dropped.
+  expect(replaceGeometryNode(stale, catalog, 'tube', curveToMesh).nodes.find(node => node.id === 'tube').data.radius).toBe(template(curveToMesh).data.radius);
+  expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', streetPath, { keep: true })).toThrow('Street Path has no input start_radius; it has length, bend');
+
   // A connection stays on the port with the same ID, or moves to the one named for it. One that would be lost is refused.
   expect(replaceGeometryNode(saved.document, catalog, 'tube', groupKind('Street Sweep')).edges.find(edge => edge.id === 'tube-cut').sourcePortId).toBe('mesh');
   const cut = groupKind('Boolean Cut');
