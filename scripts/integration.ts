@@ -40,7 +40,8 @@ const attribute = (tag: string, name: string) => unescape(tag.match(new RegExp(`
 /** The tests in a Bun JUnit report. */
 export function readCases(xml: string): Case[] {
   return [...xml.matchAll(/<testcase ([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)].map(([, tag, body = '']) => ({
-    name: attribute(' ' + tag, 'name'),
+    // Bun reports a failed beforeAll or afterAll as one unnamed test.
+    name: attribute(' ' + tag, 'name').replace(/^\(unnamed\)$/, 'setup or cleanup'),
     status: body.includes('<failure') ? 'fail' : body.includes('<skipped') ? 'skip' : 'pass',
     message: attribute(body, 'message').trim(),
   }));

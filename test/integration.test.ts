@@ -32,7 +32,7 @@ test('a failed test is named with its reason, and passing neighbours are not', a
 test('a skipped test, an empty file and a failed setup all fail', async () => {
   expect(await problems('skip', `test('a', () => {}); test.skip('later', () => {});`)).toEqual(['later: skipped']);
   expect(await problems('empty', '')).toEqual(['no test ran']);
-  expect((await problems('setup', `beforeAll(() => { throw new Error('no Blender'); }); test('a', () => {});`)).join()).toContain('no Blender');
+  expect((await problems('setup', `beforeAll(() => { throw new Error('no Blender'); }); test('a', () => {});`)).join()).toBe('setup or cleanup: no Blender');
   expect((await problems('import', `throw new Error('no kernel');`)).join()).toContain('no kernel');
 });
 
