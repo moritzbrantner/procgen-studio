@@ -15,10 +15,10 @@ const root = resolve(import.meta.dir, '..');
 const suffix = '.integration.mjs';
 const issueTitle = 'Nightly producer integrations fail';
 
-/** Tests that need something producers.json does not pin. They run only when named, with their README's setup. */
+/** Tests that need something `bun run producers` does not fetch. They run only when named, with their README's setup. */
 const skippedByChoice: Record<string, string> = {
   'field-path': 'needs the wfc-simple-tiled binary from rust-kernels, which has no pin (FIELD_PATH_WFC_KERNEL)',
-  foliage: 'needs the kits fetched into ../worldgen, which has no pin',
+  foliage: 'needs the kits fetched into ../worldgen, which the pinned Worldgen does not have',
 };
 /** These point a test at another checkout than the pinned one. */
 const overrides = [
@@ -27,6 +27,7 @@ const overrides = [
   'GEOMETRY_ASSET_TOOLING',
   'WORKFLOW_EDITOR_TEST_DIR',
   'WORKFLOW_RUNNER_TEST_DIR',
+  'WORLDGEN_TEST_DIR',
 ];
 
 type Case = { name: string; status: 'pass' | 'fail' | 'skip'; message: string };

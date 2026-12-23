@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fetchProducers, openProducers, pinnedCheckout } from '../src/producers.mjs';
 
+// Worldgen is pinned too, but its build needs Cargo: test/worldgen.integration.mjs runs the real one.
 const names = ['workflow-editor', 'workflow-runner', 'asset-tooling'];
 let temp, studio, pins;
 
@@ -41,12 +42,13 @@ beforeAll(async () => {
   await mkdir(studio);
   pins = {};
   for (const name of names) await pin(name, await commit(name, 'one'));
+  await pin('worldgen', '0'.repeat(40));
 });
 afterAll(() => rm(temp, { recursive: true, force: true }));
 
 test('the pinned copies are fetched and built, and the receipt records their revisions', async () => {
   await expect(openProducers({}, studio)).rejects.toThrow(/workflow-editor is not built at .* bun run producers/);
-  await fetchProducers(studio);
+  await fetchProducers(studio, names);
   expect([await built('workflow-editor'), await built('workflow-editor', 'example'), await built('workflow-runner')]).toEqual(['one', 'one', 'one']);
   const { paths, receipt } = await openProducers({}, studio);
   expect(paths).toEqual(Object.fromEntries(names.map(name => [name, join(studio, '.producers', name)])));
@@ -60,7 +62,7 @@ test('a changed pin is refused until it is fetched, and then changes the recorde
   const before = pins['workflow-runner'].revision, next = await commit('workflow-runner', 'two');
   await pin('workflow-runner', next);
   await expect(openProducers({}, studio)).rejects.toThrow(`workflow-runner is not built at ${next}`);
-  await fetchProducers(studio);
+  await fetchProducers(studio, names);
   expect(await built('workflow-runner')).toBe('two');
   expect((await openProducers({}, studio)).receipt['workflow-runner'].revision).toBe(next);
   expect(next).not.toBe(before);
@@ -84,19 +86,23 @@ test('a producer the project does not use needs no copy and is recorded as unuse
   expect(Object.keys(paths)).toEqual(['workflow-runner']);
   const { repository, revision } = pins['asset-tooling'];
   expect(receipt['asset-tooling']).toEqual({ repository, pinned: revision, used: false });
+  // Only a project that asks for Worldgen needs it built.
+  expect((await openProducers({}, studio)).receipt.worldgen).toMatchObject({ used: false });
+  await expect(openProducers({}, studio, ['worldgen'])).rejects.toThrow('worldgen is not built');
+  await expect(fetchProducers(studio, ['wordgen'])).rejects.toThrow('No producer is called wordgen');
 });
 
 test('a failed build, local edits and a branch name instead of a revision are refused', async () => {
   const good = pins['workflow-editor'].revision;
   await pin('workflow-editor', await commit('workflow-editor', 'broken', 'exit 3'));
-  await expect(fetchProducers(studio)).rejects.toThrow(/run build failed/);
+  await expect(fetchProducers(studio, names)).rejects.toThrow(/run build failed/);
   await expect(openProducers({}, studio)).rejects.toThrow('workflow-editor is not built');
   await writeFile(join(pinnedCheckout('workflow-editor', studio), 'version'), 'edited');
-  await expect(fetchProducers(studio)).rejects.toThrow('has local edits');
+  await expect(fetchProducers(studio, names)).rejects.toThrow('has local edits');
   expect(await readFile(join(pinnedCheckout('workflow-editor', studio), 'version'), 'utf8')).toBe('edited');
   git(pinnedCheckout('workflow-editor', studio), 'checkout', '--quiet', '.');
   await pin('workflow-editor', good);
-  await fetchProducers(studio);
+  await fetchProducers(studio, names);
   expect(await built('workflow-editor')).toBe('one');
   await pin('workflow-editor', 'main');
   await expect(openProducers({}, studio)).rejects.toThrow('full 40-character revision');

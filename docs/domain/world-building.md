@@ -14,7 +14,7 @@ Follow one piece from source to scene. [ProcGen Studio](https://github.com/morit
 
 Terrain, streets and scatter can be generated in Studio and in Worldgen. One of them owns each. Studio graphs and Asset Tooling's Blender recipes own bounded hero assets: a single tree, a rock, a building, a prop or a kit piece. Worldgen owns what is streamed: terrain, roads and placement, which includes scatter and settlement layout at world scale.
 
-For a bounded asset, Asset Tooling holds the generator and Studio holds the graph that calls it. Change the shape in the generator and the settings in the graph. A Studio graph that makes ground, a street or a scatter is a preview or an input to Worldgen. It is never a second generator for a streamed world.
+For a bounded asset, Asset Tooling holds the generator and Studio holds the graph that calls it. Change the shape in the generator and the settings in the graph. A Studio graph that makes ground, a street or a scatter is a preview or an input to Worldgen. It is never a second generator for a streamed world. To see what Worldgen makes of a seed and its settlement rules, use Studio's [Worldgen project](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/worldgen/README.md). It runs Worldgen's own [`worldgen-studio`](https://github.com/moritzbrantner/worldgen/blob/main/docs/studio-producer.md) command.
 
 | Overlap | Owner | Owning source and entry point | What the other side is for |
 | --- | --- | --- | --- |

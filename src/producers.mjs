@@ -1,13 +1,20 @@
-// The pinned producers: Workflow Editor, Workflow Runner and Asset Tooling at the revisions in producers.json, fetched and
-// built under .producers/ by `bun run producers`. A project opens them here, unless a flag names another checkout, and
-// writes what it opened into its run receipt.
+// The pinned producers: Workflow Editor, Workflow Runner, Asset Tooling and Worldgen at the revisions in producers.json,
+// fetched and built under .producers/ by `bun run producers [NAME ...]`. A project opens them here, unless a flag names
+// another checkout, and writes what it opened into its run receipt.
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dir, '..');
-/** Every producer with the package scripts that build it after its install. */
-const builds = { 'workflow-editor': ['build', 'example:build'], 'workflow-runner': ['build'], 'asset-tooling': [] };
+const bun = (...args) => [process.execPath, ...args];
+const install = bun('install', '--frozen-lockfile');
+/** Every producer with the commands that build it. Worldgen is last: without Cargo, the others are built all the same. */
+const builds = {
+  'workflow-editor': [install, bun('run', 'build'), bun('run', 'example:build')],
+  'workflow-runner': [install, bun('run', 'build')],
+  'asset-tooling': [install],
+  worldgen: [['cargo', 'build', '--release', '--locked', '-p', 'worldgen-studio']],
+};
 
 function git(cwd, args) {
   if (!existsSync(cwd)) return null;
@@ -46,7 +53,7 @@ async function isReady(name, studio, revision) {
  * the producers the project uses. Returns each checkout's path by name, and `receipt`, the entry for the run receipt: the
  * pin, the revision actually opened, whether it had local edits and whether it was an override.
  */
-export async function openProducers(values, studio, names = Object.keys(builds)) {
+export async function openProducers(values, studio, names = ['workflow-editor', 'workflow-runner', 'asset-tooling']) {
   const pins = await readPins(studio), paths = {}, receipt = {};
   for (const name of Object.keys(builds)) {
     const { repository, revision: pinned } = pins[name];
@@ -73,10 +80,12 @@ async function run(cwd, command) {
   if (await child.exited !== 0) throw new Error(`${command.join(' ')} failed in ${cwd}`);
 }
 
-/** Fetch and build every producer at its pin. A copy that is already built there is left alone. */
-export async function fetchProducers(studio = root) {
+/** Fetch and build the named producers at their pins. A copy that is already built there is left alone. */
+export async function fetchProducers(studio = root, names = Object.keys(builds)) {
   const pins = await readPins(studio);
-  for (const [name, scripts] of Object.entries(builds)) {
+  const unknown = names.find(name => !Object.hasOwn(builds, name));
+  if (unknown) throw new Error(`No producer is called ${unknown}. Choose from ${Object.keys(builds).join(', ')}`);
+  for (const name of names) {
     const { repository, revision } = pins[name], path = pinnedCheckout(name, studio);
     if (await isReady(name, studio, revision)) {
       console.error(`${name} is ready at ${revision}`);
@@ -92,12 +101,12 @@ export async function fetchProducers(studio = root) {
     await run(path, ['git', 'config', 'remote.origin.url', repository]);
     await run(path, ['git', 'fetch', '--quiet', '--depth', '1', 'origin', revision]);
     await run(path, ['git', 'checkout', '--quiet', '--detach', revision]);
-    await run(path, [process.execPath, 'install', '--frozen-lockfile']);
-    for (const script of scripts) await run(path, [process.execPath, 'run', script]);
+    for (const command of builds[name]) await run(path, command);
     await writeFile(readyMarker(name, studio), revision);
   }
 }
 
 if (import.meta.main) {
-  fetchProducers().catch(error => { console.error(error.message); process.exitCode = 1; });
+  const names = process.argv.slice(2);
+  fetchProducers(root, names.length ? names : undefined).catch(error => { console.error(error.message); process.exitCode = 1; });
 }
