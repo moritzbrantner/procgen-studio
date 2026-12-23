@@ -68,6 +68,26 @@ The library changes. When a saved graph is opened or run, every group node's sav
 - If only the library's digest or version differs, the graph runs. Each affected node gets a notice in the editor, the run events and `geometry.json`, because the same interface may now build different geometry.
 - A graph saved before geometry ports had kinds is not an interface change. When it is opened or run, each untyped geometry port takes the kind of the same socket in the library, and each node with such ports gets a notice that names their kinds. Save it from the editor to keep the typed ports. A connection that the kinds do not allow is then refused, as in any other graph: for example, the cutter block wired into Curve to Mesh's curve input, which Blender used to pass through without sweeping anything.
 
+## Change a node over to another group
+
+When a group of ours takes over from an external tool, or a group's interface changed, replace the node in the saved file:
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/landforms.workflow.json infinigen-mountain Terrain \
+  seed=42 width=30 depth=30 height=8 --id terrain
+```
+
+The node becomes the named group as the palette adds it today, with its current ports, defaults and library record. Settings you name go on top, everything else takes the group's defaults. The node keeps its place, its label if you had chosen one, and its ID unless `--id` gives another. A connection stays on the port with the same ID. Name the new port with `--port old=new` where the IDs differ. The file is written only if nothing would be lost: a setting the group does not have, a connection without a port or one that the kinds refuse stops it with a message. The result must compile like any saved graph.
+
+An external tool's node is replaced only after our group meets every limit of Asset Tooling's [oracle parity](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/oracle-parity.md) and old and new were looked at side by side. Terrain replaced the A.N.T. mountain and Boulder the tool's boulder this way:
+
+| Old above, new below | |
+| --- | --- |
+| ![The mountain, with the cliff and river beside it](review/changeover-landforms.jpg) | ![The boulder of the hamlet and the stones of the two rock fields](review/changeover-boulders.jpg) |
+| ![Woodland on the mountain and on Terrain](review/changeover-woodland.jpg) | ![Limestone cliffs with the tool's stones and with Boulder's](review/changeover-limestone-cliffs.jpg) |
+
+Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the sibling `../asset-tooling` otherwise.
+
 ## Replay
 
 ```sh
@@ -123,24 +143,24 @@ From procgen-studio, fetch the inputs once and start an editable session.
 ```sh
 (cd ../asset-tooling && bun scripts/fetch-world-sources.ts --infinigen)
 export ASSET_TOOLING_BLENDER="$(command -v blender)"
-# On the shared Linux GPU host use this instead, so only Blender takes the lease.
-if command -v heavy >/dev/null; then export ASSET_TOOLING_BLENDER="$PWD/../asset-tooling/scripts/blender-heavy.sh"; fi
 export TMPDIR="$HOME/.cache/tmp-blender"
 mkdir -p "$TMPDIR"
 bun src/cli.mjs studio --project projects/geometry/project.mjs \
   --workflow projects/geometry/hamlet.workflow.json --out ../artifacts/world
 ```
 
-Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains the street and scatter tools. **Mesh operations** reduces a mesh and bakes its surface.
+On the shared Linux GPU host, graphs of node groups alone need no lease. Put the whole command under `heavy --gpu` for a graph that bakes maps. Do not point `ASSET_TOOLING_BLENDER` at Asset Tooling's `scripts/blender-heavy.sh` for a Studio run: one Blender stays open for the run and keeps the lease, and the separate runs it is compared with then wait for it without end.
+
+Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains our own groups, among them Terrain, Boulder and the street and scatter tools. **Mesh operations** reduces a mesh and bakes its surface.
 
 | Workflow | What to try | Source and limits |
 | --- | --- | --- |
-| [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder uses an Infinigen preset. |
+| [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
 | [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change table dimensions or the plant's leaf count. | Infinigen2 runs each object generator in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
-| [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | Change Width, Height, Seed or Resolution on a cliff, riverbed, mountain, canyon, mesa or volcano. | Blender A.N.T. Landscape uses Infinigen2 preset parameters. River produces relief only. |
+| [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | Change Width, Height, Seed or Resolution on a cliff, riverbed, canyon, mesa or volcano. On the mountain, which is our own Terrain group, also change Depth, Features, Roughness or Plateau. | Blender A.N.T. Landscape uses Infinigen2 preset parameters for all but the mountain. River produces relief only. |
 
-Open [Groundcover](groundcover.workflow.json) to inspect Infinigen plants scattered over a six-metre terrain patch. The Instances GLB uses `EXT_mesh_gpu_instancing`. The Worldgen preview manifest lists individual triangle meshes only.
+Open [Groundcover](groundcover.workflow.json) to inspect Infinigen plants scattered over a six-metre patch of Terrain. The Instances GLB uses `EXT_mesh_gpu_instancing`. The Worldgen preview manifest lists individual triangle meshes only.
 
 To scatter vegetation, connect a landform's Mesh to Scatter on Surface → Surface and the plant's Mesh to Instance. Start with a low density such as 0.02 points per square metre. Inspect Instances before increasing density. A high resolution plant repeated across a large surface can be expensive.
 
@@ -161,7 +181,7 @@ For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.
 
 ## Rocks, cliffs and terrain
 
-Open [Limestone cliffs](limestone-cliffs.workflow.json) or [Mesa scree](mesa-scree.workflow.json) in Geometry. Both use the pinned Infinigen2 presets and A.N.T. Landscape from the setup above. They need no separate Infinigen Python environment. Select **Rock Field** to inspect the assembled patch.
+Open [Limestone cliffs](limestone-cliffs.workflow.json) or [Mesa scree](mesa-scree.workflow.json) in Geometry. The relief comes from the pinned Infinigen2 presets and A.N.T. Landscape from the setup above, the stone from our own Boulder group. They need no separate Infinigen Python environment. Select **Rock Field** to inspect the assembled patch. The pictures below were taken with the tool's boulder as the stone.
 
 ![Terrain and boulder connected to Rock Field](review/rock-field.png)
 

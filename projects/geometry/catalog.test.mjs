@@ -6,7 +6,7 @@
 import { expect, test } from 'bun:test';
 import {
   catalogNotices, createGeometryCatalog, geometryBadge, geometryCatalogSource, geometryConnectionErrors, geometryKindAccepts, geometryKinds,
-  geometryPortType, groupKind, groupRequest, isGeometryPort, libraryKey, outputStem, reviewGeometryDocument, socketKey, starterKind,
+  geometryPortType, groupKind, groupRequest, isGeometryPort, libraryKey, outputStem, replaceGeometryNode, reviewGeometryDocument, socketKey, starterKind,
   untypedGeometryType, upgradeGeometryDocument,
 } from './catalog.mjs';
 
@@ -344,4 +344,44 @@ test('the producer\'s mesh operations have their own palette section and take me
     edges: [{ id: 'e', sourceNodeId: 'a', sourcePortId: port, targetNodeId: 'b', targetPortId: 'mesh' }] });
   expect(geometryConnectionErrors(wire('Curve to Mesh', 'mesh'), mixed)).toEqual([]);
   expect(geometryConnectionErrors(wire('Spiral', 'curve'), mixed)).toHaveLength(1);
+});
+
+test('a saved node changes over to another group as the palette adds it, with its place and connections', () => {
+  const streetPath = groupKind('Street Path');
+  const before = structuredClone(saved.document);
+  const spiral = saved.document.nodes.find(node => node.id === 'spiral');
+  const replaced = replaceGeometryNode(saved.document, catalog, 'spiral', streetPath, { settings: { length: 12 }, id: 'path' });
+  expect(saved.document).toEqual(before);
+  const path = replaced.nodes.find(node => node.id === 'path');
+  // Today's ports and library record, the named setting over the group's defaults, and the old node's place and order.
+  expect(replaced.nodes.map(node => node.id)).toEqual(saved.document.nodes.map(node => node.id === 'spiral' ? 'path' : node.id));
+  expect(Object.keys(path)).toEqual(Object.keys(spiral));
+  expect([path.kind, path.label, path.x, path.y]).toEqual([streetPath, 'Street Path', spiral.x, spiral.y]);
+  expect(path.data).toEqual({ ...template(streetPath).data, length: 12 });
+  expect([path.inputs, path.outputs]).toEqual([template(streetPath).inputs, template(streetPath).outputs]);
+  // The curve still feeds the tube, now from the new node. Nothing else moved.
+  expect(replaced.edges.find(edge => edge.id === 'spiral-tube')).toEqual({ id: 'spiral-tube', sourceNodeId: 'path', sourcePortId: 'curve', targetNodeId: 'tube', targetPortId: 'curve' });
+  expect(replaced.edges.filter(edge => edge.id !== 'spiral-tube')).toEqual(saved.document.edges.filter(edge => edge.id !== 'spiral-tube'));
+  expect(reviewGeometryDocument(replaced, catalog).errors).toEqual([]);
+  expect(reviewGeometryDocument(replaced, catalog).notices.filter(notice => notice.includes('(path)'))).toEqual([]);
+  expect(geometryConnectionErrors(replaced, catalog)).toEqual([]);
+  // A label the author chose stays; a new one can be given.
+  const named = structuredClone(saved.document);
+  named.nodes.find(node => node.id === 'spiral').label = 'Stair rail';
+  expect(replaceGeometryNode(named, catalog, 'spiral', streetPath).nodes.find(node => node.id === 'spiral').label).toBe('Stair rail');
+  expect(replaceGeometryNode(named, catalog, 'spiral', streetPath, { label: 'Lane' }).nodes.find(node => node.id === 'spiral').label).toBe('Lane');
+
+  // A connection stays on the port with the same ID, or moves to the one named for it. One that would be lost is refused.
+  expect(replaceGeometryNode(saved.document, catalog, 'tube', groupKind('Street Sweep')).edges.find(edge => edge.id === 'tube-cut').sourcePortId).toBe('mesh');
+  const cut = groupKind('Boolean Cut');
+  expect(() => replaceGeometryNode(saved.document, catalog, 'scatter', cut)).toThrow('Boolean Cut has no input surface for the connection cut-scatter; name one of mesh, cutter, hole_tolerant for surface');
+  expect(() => replaceGeometryNode(saved.document, catalog, 'scatter', cut, { ports: { surface: 'mesh' } })).toThrow('Boolean Cut has no output points for the connection scatter-blocks');
+  // Negative controls: a connection the kinds refuse, and everything that would be dropped or made up.
+  expect(() => replaceGeometryNode(saved.document, catalog, 'scatter', cut, { ports: { surface: 'mesh', points: 'mesh' } }))
+    .toThrow('Incompatible geometry connection: Boolean Cut (scatter) → Mesh (geometry · mesh) cannot feed Instance on Points (blocks) → Points (geometry · points)');
+  expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', streetPath, { settings: { turns: 2 } })).toThrow('Street Path has no input turns; it has length, bend');
+  expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', streetPath, { id: 'tube' })).toThrow('The graph already has a node tube');
+  expect(() => replaceGeometryNode(saved.document, catalog, 'missing', streetPath)).toThrow('The graph has no node missing');
+  expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', groupKind('French House'))).toThrow('has no group geometry-nodes.group.french-house that Studio can run');
+  expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', starterKind)).toThrow('has no group geometry.starter');
 });

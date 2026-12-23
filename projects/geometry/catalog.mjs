@@ -293,6 +293,50 @@ export function reviewGeometryDocument(document, catalog) {
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
+ * A copy of `document` in which the node `id` is the library group `kind` as the palette would add it today: its
+ * current ports, defaults and library record, with `settings` on top. Place, id and label stay unless `to.id` or
+ * `to.label` say otherwise. A connection stays on the port with the same ID, or moves to the one `to.ports` names for
+ * it; one that would be lost, or that the kinds refuse, is an error, and so is a setting the group has no input for.
+ * This is how a saved graph changes over from an external tool's node to our own (asset-tooling docs/oracle-parity.md).
+ */
+export function replaceGeometryNode(document, catalog, id, kind, to = {}) {
+  const template = catalog.templates.find(item => item.kind === kind && kind.startsWith(groupKindPrefix));
+  if (!template) throw new Error(`The Geometry Nodes library has no group ${kind} that Studio can run`);
+  const old = (document?.nodes ?? []).find(node => node.id === id);
+  if (!old) throw new Error(`The graph has no node ${id}`);
+  const newId = to.id ?? id;
+  if (newId !== id && document.nodes.some(node => node.id === newId)) throw new Error(`The graph already has a node ${newId}`);
+  const values = new Set(template.inputs.filter(port => !isGeometryPort(port)).map(port => port.id));
+  for (const key of Object.keys(to.settings ?? {})) {
+    if (!values.has(key)) throw new Error(`${template.label} has no input ${key}; it has ${[...values].join(', ')}`);
+  }
+  const made = { id: newId, kind, label: to.label ?? (old.label === catalog.templates.find(item => item.kind === old.kind)?.label ? template.label : old.label),
+    data: { ...structuredClone(template.data), ...to.settings }, inputs: structuredClone(template.inputs), outputs: structuredClone(template.outputs) };
+  // The old node's key order, so a diff shows the node and not a reshuffle.
+  const node = Object.fromEntries([...Object.keys(old), ...Object.keys(made)].filter((key, index, all) => all.indexOf(key) === index)
+    .map(key => [key, Object.hasOwn(made, key) ? made[key] : old[key]]));
+  const ends = [['sourceNodeId', 'sourcePortId', 'outputs'], ['targetNodeId', 'targetPortId', 'inputs']];
+  const edges = (document.edges ?? []).map(edge => {
+    let moved = edge;
+    for (const [nodeKey, portKey, side] of ends) {
+      if (edge[nodeKey] !== id) continue;
+      const port = to.ports?.[edge[portKey]] ?? edge[portKey];
+      if (!template[side].some(item => item.id === port)) {
+        throw new Error(`${template.label} has no ${side === 'inputs' ? 'input' : 'output'} ${port} for the connection ${edge.id}; name one of ${template[side].map(item => item.id).join(', ')} for ${edge[portKey]}`);
+      }
+      moved = { ...moved, [nodeKey]: newId, [portKey]: port };
+    }
+    return moved;
+  });
+  const replaced = { ...document, nodes: document.nodes.map(item => item === old ? node : item), edges };
+  // Only what the replacement broke: a graph may hold an older refused connection, which is not this change's to judge.
+  const before = geometryConnectionErrors(document, catalog);
+  const refused = geometryConnectionErrors(replaced, catalog).filter(message => !before.includes(message));
+  if (refused.length) throw new Error(refused.join('\n'));
+  return replaced;
+}
+
+/**
  * Type the geometry ports of a graph saved before sockets had kinds. A saved geometry port with the untyped port type
  * takes the type and badge of the current template's port with the same ID and label when that port is geometry too;
  * anything else is left for reviewGeometryDocument to report. Returns the input document itself when nothing was

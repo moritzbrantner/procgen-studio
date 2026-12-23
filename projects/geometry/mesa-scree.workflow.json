@@ -92,19 +92,22 @@
       },
       {
         "id": "boulder",
-        "kind": "geometry-nodes.group.infinigen-boulder",
-        "label": "Infinigen Boulder",
+        "kind": "geometry-nodes.group.boulder",
+        "label": "Boulder",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "7bbe6f062ec07478924b21b997764f24dc3f1b46bbb045f7de74fce805518012",
-            "digest": "f9d302d89373413da05dfce8831b6e2746b2056951c7a77e9776f6dedb5ffea8"
+            "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
+            "digest": "74e080088a177ea33d41b7f8162a8e5d7a25e349790ed6666849c70083fda878"
           },
           "seed": 11,
           "width": 1.6,
+          "depth": 1.2,
           "height": 0.98,
-          "resolution": 16
+          "bowls": 1,
+          "roughness": 1,
+          "detail": 0.12
         },
         "x": 50,
         "y": 305,
@@ -117,7 +120,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which boulder."
           },
           {
             "id": "width",
@@ -127,7 +130,17 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Horizontal extent in metres."
+            "description": "Metres along X."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y."
           },
           {
             "id": "height",
@@ -137,17 +150,37 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Vertical extent in metres."
+            "description": "Metres from the ground to the top."
           },
           {
-            "id": "resolution",
-            "label": "Resolution",
+            "id": "bowls",
+            "label": "Bowls",
             "type": {
               "kind": "number"
             },
-            "badge": "integer",
+            "badge": "float",
             "optional": true,
-            "description": "Samples per axis."
+            "description": "How deep the bowls are cut. 0 leaves a ball."
+          },
+          {
+            "id": "roughness",
+            "label": "Roughness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the ridges break up and the layers stand out. 0 leaves smooth bowls."
+          },
+          {
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between points, at least a 500th of the longest side."
           }
         ],
         "outputs": [
@@ -172,7 +205,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The boulder, closed, standing on the ground at its footprint's centre."
           }
         ]
       },

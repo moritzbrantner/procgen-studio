@@ -89,20 +89,27 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     const roof = original['french-house'].materials['House Roof'];
     expect(roof[0]).toBeGreaterThan(roof[1]);
     expect(original.mtree.materials.Leaves[1]).toBeGreaterThan(original.mtree.materials.Leaves[0]);
-    const changed = await bake('hamlet', { 'french-house': { floors: 3 }, mtree: { height: 5 }, 'infinigen-boulder': { width: 4 } });
+    const changed = await bake('hamlet', { 'french-house': { floors: 3 }, mtree: { height: 5 }, boulder: { width: 4 } });
     expect(changed['french-house'].height).toBeGreaterThan(original['french-house'].height + 1);
     expect(changed.mtree.height).toBeLessThan(original.mtree.height - 1);
     const checkWidth = model => {
       if (Math.abs(model.width - 4) > 0.001) throw new Error('Boulder width edit was ignored');
     };
-    expect(() => checkWidth(original['infinigen-boulder'])).toThrow('width edit was ignored');
-    checkWidth(changed['infinigen-boulder']);
+    expect(() => checkWidth(original.boulder)).toThrow('width edit was ignored');
+    checkWidth(changed.boulder);
     const terrain = await bake('landforms');
-    for (const key of ['infinigen-river', 'infinigen-mountain', 'infinigen-cliff']) {
+    // Terrain is our own group: a point every 0.25 m. The A.N.T. presets take 64 samples a side.
+    for (const [key, cells] of [['infinigen-river', 63], ['terrain', 120], ['infinigen-cliff', 63]]) {
       expect(terrain[key].width).toBeCloseTo(30);
+      expect(terrain[key].depth).toBeCloseTo(30);
       expect(terrain[key].height).toBeCloseTo(8);
-      expect(terrain[key].triangles).toBe(2 * 63 * 63);
+      expect(terrain[key].triangles).toBe(2 * cells * cells);
     }
+    // Both of our own groups follow an edit, and carry one stone colour as the tools' meshes did.
+    const lower = await bake('landforms', { terrain: { height: 5, depth: 18 } });
+    expect([lower.terrain.height, lower.terrain.depth, lower.terrain.width]).toEqual([5, 18, 30].map(value => expect.closeTo(value, 3)));
+    expect(Object.keys(terrain.terrain.materials)).toEqual(['Terrain']);
+    expect(Object.keys(original.boulder.materials)).toEqual(['Boulder']);
   } finally {
     await rm(out, { recursive: true, force: true });
   }
@@ -120,7 +127,7 @@ test('Infinigen plants scatter on the generated terrain and follow the scatter s
         const node = nodes.find(item => item.id === id);
         return readFile(join(dir, node.outputs.find(output => output.socket === socket).glb.path));
       }
-      const ground = glbTriangles(await bytes('infinigen-mountain', 'Mesh'));
+      const ground = glbTriangles(await bytes('terrain', 'Mesh'));
       const instances = await bytes('scatter', 'Instances');
       const positions = glbInstances(instances).map(instance => instance.translation);
       expect(positions.length).toBeGreaterThan(20);
