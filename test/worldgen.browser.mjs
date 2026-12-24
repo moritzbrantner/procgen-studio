@@ -2,7 +2,7 @@
 //
 //   PLAYWRIGHT_MODULE=/abs/playwright/index.mjs heavy --gpu bun test/worldgen.browser.mjs
 //
-// Edits the seed and the density in the Studio, runs the graph and inspects its three outputs. Screenshots go to
+// Edits the seed, a biome and the density in the Studio, runs the graph and inspects its three outputs. Screenshots go to
 // artifacts/screenshots/.
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -52,14 +52,19 @@ try {
   await page.getByRole('button', { name: 'Seed', exact: true }).click();
   await page.getByRole('textbox', { name: /world seed/i }).fill('blue lake');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await page.getByRole('button', { name: 'Biome', exact: true }).click();
+  await page.getByRole('spinbutton', { name: /drylands: highest moisture/i }).fill('0');
+  await page.screenshot({ path: join(shots, 'worldgen-biome.png') });
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
   await page.getByRole('button', { name: 'Settlement Rules', exact: true }).click();
   await page.getByRole('spinbutton', { name: /density/i }).last().fill('0');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();
   const request = await Bun.file(join(out, 'runs', await run(), 'request.json')).json();
   assert.equal(request.seed, 'blue lake');
+  assert.equal(request.biomes.drylands.maxMoisture, 0);
   assert.equal(request.settlements.density, 0);
   assert.deepEqual(errors, []);
-  console.log(`Verified the saved graph's run ${saved}, its three outputs and an edited seed and density. Screenshots: ${shots}`);
+  console.log(`Verified the saved graph's run ${saved}, its three outputs and an edited seed, biome and density. Screenshots: ${shots}`);
 } finally {
   await browser?.close();
   server.stop(true);

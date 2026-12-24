@@ -8,8 +8,9 @@ import { plan, sources } from './catalog.mjs';
 import { countPosesOnMap, digest, readPlan } from './producer.mjs';
 import { buildPlanViewer } from './viewer.mjs';
 
-const [seed, settlements] = sources;
-const request = { version: 1, ...seed.request({ seed: 'a<b' }), ...settlements.request({ density: 0.5, rules: {} }),
+const [seed, biomes, settlements] = sources;
+const thresholds = { ...biomes.template.data, tundra: { maxTemperature: -0.05 } };
+const request = { version: 1, ...seed.request({ seed: 'a<b' }), ...biomes.request(thresholds), ...settlements.request({ density: 0.5, rules: {} }),
   ...plan.request({ centreX: 0, centreZ: 0, halfExtent: 60, metresPerPixel: 32 }) };
 const grid = { width: 4, height: 4, origin: [-48, -48], spacing: 32, bounds: { min: [-64, -64], max: [64, 64] } };
 
@@ -53,8 +54,13 @@ const withRoutes = change => {
 };
 
 test('the settings become the request, and broken ones are refused', () => {
-  expect(request).toEqual({ version: 1, seed: 'a<b', settlements: { density: 0.5, rules: {} }, area: { centre: [0, 0], halfExtent: 60 }, metresPerPixel: 32 });
+  expect(request).toEqual({ version: 1, seed: 'a<b',
+    biomes: { tundra: { maxTemperature: -0.05 }, alpine: { minContinentalness: 0.22, minRuggedness: -0.05 }, drylands: { maxMoisture: -0.2 }, forest: { minMoisture: 0.12 } },
+    settlements: { density: 0.5, rules: {} }, area: { centre: [0, 0], halfExtent: 60 }, metresPerPixel: 32 });
   expect(() => seed.request({ seed: ' ' })).toThrow('give the world seed');
+  expect(() => biomes.request({ ...thresholds, forest: { minMoisture: '0' } })).toThrow('Biome: forest.minMoisture must be a number');
+  expect(() => biomes.request({ ...thresholds, tundra: { minTemperature: 0 } })).toThrow('Biome: tundra has no setting called minTemperature');
+  expect(() => biomes.request({ tundra: thresholds.tundra })).toThrow('Biome: alpine must be an object');
   expect(() => settlements.request({ density: '1', rules: {} })).toThrow('density must be a number');
   expect(() => settlements.request({ density: 1, rules: [] })).toThrow('must be a JSON object');
   expect(() => plan.request({ ...plan.template.data, zoom: 2 })).toThrow('no setting called zoom');
@@ -84,6 +90,6 @@ test('a road may cross the edge, but a way off the map is refused, and a flight 
 test('the page shows the three outputs and escapes the seed', async () => {
   const html = buildPlanViewer(await read());
   for (const part of ['src="minimap.png" width="4" height="4"', 'src="heightfield.png"', 'viewBox="-64 -64 128 128"', 'class="way road"',
-    '<span>-1.3 m</span>', '1 village', '1 road, 1 street', 'all of it on the map', '<h1>a&lt;b</h1>']) expect(html).toContain(part);
+    '<span>-1.3 m</span>', '<dt>Biomes</dt><dd>tundra.maxTemperature -0.05, alpine.minContinentalness 0.22,', '1 village', '1 road, 1 street', 'all of it on the map', '<h1>a&lt;b</h1>']) expect(html).toContain(part);
   expect(html).not.toContain('a<b');
 });

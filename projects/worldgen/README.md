@@ -1,6 +1,6 @@
 # Worldgen project
 
-Set a world seed, the settlement rules and an area, run the graph, and inspect the minimap, the heightfield and the routes of that ground. [Worldgen](https://github.com/moritzbrantner/worldgen) generates all three with its `worldgen-studio` command. Studio writes the request, checks the files and shows them.
+Set a world seed, the biomes, the settlement rules and an area, run the graph, and inspect the minimap, the heightfield and the routes of that ground. [Worldgen](https://github.com/moritzbrantner/worldgen) generates all three with its `worldgen-studio` command. Studio writes the request, checks the files and shows them.
 
 ![The minimap, heightfield and routes of green hills in the Studio viewer](review/outputs.jpg)
 
@@ -9,6 +9,7 @@ Set a world seed, the settlement rules and an area, run the graph, and inspect t
 | Node | What it sets |
 | --- | --- |
 | **Seed** | The seed as typed on the Worldgen page. |
+| **Biome** | Where tundra, mountains, drylands and forest grow: five climate thresholds, each -1 to 1. The rest is plains. |
 | **Settlement Rules** | The density (0 is none, 1 is the default) and, as JSON, what differs from Worldgen's default rules. |
 | **World Plan** | The area's centre and half extent in metres, and the metres per pixel. It runs Worldgen. |
 
@@ -18,9 +19,11 @@ World Plan has three outputs:
 - **Heightfield**: a 16-bit greyscale PNG of the final ground. `manifest.json` gives the heights of black and white.
 - **Routes**: settlements, roads, streets and lanes, and the camera flight along the river, as JSON in world metres.
 
-There is no **Biome** node yet, because the command does not take biome rules. [worldgen#296](https://github.com/moritzbrantner/worldgen/issues/296) adds them.
+A changed biome moves the minimap, the heightfield (each biome has its own relief) and the settlements and ways. The grid, the lakes' places and the river's course stay.
 
-The ranges, the rule names and the file formats are in Worldgen's [Studio producer guide](https://github.com/moritzbrantner/worldgen/blob/main/docs/studio-producer.md). To print the default rules, run `cargo run --release -p worldgen-studio -- --print-default-rules` in `.producers/worldgen`.
+![Green hills with the default biomes and with the warmest tundra raised to -0.05](review/biomes.jpg)
+
+The ranges, the rule names and the file formats are in Worldgen's [Studio producer guide](https://github.com/moritzbrantner/worldgen/blob/main/docs/studio-producer.md). To print the defaults, run `cargo run --release -p worldgen-studio -- --print-default-biomes` or `--print-default-rules` in `.producers/worldgen`.
 
 ## Build and inspect
 
@@ -32,11 +35,11 @@ bun src/cli.mjs studio --project projects/worldgen/project.mjs --out ../artifact
 
 Open the printed address, change a node, **Apply** and **Run workflow**. The saved graph takes about 15 seconds. **Inspect world** opens the three maps. Point at one to mark the same place on the others.
 
-To compare seeds or densities, open **Variations** or use the command line:
+To compare seeds, biomes or densities, open **Variations** or use the command line:
 
 ```sh
 bun src/cli.mjs bake --project projects/worldgen/project.mjs --out ../artifacts/worldgen \
-  --vary "seed.seed=green hills,blue lake" --vary settlements.density=0..2
+  --vary "seed.seed=green hills,blue lake" --vary biomes.tundra.maxTemperature=-0.28,-0.05
 ```
 
 A run saves `minimap.png`, `heightfield.png`, `routes.json`, `request.json`, `manifest.json`, `explore.html` and the workflow with its receipt under `out/runs/<id>`. To replay the request without Studio, pass `request.json` to `worldgen-studio`.
@@ -61,5 +64,5 @@ Once `worldgen-studio` reads a new part of the request, add an entry to `sources
 ## Tests
 
 - `bun test projects/worldgen` needs no Worldgen. The hosted job runs `worldgen.test.mjs`. `project.test.mjs` also needs the built workflow packages.
-- `bun test ./test/worldgen.integration.mjs` runs the pinned Worldgen for about 90 seconds. `WORLDGEN_TEST_DIR` names another checkout.
+- `bun test ./test/worldgen.integration.mjs` runs the pinned Worldgen for about two minutes. `WORLDGEN_TEST_DIR` names another checkout.
 - `PLAYWRIGHT_MODULE=/abs/playwright/index.mjs heavy --gpu bun test/worldgen.browser.mjs` edits and runs the graph in the Studio, and saves screenshots under `artifacts/screenshots/`.

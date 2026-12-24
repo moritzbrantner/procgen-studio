@@ -13,6 +13,6 @@
   },
   "worldgen": {
     "repository": "https://github.com/moritzbrantner/worldgen",
-    "revision": "23555dfd0e70017955a092751cef1e0f22ac6167"
+    "revision": "cfff2ddece1f5a47a4453b72fbca1da8972da18b"
   }
 }

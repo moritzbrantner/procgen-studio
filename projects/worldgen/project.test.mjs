@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pinnedCheckout } from '../../src/producers.mjs';
 import { expandVariations } from '../../src/variations.mjs';
+import { sources } from './catalog.mjs';
 import { openProject } from './project.mjs';
 
 const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
@@ -17,14 +18,16 @@ test('compiles the saved graph and refuses broken wiring, settings and a checkou
     const project = await openProject({ out, 'workflow-editor': editor, 'workflow-runner': runner, worldgen: join(out, 'no-worldgen') }, resolve(import.meta.dir, '../..'));
     const saved = JSON.parse(await readFile(project.workflow, 'utf8'));
     const compiled = project.compile(JSON.stringify(saved));
-    expect(compiled.fields).toEqual({ 'worldgen.seed': { seed: 'green hills' }, 'worldgen.settlements': { settlements: { density: 1, rules: {} } },
+    expect(compiled.fields).toEqual({ 'worldgen.seed': { seed: 'green hills' },
+      'worldgen.biomes': { biomes: sources.find(({ template }) => template.kind === 'worldgen.biomes').template.data }, 'worldgen.settlements': { settlements: { density: 1, rules: {} } },
       'worldgen.plan': { area: { centre: [0, 0], halfExtent: 800 }, metresPerPixel: 2 } });
     const edit = change => { const copy = structuredClone(saved); change(copy.document); return JSON.stringify(copy); };
-    expect(() => project.compile(edit(doc => { doc.edges.pop(); }))).toThrow('Connect Seed and Settlement Rules to World Plan');
+    const world = doc => doc.nodes.find(node => node.id === 'world');
+    expect(() => project.compile(edit(doc => { doc.edges.pop(); }))).toThrow('Connect Seed, Biome and Settlement Rules to World Plan');
     expect(() => project.compile(edit(doc => { doc.edges[0].targetPortId = 'settlements'; }))).toThrow();
     expect(() => project.compile(edit(doc => { doc.nodes.push({ ...doc.nodes[0], id: 'second' }); }))).toThrow('Use one Seed node');
-    expect(() => project.compile(edit(doc => { doc.nodes[2].outputs.pop(); }))).toThrow('Invalid ports on World Plan');
-    expect(() => project.compile(edit(doc => { doc.nodes[2].data.halfExtent = '800'; }))).toThrow('halfExtent must be a number');
+    expect(() => project.compile(edit(doc => { world(doc).outputs.pop(); }))).toThrow('Invalid ports on World Plan');
+    expect(() => project.compile(edit(doc => { world(doc).data.halfExtent = '800'; }))).toThrow('halfExtent must be a number');
     const { variations } = expandVariations(saved, [{ key: 'seed.seed', values: 'green hills, blue lake' }, { key: 'settlements.density', values: '0..1' }]);
     expect(variations.map(({ file }) => project.compile(JSON.stringify(file)).fields['worldgen.seed'].seed)).toEqual(['green hills', 'green hills', 'blue lake', 'blue lake']);
     await expect(project.bake(compiled, crypto.randomUUID())).rejects.toThrow('has no worldgen-studio command');
