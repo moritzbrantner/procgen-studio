@@ -28,6 +28,7 @@ ${riverRoute.stills.map(({ name, frame }) => `<circle class="still" cx="${flight
   const { density, rules } = request.settlements;
   const facts = [
     ['Seed', request.seed],
+    ['Biomes', Object.entries(request.biomes).flatMap(([biome, limits]) => Object.entries(limits).map(([key, value]) => `${biome}.${key} ${value}`)).join(', ')],
     ['Settlement density', density],
     ['Changed rules', Object.keys(rules).length ? JSON.stringify(rules) : 'none'],
     ['Map', `x ${min[0]} to ${max[0]} m, z ${min[1]} to ${max[1]} m`],

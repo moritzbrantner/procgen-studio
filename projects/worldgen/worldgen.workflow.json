@@ -33,11 +33,51 @@
         }
       },
       {
+        "id": "biomes",
+        "kind": "worldgen.biomes",
+        "label": "Biome",
+        "x": 80,
+        "y": 260,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "biomes",
+            "label": "Biomes",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.biomes"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "tundra": {
+            "maxTemperature": -0.28
+          },
+          "alpine": {
+            "minContinentalness": 0.22,
+            "minRuggedness": -0.05
+          },
+          "drylands": {
+            "maxMoisture": -0.2
+          },
+          "forest": {
+            "minMoisture": 0.12
+          }
+        }
+      },
+      {
         "id": "settlements",
         "kind": "worldgen.settlements",
         "label": "Settlement Rules",
         "x": 80,
-        "y": 260,
+        "y": 440,
         "inputs": [],
         "outputs": [
           {
@@ -66,7 +106,7 @@
         "kind": "worldgen.plan",
         "label": "World Plan",
         "x": 460,
-        "y": 140,
+        "y": 230,
         "inputs": [
           {
             "id": "seed",
@@ -78,6 +118,21 @@
                   "type": {
                     "kind": "literal",
                     "value": "worldgen.seed"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "biomes",
+            "label": "Biomes",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "worldgen.biomes"
                   }
                 }
               }
@@ -161,6 +216,13 @@
         "sourcePortId": "seed",
         "targetNodeId": "world",
         "targetPortId": "seed"
+      },
+      {
+        "id": "biomes-to-world",
+        "sourceNodeId": "biomes",
+        "sourcePortId": "biomes",
+        "targetNodeId": "world",
+        "targetPortId": "biomes"
       },
       {
         "id": "settlements-to-world",

@@ -33,7 +33,7 @@ export async function openProject(values, studio) {
     load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'),
     buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.mjs'), project: {
       title: 'Worldgen', catalogName: 'Worldgen', saveName: 'worldgen.workflow.json', graphLabel: 'Worldgen workflow graph',
-      hostedHint: 'Set the seed, the settlement rules and the area, then run the workflow.',
+      hostedHint: 'Set the seed, the biomes, the settlement rules and the area, then run the workflow.',
       offlineHint: 'Edit the settings and save the workflow for the local studio.',
       viewerAction: 'Inspect world',
     } }),
@@ -62,7 +62,7 @@ export async function openProject(values, studio) {
     const edge = (source, target, port) => JSON.stringify([source, port, target, port]);
     const expected = sources.map(source => edge(one(source).id, world.id, source.template.outputs[0].id)).sort();
     const actual = document.edges.map(item => JSON.stringify([item.sourceNodeId, item.sourcePortId, item.targetNodeId, item.targetPortId])).sort();
-    if (!isDeepStrictEqual(actual, expected)) throw new Error(`Connect ${sources.map(source => source.template.label).join(' and ')} to World Plan, once each`);
+    if (!isDeepStrictEqual(actual, expected)) throw new Error(`Connect ${new Intl.ListFormat('en-GB').format(sources.map(source => source.template.label))} to World Plan, once each`);
     if (core.analyzeWorkflowEditorPortTypes(document).some(item => item.type === 'incompatible-port-type')) throw new Error('Incompatible Worldgen connection');
     return { file: { ...file, document }, graph: compiler.compileWorkflowEditorDocument(document), fields };
   }

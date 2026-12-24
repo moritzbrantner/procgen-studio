@@ -1,7 +1,7 @@
 // Node templates and settings for the Worldgen project. Pure: shared by the adapter, the browser editor and the tests.
 // Each source node fills one part of the request that Worldgen's worldgen-studio command reads (docs/studio-producer.md
-// in Worldgen), and World Plan runs the command. Worldgen checks the values, so its limits are not repeated here. To add
-// a source, such as biome rules once the command reads them, add an entry to `sources`.
+// in Worldgen), and World Plan runs the command. Worldgen checks the values; a `min` or `max` here only guides the form. To
+// add a source, add an entry to `sources`.
 
 const tagged = kind => ({ kind: 'object', properties: { kind: { type: { kind: 'literal', value: kind } } } });
 const port = (id, label) => ({ id, label, type: tagged('worldgen.' + id) });
@@ -18,6 +18,18 @@ function number(value, label) {
   return value;
 }
 
+/** Worldgen's default biome rules: what `worldgen-studio --print-default-biomes` prints. The integration test compares them. */
+const biomeDefaults = {
+  tundra: { maxTemperature: -0.28 },
+  alpine: { minContinentalness: 0.22, minRuggedness: -0.05 },
+  drylands: { maxMoisture: -0.2 },
+  forest: { minMoisture: 0.12 },
+};
+const biomeField = (path, label, description) => {
+  const [biome, key] = path.split('.');
+  return { path, label, kind: 'number', defaultValue: biomeDefaults[biome][key], required: true, min: -1, max: 1, step: 0.01, slider: true, description };
+};
+
 /** The nodes that feed World Plan. `request` turns a node's settings into its fields of the request. */
 export const sources = [
   {
@@ -31,6 +43,28 @@ export const sources = [
       const { seed } = only(data, ['seed'], 'Seed');
       if (typeof seed !== 'string' || !seed.trim()) throw new Error('Seed: give the world seed as text');
       return { seed };
+    },
+  },
+  {
+    template: {
+      id: 'worldgen.biomes', kind: 'worldgen.biomes', label: 'Biome', category: 'Worldgen',
+      data: biomeDefaults, inputs: [], outputs: [port('biomes', 'Biomes')],
+      inspectorFields: [
+        { ...biomeField('tundra.maxTemperature', 'Tundra: warmest', 'The highest temperature that is still tundra. Higher gives more. Tundra goes before every other biome.'),
+          inlinePort: { direction: 'output', id: 'biomes' } },
+        biomeField('alpine.minContinentalness', 'Mountains: least continentalness', 'Lower gives more mountains, where the ground is also rugged enough.'),
+        biomeField('alpine.minRuggedness', 'Mountains: least ruggedness', 'Lower gives more mountains, where the ground is also far enough inland.'),
+        biomeField('drylands.maxMoisture', 'Drylands: highest moisture', 'Higher gives more drylands.'),
+        biomeField('forest.minMoisture', 'Forest: least moisture', 'Lower gives more forest. At least the drylands\' highest moisture; what lies between the two is plains.'),
+      ],
+    },
+    request(data) {
+      only(data, Object.keys(biomeDefaults), 'Biome');
+      for (const [biome, defaults] of Object.entries(biomeDefaults)) {
+        const rules = only(data[biome], Object.keys(defaults), `Biome: ${biome}`);
+        for (const key of Object.keys(defaults)) number(rules[key], `Biome: ${biome}.${key}`);
+      }
+      return { biomes: data };
     },
   },
   {

@@ -96,6 +96,29 @@ test('another seed moves the ground and keeps the grid', async () => {
   expect(moved).toBeGreaterThan(100);
 }, 2 * minutes);
 
+test('the Biome node starts from the producer\'s defaults', async () => {
+  const child = Bun.spawnSync(['cargo', 'run', '--release', '--quiet', '-p', 'worldgen-studio', '--', '--print-default-biomes'], { cwd: checkouts.worldgen });
+  expect(first.request.biomes).toEqual(JSON.parse(child.stdout.toString()));
+}, minutes);
+
+test('more tundra greys the minimap where it grows, and the seed, the grid, the river\'s course and the other settings stay', async () => {
+  const cold = await run(({ biomes }) => { biomes.tundra.maxTemperature = -0.05; });
+  expect(cold.minimap.equals(first.minimap)).toBe(false);
+  expect(cold.request).toEqual({ ...first.request, biomes: { ...first.request.biomes, tundra: { maxTemperature: -0.05 } } });
+  expect(cold.manifest.grid).toEqual(first.manifest.grid);
+  const course = ({ routes }) => routes.riverRoute.poses.map(({ position: [x, , z] }) => [x, z]);
+  expect(course(cold)).toEqual(course(first));
+
+  // Of the minimap's ground colours only tundra is a grey with a little green. Shading keeps the proportions.
+  const isTundra = ([red, green, blue]) => Math.abs(blue / red - 1) < 0.08 && green / red > 1.06 && green / red < 1.22;
+  const points = Array.from({ length: 6400 }, (_, index) => [-790 + (index % 80) * 20.5, -790 + Math.floor(index / 80) * 20.5]);
+  const before = points.filter(point => isTundra(first.colour(point))), after = points.filter(point => isTundra(cold.colour(point)));
+  expect(before.length).toBeGreaterThan(500);
+  expect(after.length).toBeGreaterThan(before.length * 1.5);
+  // The threshold only adds tundra: what was tundra stays, but for a few points under a moved way.
+  expect(before.filter(point => isTundra(cold.colour(point))).length / before.length).toBeGreaterThan(0.95);
+}, 2 * minutes);
+
 test('without settlements the ways leave the minimap, and the ground, the grid and the river flight stay', async () => {
   const empty = await run(({ settlements }) => { settlements.density = 0; });
   expect(empty.routes.settlements).toEqual([]);
@@ -124,9 +147,14 @@ test('a changed rule moves the ways, and a refused one names its field and leave
   expect(countPosesOnMap(small.routes, small.manifest.grid.bounds)).toBeLessThan(1800);
 
   const before = await readdir(join(out, 'runs'));
-  const refused = await bake(({ settlements }) => { settlements.rules = { region: { cell: 1 } }; });
-  expect(refused.code).not.toBe(0);
-  expect(refused.stderr).toContain('settlements.rules.region.cell');
+  for (const [field, change] of [
+    ['settlements.rules.region.cell', ({ settlements }) => { settlements.rules = { region: { cell: 1 } }; }],
+    ['biomes.forest.minMoisture', ({ biomes }) => { biomes.forest.minMoisture = -0.5; }],
+  ]) {
+    const refused = await bake(change);
+    expect(refused.code).not.toBe(0);
+    expect(refused.stderr).toContain(field);
+  }
   expect(await readdir(join(out, 'runs'))).toEqual(before);
   expect((await readdir(out)).filter(name => name.startsWith('.building-'))).toEqual([]);
 }, 3 * minutes);

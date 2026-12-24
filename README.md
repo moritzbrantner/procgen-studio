@@ -78,7 +78,7 @@ bun src/cli.mjs studio --project projects/field-path/project.mjs \
 
 ## Plan a world
 
-Set a world seed, the settlement rules and an area, and Worldgen generates its minimap, heightfield and routes. Studio shows the three side by side. No Blender or GPU is needed. [Worldgen workflow, outputs and replay](projects/worldgen/README.md)
+Set a world seed, the biomes, the settlement rules and an area, and Worldgen generates its minimap, heightfield and routes. Studio shows the three side by side. No Blender or GPU is needed. [Worldgen workflow, outputs and replay](projects/worldgen/README.md)
 
 ```sh
 bun src/cli.mjs studio --project projects/worldgen/project.mjs --out ../artifacts/worldgen --port 4787
