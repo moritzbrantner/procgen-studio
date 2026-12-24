@@ -11,10 +11,13 @@ export const starterKind = 'geometry.starter';
 export const valueKindPrefix = 'geometry.value.';
 const category = 'Geometry Nodes library';
 /** Palette sections of the producer's steps that are not node groups, by the family the listing gives them. */
-const familyCategories = { world_sources: 'World assets', mesh_operations: 'Mesh operations' };
+const familyCategories = { world_sources: 'World assets', mesh_operations: 'Mesh operations', materials: 'Materials', shading: 'Materials' };
 
-/** The geometry kinds a socket declares (asset-tooling#1106): one component, or `any` for every component. */
-export const geometryKinds = ['mesh', 'curve', 'points', 'instances', 'any'];
+/**
+ * The kinds of what an edge carries as files (asset-tooling#1106): one geometry component, `any` for every component, or
+ * `material` (asset-tooling#1309), which is the kind of a MATERIAL socket and of no geometry.
+ */
+export const geometryKinds = ['mesh', 'curve', 'points', 'instances', 'any', 'material'];
 const literal = value => ({ kind: 'literal', value });
 /**
  * Geometry crosses edges as a tagged object. Graphs saved before sockets had kinds carry this untyped port type on every
@@ -23,31 +26,41 @@ const literal = value => ({ kind: 'literal', value });
 export const untypedGeometryType = { kind: 'object', properties: { kind: { type: literal('geometry') } } };
 /**
  * The producer's accept rule (asset-tooling geometryKindAccepts): equal kinds, `any` on either side, or instances into a
- * mesh input (an input realizes them). The browser editor applies it through the port types below; headless
- * compilation calls the producer's own function. test/geometry.integration.mjs checks that all three agree on every pair.
+ * mesh input (an input realizes them). A material feeds a material and nothing else, `any` included. The browser editor
+ * applies it through the port types below; headless compilation calls the producer's own function.
+ * test/geometry.integration.mjs checks that all three agree on every pair.
  */
-export const geometryKindAccepts = (input, output) =>
-  input === 'any' || output === 'any' || input === output || (input === 'mesh' && output === 'instances');
+export const geometryKindAccepts = (input, output) => input === 'material' || output === 'material' ? input === output
+  : input === 'any' || output === 'any' || input === output || (input === 'mesh' && output === 'instances');
 /**
- * The port type of a geometry socket of a kind. An output carries its kind as a literal, or `any`, which every input
- * accepts (the producer checks its content when it runs). An input admits the kinds it accepts: `any` admits everything,
- * and `mesh` also admits instances. The editor's type check therefore applies the producer's rule.
+ * The port type of a geometry or material socket of a kind. An output carries its kind as a literal, or `any`, which
+ * every geometry input accepts (the producer checks its content when it runs). An input admits the kinds it accepts:
+ * `any` admits every geometry, and `mesh` also admits instances. A material has a tag of its own, so it fits no geometry
+ * port. The editor's type check therefore applies the producer's rule.
  */
 export function geometryPortType(kind, direction) {
+  if (kind === 'material') return { kind: 'object', properties: { kind: { type: literal('material') } } };
   const accepted = direction === 'output' ? (kind === 'any' ? { kind: 'any' } : literal(kind))
     : kind === 'any' ? { kind: 'unknown' }
       : { kind: 'union', types: geometryKinds.filter(output => output !== 'any' && geometryKindAccepts(kind, output)).map(literal) };
   return { kind: 'object', properties: { kind: { type: literal('geometry') }, geometryKind: { type: accepted } } };
 }
-export const geometryBadge = kind => `geometry · ${kind}`;
+/** The editor shows the part after the dot as the port's type. */
+export const geometryBadge = kind => kind === 'material' ? 'shader · material' : `geometry · ${kind}`;
+const portTag = port => port?.type?.kind === 'object' ? port.type.properties?.kind?.type?.value : undefined;
 /** Whether a port carries geometry, typed or saved before kinds; value ports are never objects. */
-export const isGeometryPort = port => port?.type?.kind === 'object' && port.type.properties?.kind?.type?.value === 'geometry';
-/** A socket's geometry kind; a listing from before kinds (asset-tooling#1106) has none, which means `any`. */
-export const socketGeometryKind = socket => socket.geometryKind ?? 'any';
+export const isGeometryPort = port => portTag(port) === 'geometry';
+/** Whether a port carries another node's output files, a geometry or a material, and so has no inspector field. */
+const isFilePort = port => isGeometryPort(port) || portTag(port) === 'material';
+/** Whether a socket takes or gives files, not a value. */
+export const isFileSocket = socket => socket.type === 'GEOMETRY' || socket.type === 'MATERIAL';
+/** A file socket's kind; a geometry listed from before kinds (asset-tooling#1106) has none, which means `any`. */
+export const socketGeometryKind = socket => socket.type === 'MATERIAL' ? 'material' : socket.geometryKind ?? 'any';
 const numberList = { kind: 'array', element: { kind: 'number' } };
 /** Port types of the value sockets a group can expose, with the Studio inspector field that edits each. */
 export const socketTypes = {
   GEOMETRY: { badge: 'geometry' },
+  MATERIAL: { badge: 'shader · material' },
   FLOAT: { type: { kind: 'number' }, badge: 'float', field: 'number' },
   INT: { type: { kind: 'number' }, badge: 'integer', field: 'number' },
   BOOLEAN: { type: { kind: 'boolean' }, badge: 'boolean', field: 'boolean' },
@@ -93,14 +106,14 @@ const describeType = socket => socketTypes[socket.type]?.badge ?? String(socket.
 const show = value => JSON.stringify(value);
 
 function port(socket) {
-  const geometry = socket.type === 'GEOMETRY';
-  const kind = geometry ? socketGeometryKind(socket) : undefined;
-  const type = geometry ? geometryPortType(kind, socket.direction === 'output' ? 'output' : 'input') : socketTypes[socket.type].type;
-  const badge = geometry ? geometryBadge(kind) : socketTypes[socket.type].badge;
+  const kind = isFileSocket(socket) ? socketGeometryKind(socket) : undefined;
+  const type = kind ? geometryPortType(kind, socket.direction === 'output' ? 'output' : 'input') : socketTypes[socket.type].type;
+  const badge = kind ? geometryBadge(kind) : socketTypes[socket.type].badge;
   return {
     id: socketKey(socket.name), label: socket.name, type, badge,
-    // Any input may stay unconnected: a value falls back to the node's setting, a geometry to empty geometry.
-    ...(socket.direction === 'output' ? {} : { optional: true }),
+    // An input may stay unconnected: a value falls back to the node's setting, a geometry to empty geometry. A material
+    // has nothing to fall back to, so it is needed.
+    ...(socket.direction === 'output' || kind === 'material' ? {} : { optional: true }),
     ...(socket.description ? { description: socket.description } : {}),
   };
 }
@@ -126,10 +139,10 @@ function studioDiagnostics(group) {
     const keys = new Map();
     for (const socket of sockets) {
       if (!socketTypes[socket.type]) problems.push(`${side} socket '${socket.name}' has unsupported type ${socket.type}`);
-      if (socket.type === 'GEOMETRY' && !geometryKinds.includes(socketGeometryKind(socket))) {
+      if (socket.type === 'GEOMETRY' && (socket.geometryKind === 'material' || !geometryKinds.includes(socketGeometryKind(socket)))) {
         problems.push(`${side} socket '${socket.name}' has unknown geometry kind ${show(socket.geometryKind)}`);
       }
-      if (side === 'output' && socket.type !== 'GEOMETRY') problems.push(`output socket '${socket.name}' is ${socket.type}, not geometry`);
+      if (side === 'output' && !isFileSocket(socket)) problems.push(`output socket '${socket.name}' is ${socket.type}, not geometry or a material`);
       const key = socketKey(socket.name);
       if (keys.has(key)) problems.push(`${side} sockets '${keys.get(key)}' and '${socket.name}' both become the port ${key}`);
       keys.set(key, socket.name);
@@ -181,7 +194,7 @@ export function createGeometryCatalog(listing) {
       ...studioDiagnostics(group), ...(kinds.has(kind) ? [`another group already uses the node kind ${kind}`] : [])];
     kinds.add(kind);
     if (diagnostics.length) { unsupported.push({ name: group.name, kind, diagnostics: [...new Set(diagnostics)] }); continue; }
-    const values = group.inputs.filter(socket => socket.type !== 'GEOMETRY');
+    const values = group.inputs.filter(socket => !isFileSocket(socket));
     // `sha256` is the whole library's, which every new group changes; `digest` is this group's own.
     const data = { [libraryKey]: group.digest ? { ...library, digest: group.digest } : library };
     for (const socket of values) if (socket.default !== null && socket.default !== undefined) data[socketKey(socket.name)] = socket.default;
@@ -268,7 +281,7 @@ export function reviewGeometryDocument(document, catalog) {
         }
       }
     }
-    const inputs = new Set(template.inputs.filter(port => !isGeometryPort(port)).map(port => port.id));
+    const inputs = new Set(template.inputs.filter(port => !isFilePort(port)).map(port => port.id));
     for (const [key, value] of values) {
       if (!inputs.has(key) && !reported.has(key)) changes.push(`the setting ${key} = ${show(value)} has no input socket`);
     }
@@ -306,7 +319,7 @@ export function replaceGeometryNode(document, catalog, id, kind, to = {}) {
   if (!old) throw new Error(`The graph has no node ${id}`);
   const newId = to.id ?? id;
   if (newId !== id && document.nodes.some(node => node.id === newId)) throw new Error(`The graph already has a node ${newId}`);
-  const values = new Set(template.inputs.filter(port => !isGeometryPort(port)).map(port => port.id));
+  const values = new Set(template.inputs.filter(port => !isFilePort(port)).map(port => port.id));
   // `to.keep` carries every setting of the old node over, for the same group at a newer library: all of them or none.
   const kept = to.keep ? Object.fromEntries(Object.entries(isObject(old.data) ? old.data : {}).filter(([key]) => key !== libraryKey)) : {};
   for (const key of Object.keys({ ...kept, ...to.settings })) {
@@ -379,7 +392,7 @@ export function geometryConnectionErrors(document, catalog, accepts = geometryKi
   const groups = new Map(catalog.groups.map(group => [group.kind, group]));
   const socketKind = (node, side, portId) => {
     const sockets = groups.get(node?.kind)?.[side];
-    const socket = sockets?.find(item => item.type === 'GEOMETRY' && socketKey(item.name) === portId);
+    const socket = sockets?.find(item => isFileSocket(item) && socketKey(item.name) === portId);
     return socket ? socketGeometryKind(socket) : undefined;
   };
   const errors = [];
@@ -393,7 +406,7 @@ export function geometryConnectionErrors(document, catalog, accepts = geometryKi
     const from = starter ? `${source.label ?? source.kind} (${source.id}) → Geometry (${starter.label}: ${output})`
       : `${source.label ?? source.kind} (${source.id}) → ${source.outputs?.find(port => port.id === edge.sourcePortId)?.label ?? edge.sourcePortId} (${geometryBadge(output)})`;
     const to = `${target.label ?? target.kind} (${target.id}) → ${target.inputs?.find(port => port.id === edge.targetPortId)?.label ?? edge.targetPortId} (${geometryBadge(input)})`;
-    errors.push(`Incompatible geometry connection: ${from} cannot feed ${to}, which takes ${input} geometry.`);
+    errors.push(`Incompatible geometry connection: ${from} cannot feed ${to}, which takes ${input === 'material' ? 'a material' : `${input} geometry`}.`);
   }
   return errors;
 }
@@ -404,19 +417,19 @@ export const catalogNotices = catalog => catalog.unsupported.map(entry =>
 
 /**
  * The runGeometryNodeGroup request of one group node: every value input from a connected value node or the node's own
- * setting (in the group's socket order), and every geometry input from the connected node's output files (`null`
- * when unconnected, which the producer treats as empty geometry).
+ * setting (in the group's socket order), and every geometry and material input from the connected node's output files
+ * (`null` when unconnected, which the producer treats as empty geometry and refuses for a material).
  */
 export function groupRequest(group, node, inputs = {}, blenderVersion) {
   const data = isObject(node.data) ? node.data : {};
   const values = {}, geometry = {};
   for (const socket of group.inputs) {
     const key = socketKey(socket.name);
-    if (socket.type === 'GEOMETRY') {
-      const given = inputs[key];
+    if (isFileSocket(socket)) {
+      const given = inputs[key], kind = socket.type === 'MATERIAL' ? 'material' : 'geometry';
       if (given === undefined || given === null) { geometry[socket.name] = null; continue; }
-      if (!isObject(given) || given.kind !== 'geometry' || typeof given.glb !== 'string') {
-        throw new Error(`${node.label ?? node.id}: input '${socket.name}' expects geometry`);
+      if (!isObject(given) || given.kind !== kind || typeof given.glb !== 'string') {
+        throw new Error(`${node.label ?? node.id}: input '${socket.name}' expects ${kind === 'material' ? 'a material' : 'geometry'}`);
       }
       geometry[socket.name] = { glb: given.glb, ...(given.sidecar ? { sidecar: given.sidecar } : {}) };
     } else if (Object.hasOwn(inputs, key)) {

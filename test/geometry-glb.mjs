@@ -1,6 +1,7 @@
 // A small, independent GLB reader for the Geometry tests: world-space triangles of every mesh primitive (float
 // positions, any index type, node TRS or matrix hierarchy). It shares no code with the producer or the viewer, so a
-// test can measure output geometry without asking either to certify itself.
+// test can measure output geometry without asking either to certify itself. bakedSurface reads baked maps the same way.
+import { PNG } from 'pngjs';
 
 const components = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
 const sizes = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 };
@@ -142,6 +143,44 @@ export function pointTriangleDistance(p, [a, b, c]) {
   const denominator = 1 / (va + vb + vc);
   const v = vb * denominator, w = vc * denominator;
   return at([a[0] + ab[0] * v + ac[0] * w, a[1] + ab[1] * v + ac[1] * w, a[2] + ab[2] * v + ac[2] * w]);
+}
+
+const linear = value => (value /= 255) <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+
+/**
+ * What the baked maps of a one-material mesh show, read where the surface is: the base colour (linear) and roughness
+ * texels under every triangle's centroid, weighted by the triangle's area. `spread` is the standard deviation, 0 for a
+ * map with one value everywhere.
+ */
+export function bakedSurface(bytes) {
+  const glb = parseGlb(bytes), { json, bin } = glb;
+  if (json.materials?.length !== 1) throw new Error('Expected one baked material');
+  const { pbrMetallicRoughness: pbr } = json.materials[0];
+  if ([...(pbr.baseColorFactor ?? []), pbr.roughnessFactor ?? 1].some(factor => factor !== 1)) throw new Error('A baked material keeps its values in its maps');
+  const map = slot => {
+    if (!slot) throw new Error('The material has no baked maps');
+    const { byteOffset = 0, byteLength } = json.bufferViews[json.images[json.textures[slot.index].source].bufferView];
+    const png = PNG.sync.read(Buffer.from(bin.subarray(byteOffset, byteOffset + byteLength)));
+    const texel = (at, size) => Math.min(size - 1, Math.max(0, Math.floor(at * size)));
+    return ([u, v]) => png.data.subarray(4 * (texel(v, png.height) * png.width + texel(u, png.width)));
+  };
+  const colorAt = map(pbr.baseColorTexture), packedAt = map(pbr.metallicRoughnessTexture);
+  const samples = [];
+  for (const mesh of json.meshes) for (const primitive of mesh.primitives) {
+    const positions = accessor(glb, primitive.attributes.POSITION), uvs = accessor(glb, primitive.attributes.TEXCOORD_0);
+    const indices = accessor(glb, primitive.indices);
+    for (let i = 0; i < indices.length; i += 3) {
+      const corners = indices.slice(i, i + 3), [a, b, c] = corners.map(index => positions[index]);
+      const uv = [0, 1].map(axis => corners.reduce((sum, index) => sum + uvs[index][axis] / 3, 0));
+      const color = colorAt(uv);
+      samples.push({ area: Math.hypot(...cross(sub(b, a), sub(c, a))) / 2, values: [linear(color[0]), linear(color[1]), linear(color[2]), packedAt(uv)[1] / 255] });
+    }
+  }
+  const total = samples.reduce((sum, sample) => sum + sample.area, 0);
+  const average = of => samples.reduce((sum, sample) => sum + sample.area * of(sample.values), 0) / total;
+  const mean = [0, 1, 2, 3].map(channel => average(values => values[channel]));
+  const spread = mean.map((middle, channel) => Math.sqrt(average(values => (values[channel] - middle) ** 2)));
+  return { color: mean.slice(0, 3), roughness: mean[3], spread: { color: spread.slice(0, 3), roughness: spread[3] } };
 }
 
 export const distanceToMesh = (p, triangles) => triangles.reduce((min, triangle) => Math.min(min, pointTriangleDistance(p, triangle)), Infinity);

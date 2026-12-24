@@ -1,0 +1,381 @@
+[
+  {
+    "description": "Weathered rock: uneven patches, a coarse grain and thin cracks. A solid pattern that needs no UVs.",
+    "diagnostics": [],
+    "family": "materials",
+    "inputs": [
+      {
+        "default": [
+          0.3,
+          0.28,
+          0.25,
+          1
+        ],
+        "description": "The material's mean colour, linear.",
+        "geometryKind": null,
+        "identifier": "Socket_0",
+        "max": null,
+        "min": null,
+        "name": "Color",
+        "subtype": null,
+        "supported": true,
+        "type": "RGBA"
+      },
+      {
+        "default": 0.9,
+        "description": "The material's mean roughness.",
+        "geometryKind": null,
+        "identifier": "Socket_1",
+        "max": 1,
+        "min": 0,
+        "name": "Roughness",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.8,
+        "description": "Metres across a weathered patch.",
+        "geometryKind": null,
+        "identifier": "Socket_2",
+        "max": 100,
+        "min": 0.005,
+        "name": "Size",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.5,
+        "description": "How dark and deep the cracks are. 0 leaves none.",
+        "geometryKind": null,
+        "identifier": "Socket_3",
+        "max": 1,
+        "min": 0,
+        "name": "Cracks",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.03,
+        "description": "Metres between the deepest and the highest point of the baked relief. 0 is smooth.",
+        "geometryKind": null,
+        "identifier": "Socket_4",
+        "max": 0.5,
+        "min": 0,
+        "name": "Relief",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0,
+        "description": "Another seed moves the pattern elsewhere.",
+        "geometryKind": null,
+        "identifier": "Socket_5",
+        "max": 16777215,
+        "min": 0,
+        "name": "Seed",
+        "subtype": null,
+        "supported": true,
+        "type": "INT"
+      }
+    ],
+    "name": "Stone Material",
+    "outputs": [
+      {
+        "default": null,
+        "description": "The material, for a material input. Bake Maps turns it into maps.",
+        "geometryKind": "material",
+        "identifier": "Material",
+        "max": null,
+        "min": null,
+        "name": "Material",
+        "subtype": null,
+        "supported": true,
+        "type": "MATERIAL"
+      }
+    ],
+    "role": "group",
+    "supported": true,
+    "digest": "eee3258b58211269d0371d7108f1df5b9e89ff9cdd422f1a8655fdc4008c4ab6"
+  },
+  {
+    "description": "Solid timber: growth rings round a grain axis, with fibres along it. Cut ends show the rings, sides the grain.",
+    "diagnostics": [],
+    "family": "materials",
+    "inputs": [
+      {
+        "default": [
+          0.22,
+          0.125,
+          0.065,
+          1
+        ],
+        "description": "The material's mean colour, linear.",
+        "geometryKind": null,
+        "identifier": "Socket_0",
+        "max": null,
+        "min": null,
+        "name": "Color",
+        "subtype": null,
+        "supported": true,
+        "type": "RGBA"
+      },
+      {
+        "default": 0.75,
+        "description": "The material's mean roughness.",
+        "geometryKind": null,
+        "identifier": "Socket_1",
+        "max": 1,
+        "min": 0,
+        "name": "Roughness",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.03,
+        "description": "Metres between two growth rings.",
+        "geometryKind": null,
+        "identifier": "Socket_2",
+        "max": 100,
+        "min": 0.005,
+        "name": "Size",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 2,
+        "description": "The axis the fibres run along: 0 is X, 1 is Y, 2 is Z, up.",
+        "geometryKind": null,
+        "identifier": "Socket_3",
+        "max": 2,
+        "min": 0,
+        "name": "Grain Axis",
+        "subtype": null,
+        "supported": true,
+        "type": "INT"
+      },
+      {
+        "default": 0.55,
+        "description": "How dark the late wood of a ring is.",
+        "geometryKind": null,
+        "identifier": "Socket_4",
+        "max": 1,
+        "min": 0,
+        "name": "Contrast",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.004,
+        "description": "Metres between the deepest and the highest point of the baked relief. 0 is smooth.",
+        "geometryKind": null,
+        "identifier": "Socket_5",
+        "max": 0.5,
+        "min": 0,
+        "name": "Relief",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0,
+        "description": "Another seed moves the pattern elsewhere.",
+        "geometryKind": null,
+        "identifier": "Socket_6",
+        "max": 16777215,
+        "min": 0,
+        "name": "Seed",
+        "subtype": null,
+        "supported": true,
+        "type": "INT"
+      }
+    ],
+    "name": "Wood Material",
+    "outputs": [
+      {
+        "default": null,
+        "description": "The material, for a material input. Bake Maps turns it into maps.",
+        "geometryKind": "material",
+        "identifier": "Material",
+        "max": null,
+        "min": null,
+        "name": "Material",
+        "subtype": null,
+        "supported": true,
+        "type": "MATERIAL"
+      }
+    ],
+    "role": "group",
+    "supported": true,
+    "digest": "eee3258b58211269d0371d7108f1df5b9e89ff9cdd422f1a8655fdc4008c4ab6"
+  },
+  {
+    "description": "Lime plaster laid by hand: soft trowel swells, a fine sand grain, stains and hairline cracks.",
+    "diagnostics": [],
+    "family": "materials",
+    "inputs": [
+      {
+        "default": [
+          0.62,
+          0.55,
+          0.44,
+          1
+        ],
+        "description": "The material's mean colour, linear.",
+        "geometryKind": null,
+        "identifier": "Socket_0",
+        "max": null,
+        "min": null,
+        "name": "Color",
+        "subtype": null,
+        "supported": true,
+        "type": "RGBA"
+      },
+      {
+        "default": 0.92,
+        "description": "The material's mean roughness.",
+        "geometryKind": null,
+        "identifier": "Socket_1",
+        "max": 1,
+        "min": 0,
+        "name": "Roughness",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.9,
+        "description": "Metres across one swell of the trowel.",
+        "geometryKind": null,
+        "identifier": "Socket_2",
+        "max": 100,
+        "min": 0.005,
+        "name": "Size",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.4,
+        "description": "How far weather has stained the plaster. 0 leaves it clean.",
+        "geometryKind": null,
+        "identifier": "Socket_3",
+        "max": 1,
+        "min": 0,
+        "name": "Stains",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.35,
+        "description": "How dark and deep the hairline cracks are. 0 leaves none.",
+        "geometryKind": null,
+        "identifier": "Socket_4",
+        "max": 1,
+        "min": 0,
+        "name": "Cracks",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0.012,
+        "description": "Metres between the deepest and the highest point of the baked relief. 0 is smooth.",
+        "geometryKind": null,
+        "identifier": "Socket_5",
+        "max": 0.5,
+        "min": 0,
+        "name": "Relief",
+        "subtype": null,
+        "supported": true,
+        "type": "FLOAT"
+      },
+      {
+        "default": 0,
+        "description": "Another seed moves the pattern elsewhere.",
+        "geometryKind": null,
+        "identifier": "Socket_6",
+        "max": 16777215,
+        "min": 0,
+        "name": "Seed",
+        "subtype": null,
+        "supported": true,
+        "type": "INT"
+      }
+    ],
+    "name": "Plaster Material",
+    "outputs": [
+      {
+        "default": null,
+        "description": "The material, for a material input. Bake Maps turns it into maps.",
+        "geometryKind": "material",
+        "identifier": "Material",
+        "max": null,
+        "min": null,
+        "name": "Material",
+        "subtype": null,
+        "supported": true,
+        "type": "MATERIAL"
+      }
+    ],
+    "role": "group",
+    "supported": true,
+    "digest": "eee3258b58211269d0371d7108f1df5b9e89ff9cdd422f1a8655fdc4008c4ab6"
+  },
+  {
+    "description": "Give a whole mesh one material in place of its own. The material keeps its nodes until Bake Maps turns them into maps; until then the mesh shows its plain colour.",
+    "diagnostics": [],
+    "family": "shading",
+    "inputs": [
+      {
+        "default": null,
+        "description": "The mesh, in metres.",
+        "geometryKind": "mesh",
+        "identifier": "Socket_0",
+        "max": null,
+        "min": null,
+        "name": "Mesh",
+        "subtype": null,
+        "supported": true,
+        "type": "GEOMETRY"
+      },
+      {
+        "default": null,
+        "description": "The material, from a material group such as Stone Material.",
+        "geometryKind": "material",
+        "identifier": "Socket_1",
+        "max": null,
+        "min": null,
+        "name": "Material",
+        "subtype": null,
+        "supported": true,
+        "type": "MATERIAL"
+      }
+    ],
+    "name": "Set Material",
+    "outputs": [
+      {
+        "default": null,
+        "description": "The mesh with the material.",
+        "geometryKind": "mesh",
+        "identifier": "Socket_2",
+        "max": null,
+        "min": null,
+        "name": "Mesh",
+        "subtype": null,
+        "supported": true,
+        "type": "GEOMETRY"
+      }
+    ],
+    "role": "group",
+    "supported": true,
+    "digest": "c836caabafa2223a29bbd16f4d9fd264ea98610be8375a57532d2718e4a3f0b9"
+  }
+]

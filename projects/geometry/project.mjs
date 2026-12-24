@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { buildAuthor } from '../../src/author.mjs';
 import { openProducers } from '../../src/producers.mjs';
 import {
-  createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, libraryKey,
+  createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, isFileSocket, libraryKey,
   outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
 } from './catalog.mjs';
 import { buildKit, loadProducer } from './producer.mjs';
@@ -120,13 +120,17 @@ export async function openProject(values, studio) {
     // The producer's own check of every node's values (types, limits, unsupported sockets) before anything runs.
     for (const node of groupNodes) {
       const group = groups.get(node.kind);
-      const allowed = new Set([libraryKey, ...group.inputs.filter(socket => socket.type !== 'GEOMETRY').map(socket => socketKey(socket.name))]);
+      const allowed = new Set([libraryKey, ...group.inputs.filter(socket => !isFileSocket(socket)).map(socket => socketKey(socket.name))]);
       const extra = Object.keys(isObject(node.data) ? node.data : {}).find(key => !allowed.has(key));
       if (extra) throw new Error(`${name(node)} has no input called ${extra}`);
       const connected = {};
       for (const edge of document.edges.filter(item => item.targetNodeId === node.id)) {
         const source = nodes.get(edge.sourceNodeId);
         if (source.kind.startsWith(valueKindPrefix)) connected[edge.targetPortId] = source.data.value;
+        // The files do not exist yet. Naming the connection lets the check refuse a material input without one.
+        else if (group.inputs.some(socket => socket.type === 'MATERIAL' && socketKey(socket.name) === edge.targetPortId)) {
+          connected[edge.targetPortId] = { kind: 'material', glb: `${source.id}.${edge.sourcePortId}` };
+        }
       }
       try {
         producer.check({ ...group, supported: true, diagnostics: [] }, groupRequest(group, node, connected));
@@ -156,7 +160,7 @@ export async function openProject(values, studio) {
           const node = saved.get(nodeId);
           const label = `${group.name} (${node.label === group.name ? nodeId : node.label})`;
           const request = groupRequest(group, node, inputs, catalog.blenderVersion);
-          const received = group.inputs.filter(socket => socket.type === 'GEOMETRY')
+          const received = group.inputs.filter(isFileSocket)
             .map(socket => `${socket.name} ← ${describeInput(inputs[socketKey(socket.name)])}`);
           notify(`${label}: run with ${received.length ? received.join(', ') : 'no geometry inputs'}`);
           const work = join(stage, 'nodes', stem(nodeId));
@@ -174,8 +178,11 @@ export async function openProject(values, studio) {
             const sidecar = await copy(produced.sidecar.path, `${base}.${key}.geometry.json`);
             if (glb.sha256 !== produced.glb.sha256 || sidecar.sha256 !== produced.sidecar.sha256) throw new Error(`${label}: ${socket.name} changed while it was copied`);
             const sidecarDocument = producer.parseSidecar(JSON.parse(await readFile(join(stage, sidecar.path), 'utf8')));
-            outputs.push({ socket: socket.name, key, glb, sidecar, summary: produced.summary, description: describeGeometry(sidecarDocument) });
-            values[socketKey(socket.name)] = { kind: 'geometry', node: nodeId, socket: socket.name,
+            // A material's files hold no geometry: the group's plain colour, with the record that Bake Maps rebuilds it from.
+            const material = socket.type === 'MATERIAL';
+            outputs.push({ socket: socket.name, key, glb, sidecar, summary: produced.summary, ...(material ? { material } : {}),
+              description: material ? group.name : describeGeometry(sidecarDocument) });
+            values[socketKey(socket.name)] = { kind: material ? 'material' : 'geometry', node: nodeId, socket: socket.name,
               glb: glb.path, sidecar: sidecar.path, description: outputs.at(-1).description };
           }
           const receipt = await copy(result.receipt.path, `${base}.geometry-nodes.receipt.json`);

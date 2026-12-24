@@ -34,7 +34,8 @@ Asset Tooling owns the library, Blender execution, the interchange format, the c
 - Each input socket becomes an input port, and each value input also becomes an inspector field with the socket's default, limits and description. A value port's ID is the setting's path, such as `instance_scale` for *Instance Scale*. A connected value node therefore replaces the setting, and the Variations panel refuses to vary a connected setting.
 - Each geometry port is typed by its socket's `geometryKind`, and its badge shows the kind (`geometry · curve`). A connection is allowed exactly when the producer's rule (`geometryKindAccepts`) accepts it: equal kinds, `any` on either side, or instances into a mesh input. A listing without kinds, from an Asset Tooling checkout before [moritzbrantner/asset-tooling#1109](https://github.com/moritzbrantner/asset-tooling/pull/1109), types every geometry port `any`. Value ports are numbers, booleans, number lists or text, and their badges show the socket type (`float`, `integer`, `vector`…). Geometry and values never connect to each other.
 - The editor refuses an incompatible connection: a port's connection menu lists it as disabled with the reason, and dragging it adds no edge. Compilation refuses a saved graph with one before Blender runs, for `bake --workflow` as well as the local studio, and names both ports and their kinds.
-- A group that the producer marks unsupported (for example, one with a material socket) does not appear in the palette. A group whose sockets Studio cannot type, such as one with an unknown geometry kind, is left out as well. The editor lists each such group with the producer's diagnostics.
+- A material socket becomes a port of its own kind, with the badge `shader · material`. A material feeds a material input and nothing else, not even an `any` port. Set Material's material input is needed: a graph that leaves it open is refused before Blender runs. [Materials](#give-a-mesh-a-material-and-bake-it) shows a graph with one.
+- A group that the producer marks unsupported (for example, one with an object socket) does not appear in the palette. A group whose sockets Studio cannot type, such as one with an unknown geometry kind, is left out as well. The editor lists each such group with the producer's diagnostics.
 - Each new node records the library's identity (`$library`: id, version, SHA-256) and its group's own digest in its data. Opening a graph reports the groups whose digest changed since; a graph saved without them is compared by the whole library, which every new group changes.
 
 ![Boolean Cut's mesh output cannot feed Curve to Mesh's curve input; its connection menu says why](review/refused-connection.png)
@@ -167,7 +168,7 @@ It bakes the saved workflow through `bun src/cli.mjs bake` and measures the geom
 - Instance on Points places one instance per scattered point, in point order, at the point and at scale 0.05, and its realized mesh holds one scaled cutter block on every point;
 - the curve and the points reach the viewer's data intact.
 
-Each check has a negative control that it detects: a spiral 1 % wider, a wrong tube radius, points moved off the surface, blocks at another scale and a point without a block. The test also checks that an identical bake is a cache hit for every node with the same digests, and that a cold replay reruns Blender to the same bytes. Changing the seed reruns only the scatter and the instancing. Changing the spiral or the radius reruns everything downstream. A connected value node supplies its input. Points reach Points to Curve, and Curve to Mesh sweeps the NURBS that Blender evaluated, which is also what the viewer draws, not its control polygon. A graph saved before kinds runs after its ports are typed, with notices and no interface change. Studio's accept rule, its port types in Workflow Editor's type check and the producer's `geometryKindAccepts` agree on all 25 pairs of kinds. The negative controls are:
+Each check has a negative control that it detects: a spiral 1 % wider, a wrong tube radius, points moved off the surface, blocks at another scale and a point without a block. The test also checks that an identical bake is a cache hit for every node with the same digests, and that a cold replay reruns Blender to the same bytes. Changing the seed reruns only the scatter and the instancing. Changing the spiral or the radius reruns everything downstream. A connected value node supplies its input. Points reach Points to Curve, and Curve to Mesh sweeps the NURBS that Blender evaluated, which is also what the viewer draws, not its control polygon. A graph saved before kinds runs after its ports are typed, with notices and no interface change. Studio's accept rule, its port types in Workflow Editor's type check and the producer's `geometryKindAccepts` agree on all 36 pairs of kinds. The negative controls are:
 
 - geometry connected into a value port;
 - a value connected into a geometry port;
@@ -213,7 +214,7 @@ bun src/cli.mjs studio --project projects/geometry/project.mjs \
 
 On the shared Linux GPU host, graphs of node groups alone need no lease. Put the whole command under `heavy --gpu` for a graph that bakes maps. Do not point `ASSET_TOOLING_BLENDER` at Asset Tooling's `scripts/blender-heavy.sh` for a Studio run: one Blender stays open for the run and keeps the lease, and the separate runs it is compared with then wait for it without end.
 
-Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains our own groups, among them Terrain, Cliff, Mesa, Boulder and the street and scatter tools. **Mesh operations** reduces a mesh and bakes its surface.
+Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains our own groups, among them Terrain, Cliff, Mesa, Boulder and the street and scatter tools. **Materials** has stone, wood and plaster and the step that puts one on a mesh. **Mesh operations** reduces a mesh and bakes its surface.
 
 These graphs build bounded assets and previews. Worldgen owns streamed terrain, roads and placement: see [the one owner per overlap](../../docs/domain/world-building.md#find-the-one-owner-of-terrain-roads-scatter-trees-and-rocks) before growing a landform, street or scatter graph into a world.
 
@@ -282,6 +283,21 @@ Open [Baked cliffs](baked-cliffs.workflow.json) to follow one rock field from ge
 Change **Triangles** on Simplify Mesh to run only the simplification and the bake again. Change **Texture Size** to run only the bake. The generators and the field come from the cache. Studio refuses a curve or points into either operation before Blender starts. Asset Tooling refuses a budget the separate stones cannot reach, and a baked mesh fed back into a group, whose turned or instanced copies would be lit wrongly. Bake last, and use `--lods` on a graph without Bake Maps: levels are baked from the detailed mesh, each with its own maps.
 
 Asset Tooling owns [the operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs none of the outside tools above.
+
+## Give a mesh a material and bake it
+
+Open [Material cliffs](material-cliffs.workflow.json) to give the same rock field one authored stone: **Rock Field** and **Stone Material → Set Material → Simplify Mesh → Bake Maps**. Set Material replaces the field's five materials, Simplify Mesh passes the stone on, and Bake Maps writes its colour, roughness and relief into the maps. Connect the dressed mesh to Bake Maps' **Detailed** input. That is the mesh it reads the surface from.
+
+![The dressed field in its plain colour, and the reduced mesh with the stone in its maps](review/material-cliffs.jpg)
+
+- **Until the bake a viewer shows one plain colour.** glTF cannot hold shader nodes, so the material travels as its colour and roughness with a record that Bake Maps rebuilds the nodes from. A material node itself is shown as a ball in that colour.
+- **Color** and **Roughness** are the means of the finished surface. Color is linear, not sRGB. **Size** is in metres: this 36 m field takes 5 m patches, a single boulder the default 0.8 m.
+- **Change a setting** of the material to run it, Set Material, Simplify Mesh and Bake Maps again. The terrain, the boulder and the field come from the cache.
+- **For another material**, add Wood Material or Plaster Material and connect it to Set Material instead, or replace the node in the file: `bun scripts/replace-node.mjs projects/geometry/material-cliffs.workflow.json stone "Plaster Material" size=4`.
+
+[Asset Tooling](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#materials) owns the material groups and their settings. One it adds appears under **Materials** after the next pin update, without a change here.
+
+Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/material.integration.mjs` to measure the baked colour and roughness against the authored ones, check what an edit reruns and that a rebuild gives the same bytes, and see the measurement catch a bake that ignores the material or loses its roughness. It also checks the connections that are refused before Blender starts.
 
 ## Build a kit's outcrop
 

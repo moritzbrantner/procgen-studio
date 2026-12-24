@@ -128,6 +128,14 @@ async function select(node) {
     for (const output of node.outputs) {
       const bytes = Uint8Array.from(atob(output.glb), c => c.charCodeAt(0));
       const gltf = await new GLTFLoader().parseAsync(bytes.buffer, '');
+      if (output.material) {
+        // A material output has no mesh, so its plain look is shown on a ball.
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.5, 64, 32), await gltf.parser.getDependency('material', 0));
+        ball.position.y = 0.5;
+        ball.castShadow = ball.receiveShadow = true;
+        root.add(ball);
+        continue;
+      }
       gltf.scene.traverse(object => {
         if (!object.isMesh) return;
         object.castShadow = true; object.receiveShadow = true;
@@ -141,7 +149,8 @@ async function select(node) {
     content = root;
     scene.add(root);
     bounds = new THREE.Box3().setFromObject(root);
-    status.textContent = bounds.isEmpty() ? 'This node produced empty geometry.' : '';
+    status.textContent = bounds.isEmpty() ? 'This node produced empty geometry.'
+      : node.outputs.some(output => output.material) ? 'Plain colour on a ball. The pattern appears on a mesh after Set Material and Bake Maps.' : '';
     fit();
   } catch (error) {
     if (current === sequence) status.textContent = `Unable to display the geometry: ${error.message}`;
