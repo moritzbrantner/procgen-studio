@@ -25,7 +25,20 @@ function measure(bytes) {
   }
   expect(triangles.length).toBeGreaterThan(0);
   expect(low[1]).toBeCloseTo(0, 4);
-  return { materials, positions: positions.digest('hex'), width: high[0] - low[0], height: high[1] - low[1], depth: high[2] - low[2], triangles: triangles.length };
+  return { materials, positions: positions.digest('hex'), width: high[0] - low[0], height: high[1] - low[1], depth: high[2] - low[2], triangles: triangles.length,
+    floor: floorContact(triangles) };
+}
+
+// Where a mesh touches the floor: its points within 5 mm of its lowest. `nearest` is how near the origin the nearest of
+// them is, in metres. `quarters` counts the four quarters round the origin that hold one.
+function floorContact(triangles) {
+  const points = triangles.flat();
+  const lowest = points.reduce((least, point) => Math.min(least, point[1]), Infinity);
+  const floor = points.filter(point => point[1] < lowest + 0.005);
+  return {
+    nearest: floor.reduce((least, [x, , z]) => Math.min(least, Math.hypot(x, z)), Infinity),
+    quarters: new Set(floor.filter(([x, , z]) => x !== 0 && z !== 0).map(([x, , z]) => `${x > 0},${z > 0}`)).size,
+  };
 }
 
 test('Studio world meshes replay from fresh caches and follow edits in metres', async () => {
@@ -55,15 +68,30 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
       }
     }
     const garden = await bake('garden');
+    // The table, the sofa and the plant are our own groups. The chair, the bench and the flower are Infinigen's
+    // generators. All six keep the IDs Worldgen's interior kit reads them by.
     expect(Object.keys(garden).sort()).toEqual(['bench', 'chair', 'flower', 'plant', 'sofa', 'table'].map(item => 'infinigen-' + item));
+    expect(Object.keys(garden['infinigen-table'].materials)).toEqual(['Table Top', 'Table Base']);
+    expect(Object.keys(garden['infinigen-sofa'].materials)).toEqual(['Sofa Body', 'Sofa Seat', 'Sofa Back']);
+    expect(Object.keys(garden['infinigen-plant'].materials)).toEqual(['Plant Leaf', 'Plant Stem']);
     expect(await bake('garden')).toEqual(garden);
+    // Base 2 is a pedestal: the control for the four legs below.
     const edited = await bake('garden', {
-      'infinigen-table': { depth: 1.2 }, 'infinigen-chair': { seed: 19 },
+      'infinigen-table': { depth: 1.2, base: 2 }, 'infinigen-chair': { seed: 19 },
       'infinigen-plant': { leaves: 6 }, 'infinigen-flower': { scale: 2 },
       'infinigen-sofa': { scale: 1.5 }, 'infinigen-bench': { scale: 0.8 },
     });
     expect(garden['infinigen-table'].depth).toBeCloseTo(0.9, 3);
     expect(edited['infinigen-table'].depth).toBeCloseTo(1.2, 3);
+    // Base is 1 in the saved graph: four legs, a foot in each quarter and none under the middle. A pedestal stands there.
+    const fourLegs = table => {
+      if (table.floor.quarters !== 4 || table.floor.nearest < 0.6) throw new Error('The table does not stand on four legs');
+    };
+    fourLegs(garden['infinigen-table']);
+    expect(() => fourLegs(edited['infinigen-table'])).toThrow('four legs');
+    // Foot on Ground: the plant's stem stands on the ground over the origin.
+    expect(garden['infinigen-plant'].floor.nearest).toBeLessThan(0.02);
+    expect(garden['infinigen-plant'].floor.quarters).toBe(4);
     expect(edited['infinigen-chair'].positions).not.toEqual(garden['infinigen-chair'].positions);
     expect(edited['infinigen-plant'].triangles).toBeLessThan(garden['infinigen-plant'].triangles);
     for (const [name, scale] of [['flower', 2], ['sofa', 1.5], ['bench', 0.8]]) {
@@ -136,7 +164,7 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
   }
 }, 3_600_000);
 
-test('Infinigen plants scatter on the generated terrain and follow the scatter seed', async () => {
+test('Plants scatter on the generated terrain, stand on it by their stems and follow the scatter seed', async () => {
   const out = await mkdtemp(join(tmpdir(), 'groundcover-'));
   try {
     const file = await read(join(root, 'projects/geometry/groundcover.workflow.json'));
@@ -152,11 +180,19 @@ test('Infinigen plants scatter on the generated terrain and follow the scatter s
       const instances = await bytes('scatter', 'Instances');
       const positions = glbInstances(instances).map(instance => instance.translation);
       expect(positions.length).toBeGreaterThan(20);
-      expect(parseGlb(instances).json.materials.map(m => m.name)).toContain('Infinigen Plant 0');
+      // The plant is our own Plant group.
+      expect(parseGlb(instances).json.materials.map(m => m.name)).toEqual(['Plant Leaf', 'Plant Stem']);
       const onGround = point => distanceToMesh(point, ground) < 1e-4;
       expect(positions.every(onGround)).toBe(true);
       const [x, y, z] = positions[0];
       expect(onGround([x, y + 1, z])).toBe(false);
+      // An instance stands where its mesh's origin is, so the stem has to stand on the ground over the origin (Foot on
+      // Ground) for the plant to stand on the terrain by its stem. Infinigen's plant had the middle of its bounding box
+      // there, and its stem 7.5 cm to the side: the same plant moved that far must miss.
+      const plant = glbTriangles(await bytes('plant', 'Mesh'));
+      const stemAtOrigin = contact => contact.nearest < 0.02 && contact.quarters === 4;
+      expect(stemAtOrigin(floorContact(plant))).toBe(true);
+      expect(stemAtOrigin(floorContact(plant.map(triangle => triangle.map(([px, py, pz]) => [px + 0.075, py, pz]))))).toBe(false);
       return positions;
     }
     const original = await scatter();

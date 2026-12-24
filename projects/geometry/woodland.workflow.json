@@ -265,19 +265,37 @@
         "y": 345
       },
       {
-        "id": "infinigen-plant",
-        "kind": "geometry-nodes.group.infinigen-plant",
-        "label": "Infinigen Plant",
+        "id": "plant",
+        "kind": "geometry-nodes.group.plant",
+        "label": "Plant",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
-            "digest": "e9d0acff201127dd25d991e5359ab24cca096e216ace781e8d4cfded2465656b"
+            "digest": "f0b58229bd99966e855ec2ddb91cbdf7003855329b6fb8b03f35f81edd0b568c"
           },
           "seed": 42,
+          "leaves": 9,
           "scale": 1.85,
-          "leaves": 9
+          "variety": 1,
+          "leaf_length": 0.177375,
+          "leaf_width": 0.85,
+          "broad_leaves": 0.5,
+          "stalk": 0.14,
+          "lower_angle": 63,
+          "upper_angle": 13.5,
+          "droop": 0.48375,
+          "leaf_bend": 0.125,
+          "twist": 20,
+          "wave": 0.0175,
+          "stem_height": 0.024,
+          "stem_radius": 0.010708263,
+          "lean": 20,
+          "first_leaf": 0.0375,
+          "stem_wander": 0.0125,
+          "detail": 1,
+          "foot_on_ground": true
         },
         "inputs": [
           {
@@ -288,17 +306,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
-          },
-          {
-            "id": "scale",
-            "label": "Scale",
-            "type": {
-              "kind": "number"
-            },
-            "badge": "float",
-            "optional": true,
-            "description": "Uniform multiplier on the generated dimensions."
+            "description": "Which plant: its kind of leaf, how far its proportions stray from the settings (see Variety), its stem's lean, and each leaf's own size, roll and bend."
           },
           {
             "id": "leaves",
@@ -308,7 +316,197 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Number of leaves."
+            "description": "How many leaves. 0 leaves the bare stem."
+          },
+          {
+            "id": "scale",
+            "label": "Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The size of the whole plant: 2 is twice as large in every direction."
+          },
+          {
+            "id": "variety",
+            "label": "Variety",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a seed's plant strays from the settings below: 1 as far as Infinigen's plants differ, 0 not at all. The stem's lean and each leaf's own size, roll and bend are the seed's in any case."
+          },
+          {
+            "id": "leaf_length",
+            "label": "Leaf Length",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from a leaf's foot to its tip, stalk included, of a middling leaf. A plant's leaves are 0.55 to 1.45 of it."
+          },
+          {
+            "id": "leaf_width",
+            "label": "Leaf Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How wide a leaf is against its shape's own width, which is 0.45 of the length for the pointed leaf and 0.38 for the broad one."
+          },
+          {
+            "id": "broad_leaves",
+            "label": "Broad Leaves",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of seeds that grow the broad, oval leaf. The others grow the leaf that is widest near its foot and runs to a point. 0 and 1 choose one for every seed."
+          },
+          {
+            "id": "stalk",
+            "label": "Stalk",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of a leaf's length that is bare stalk."
+          },
+          {
+            "id": "lower_angle",
+            "label": "Lower Angle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees above level at which the lowest leaf leaves the stem."
+          },
+          {
+            "id": "upper_angle",
+            "label": "Upper Angle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The same of the top leaf. The leaves between go from one to the other."
+          },
+          {
+            "id": "droop",
+            "label": "Droop",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a leaf hangs under its weight: its tip drops by this share of its length."
+          },
+          {
+            "id": "leaf_bend",
+            "label": "Leaf Bend",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a leaf curls along its length, up or down as its seed has it: its tip moves by up to this share of its length."
+          },
+          {
+            "id": "twist",
+            "label": "Twist",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees a leaf's tip is turned about its length against its foot, at most, either way."
+          },
+          {
+            "id": "wave",
+            "label": "Wave",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a leaf's middle line swings sideways, as a share of its length."
+          },
+          {
+            "id": "stem_height",
+            "label": "Stem Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of stem. The leaves sit along it."
+          },
+          {
+            "id": "stem_radius",
+            "label": "Stem Radius",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres, at the foot. The top is a quarter thinner."
+          },
+          {
+            "id": "lean",
+            "label": "Lean",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees the stem's top leans away from upright, typically, in a direction the seed picks. 0 grows it straight."
+          },
+          {
+            "id": "first_leaf",
+            "label": "First Leaf",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Where on the stem the lowest leaf sits, as a share of its height."
+          },
+          {
+            "id": "stem_wander",
+            "label": "Stem Wander",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the stem strays sideways along its length, as a share of its height."
+          },
+          {
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How finely it is built: 1 as Infinigen builds it, with 20 rows of 5 faces to a leaf and 12 sides to a stalk and to the stem. 0.5 keeps the shape for about a quarter of the triangles. 0.25 takes about a twentieth and shows its edges from near."
+          },
+          {
+            "id": "foot_on_ground",
+            "label": "Foot on Ground",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Keeps the foot of the stem on the ground. A leaf that would hang below it hangs only as far as the ground, where its tip comes to rest. Off stands the plant on its lowest point, as Infinigen does: leaves that hang lower than the stem's foot then lift the stem off the ground, often by several centimetres."
           }
         ],
         "outputs": [
@@ -333,7 +531,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The plant, its stem over the origin and the stem's foot on the ground, with nothing below the ground (see Foot on Ground). The material slots are Plant Leaf and Plant Stem (the stalks are Stem). The leaves have the UV map UVMap, across a leaf's width and from its foot to its tip."
           }
         ],
         "x": 35,
@@ -700,7 +898,7 @@
       },
       {
         "id": "feed-instance",
-        "sourceNodeId": "infinigen-plant",
+        "sourceNodeId": "plant",
         "sourcePortId": "mesh",
         "targetNodeId": "scatter",
         "targetPortId": "instance"
