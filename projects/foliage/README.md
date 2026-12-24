@@ -2,8 +2,8 @@
 
 The [woodland graph](../geometry/woodland.workflow.json) feeds the same
 12 m terrain to two Scatter on Surface nodes. MTree supplies the upright
-canopy. Infinigen supplies the smaller plants that follow the surface
-normal. Change one scatter seed to redistribute that layer independently.
+canopy. Our own Plant group supplies the smaller plants that follow the
+surface normal. Change one scatter seed to redistribute that layer independently.
 Open each node's output in the Geometry inspector. The two scatter
 outputs are separate instance sets.
 
@@ -15,7 +15,7 @@ streamed world, and Asset Tooling owns the tree generators: see
 
 Follow the [Geometry prerequisites](../geometry/README.md) for Workflow
 Editor, Workflow Runner, Blender 5.3, the GPU wrapper on shared hosts and
-the Infinigen Python environment. Run from the Studio checkout.
+the outside tools: MTree builds the trees. Run from the Studio checkout.
 
 ```sh
 run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \

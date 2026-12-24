@@ -23,9 +23,9 @@
         ]
       },
       {
-        "id": "infinigen-plant",
-        "kind": "studio.infinigen-plant",
-        "label": "Infinigen Plant",
+        "id": "plant",
+        "kind": "studio.plant",
+        "label": "Plant",
         "x": 45,
         "y": 157,
         "data": {},
@@ -41,9 +41,9 @@
         ]
       },
       {
-        "id": "infinigen-mountain",
-        "kind": "studio.infinigen-mountain",
-        "label": "Infinigen Mountain",
+        "id": "terrain",
+        "kind": "studio.terrain",
+        "label": "Terrain",
         "x": 45,
         "y": 289,
         "data": {},
@@ -92,15 +92,15 @@
         "targetPortId": "pieces"
       },
       {
-        "id": "infinigen-plant-review",
-        "sourceNodeId": "infinigen-plant",
+        "id": "plant-review",
+        "sourceNodeId": "plant",
         "sourcePortId": "piece",
         "targetNodeId": "review",
         "targetPortId": "pieces"
       },
       {
-        "id": "infinigen-mountain-review",
-        "sourceNodeId": "infinigen-mountain",
+        "id": "terrain-review",
+        "sourceNodeId": "terrain",
         "sourcePortId": "piece",
         "targetNodeId": "review",
         "targetPortId": "pieces"
