@@ -68,10 +68,12 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
       }
     }
     const garden = await bake('garden');
-    // The table, the sofa and the plant are our own groups. The chair, the bench and the flower are Infinigen's
+    // The table, the chair, the sofa and the plant are our own groups. The bench and the flower are Infinigen's
     // generators. All six keep the IDs Worldgen's interior kit reads them by.
     expect(Object.keys(garden).sort()).toEqual(['bench', 'chair', 'flower', 'plant', 'sofa', 'table'].map(item => 'infinigen-' + item));
     expect(Object.keys(garden['infinigen-table'].materials)).toEqual(['Table Top', 'Table Base']);
+    // Seed 42 draws a chair with a panel back, which has no slats.
+    expect(Object.keys(garden['infinigen-chair'].materials)).toEqual(['Chair Seat', 'Chair Back', 'Chair Legs']);
     expect(Object.keys(garden['infinigen-sofa'].materials)).toEqual(['Sofa Body', 'Sofa Seat', 'Sofa Back']);
     expect(Object.keys(garden['infinigen-plant'].materials)).toEqual(['Plant Leaf', 'Plant Stem']);
     expect(await bake('garden')).toEqual(garden);

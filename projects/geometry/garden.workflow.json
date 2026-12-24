@@ -290,17 +290,47 @@
       },
       {
         "id": "infinigen-chair",
-        "kind": "geometry-nodes.group.infinigen-chair",
-        "label": "Infinigen Chair",
+        "kind": "geometry-nodes.group.chair",
+        "label": "Chair",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
-            "digest": "f163956a0844a0cfdf53ca0e3f98429a7adcfe1a35042b4855f0153879941cb0"
+            "digest": "db37c0007202fee842e6eef2db05df4431c0b85b7031c5cf93e02b63c071cfd6"
           },
           "seed": 42,
-          "scale": 1
+          "scale": 1,
+          "variety": 1,
+          "depth": 0.435,
+          "width": 0.45,
+          "seat_height": 0.475,
+          "seat_thickness": 0.06,
+          "front_bow": 0.08,
+          "rear_bow": 0.125,
+          "front_dip": 0.05,
+          "seat_rounding": 0.27,
+          "back": 0,
+          "back_height": 0.45,
+          "back_lean": 0.23,
+          "back_curve": 0.15,
+          "slat_width": 0.0421875,
+          "slat_depth": 0.8,
+          "slat_gap": 0.25,
+          "slat_shape": 0,
+          "rail_height": 0.0675,
+          "rail_corner": 0.27,
+          "rail_edge": 0.345,
+          "panel_thickness": 0.05,
+          "panel_rise": 0.03,
+          "panel_rounding": 0.275,
+          "leg_thickness": 0.06,
+          "leg_inset": 0.075,
+          "splay": 1.1,
+          "stretchers": 0,
+          "stretcher_height": 0.6,
+          "rounded": true,
+          "subdivision": 0
         },
         "inputs": [
           {
@@ -311,7 +341,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which chair: its back and its stretchers where their settings leave that to the seed, and how far its proportions stray from the settings (see Variety)."
           },
           {
             "id": "scale",
@@ -321,7 +351,307 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Uniform multiplier on the generated dimensions."
+            "description": "The size of the whole chair: 2 is twice as large in every direction."
+          },
+          {
+            "id": "variety",
+            "label": "Variety",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a seed's chair strays from the settings below: 1 as far as Infinigen's chairs differ, 0 not at all. What Back, Slat Shape and Stretchers leave to the seed is the seed's in any case."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of seat from its rear to its front corners, along X. The front is at +X."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of seat along Y."
+          },
+          {
+            "id": "seat_height",
+            "label": "Seat Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the floor to the seat's upper face at its corners."
+          },
+          {
+            "id": "seat_thickness",
+            "label": "Seat Thickness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres."
+          },
+          {
+            "id": "front_bow",
+            "label": "Front Bow",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the seat's front edge bows forward, as a share of its depth."
+          },
+          {
+            "id": "rear_bow",
+            "label": "Rear Bow",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far its rear edge bows backward, as a share of its depth. The back follows it."
+          },
+          {
+            "id": "front_dip",
+            "label": "Front Dip",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the middle of the front edge dips, as a share of the depth."
+          },
+          {
+            "id": "seat_rounding",
+            "label": "Seat Rounding",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the seat's thickness over which its edges are rounded."
+          },
+          {
+            "id": "back",
+            "label": "Back",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "The back: 1 slats under a rail, 2 one panel. 0 leaves it to the seed, which picks slats for 3 chairs in 5."
+          },
+          {
+            "id": "back_height",
+            "label": "Back Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the seat to the back's top at its sides."
+          },
+          {
+            "id": "back_lean",
+            "label": "Back Lean",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far behind its foot the back's top stands, as a share of its height."
+          },
+          {
+            "id": "back_curve",
+            "label": "Back Curve",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How the back's line runs from its foot to its top: 0 is straight, more bows its middle backward, less than 0 forward. 1 moves the middle by a ninth of the back's height."
+          },
+          {
+            "id": "slat_width",
+            "label": "Slat Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres across a slat, seen from the front."
+          },
+          {
+            "id": "slat_depth",
+            "label": "Slat Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "A slat's depth against its width."
+          },
+          {
+            "id": "slat_gap",
+            "label": "Slat Gap",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The gap between slats is 0.0127 m plus this share of the rest of the width. As many slats are set as fit."
+          },
+          {
+            "id": "slat_shape",
+            "label": "Slat Shape",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "A slat's section: 1 round (24 sides), 2 square. 0 leaves it to the seed, which picks round for 2 backs in 3."
+          },
+          {
+            "id": "rail_height",
+            "label": "Rail Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of the rail over the slats."
+          },
+          {
+            "id": "rail_corner",
+            "label": "Rail Corner",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the rail's height its corners and edges take to turn, with Subdivision 1 or more."
+          },
+          {
+            "id": "rail_edge",
+            "label": "Rail Edge",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the slats' depth the rail's front and rear edges take to turn, with Subdivision 1 or more."
+          },
+          {
+            "id": "panel_thickness",
+            "label": "Panel Thickness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of a panel back."
+          },
+          {
+            "id": "panel_rise",
+            "label": "Panel Rise",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the middle of a panel's top rises over its sides."
+          },
+          {
+            "id": "panel_rounding",
+            "label": "Panel Rounding",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of a panel's thickness over which its edges are rounded."
+          },
+          {
+            "id": "leg_thickness",
+            "label": "Leg Thickness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres across a leg, from corner to corner at its top. Its foot is half as wide."
+          },
+          {
+            "id": "leg_inset",
+            "label": "Leg Inset",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the legs stand in from the seat's corners, as a share of its depth and of its width."
+          },
+          {
+            "id": "splay",
+            "label": "Splay",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far out the legs' feet stand against their tops, both measured from the seat's middle: 1 is upright."
+          },
+          {
+            "id": "stretchers",
+            "label": "Stretchers",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Rails between the legs: 1 none, 2 one from each leg to the next, 3 two that cross under the middle. 0 leaves it to the seed, each as often."
+          },
+          {
+            "id": "stretcher_height",
+            "label": "Stretcher Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Where on a leg its stretcher starts, as a share of the leg from the floor."
+          },
+          {
+            "id": "rounded",
+            "label": "Rounded",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Whether the edges are rounded as Infinigen rounds them: the seat's and a panel's by their Rounding, a slat's and its rail's by a millimetre. Off leaves every edge as it is built, for about two fifths fewer triangles."
+          },
+          {
+            "id": "subdivision",
+            "label": "Subdivision",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "How often the surface is subdivided. 0 is the mesh Infinigen hands over: about 1,200 triangles with a panel back, 2,100 to 5,600 with slats. 4 is what Infinigen renders."
           }
         ],
         "outputs": [
@@ -346,7 +676,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The chair, the middle of its seat over the origin, facing +X, and its lowest point on the floor. The material slots are Chair Seat, Chair Back (the rail or the panel), Chair Slats and Chair Legs. The UV map UVMap is in metres."
           }
         ],
         "x": 410,
@@ -687,7 +1017,7 @@
           }
         ],
         "x": 50,
-        "y": 700
+        "y": 950
       },
       {
         "id": "infinigen-flower",
@@ -751,7 +1081,7 @@
           }
         ],
         "x": 410,
-        "y": 700
+        "y": 950
       },
       {
         "id": "infinigen-sofa",
@@ -1134,7 +1464,7 @@
           }
         ],
         "x": 770,
-        "y": 700
+        "y": 950
       }
     ],
     "edges": []
