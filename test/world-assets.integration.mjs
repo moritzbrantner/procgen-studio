@@ -202,4 +202,5 @@ test('Plants scatter on the generated terrain, stand on it by their stems and fo
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-}, 300000);
+  // Three bakes from fresh caches. On the shared machine at load 50 to 100 one of them takes over 100 s.
+}, 900_000);
