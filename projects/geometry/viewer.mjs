@@ -25,7 +25,7 @@ export async function viewerData({ manifest, read }) {
       cache: node.cache ?? null, cacheKey: node.cacheKey ?? null,
       receipt: node.receipt?.path ?? null, generationReceipt: node.generationReceipt?.path ?? null,
       outputs: await Promise.all(node.outputs.map(async output => ({
-        socket: output.socket, description: output.description,
+        socket: output.socket, description: output.description, material: output.material === true,
         glb: Buffer.from(await read(output.glb.path)).toString('base64'), glbPath: output.glb.path, glbSha256: output.glb.sha256,
         sidecar: output.sidecar ? JSON.parse(new TextDecoder().decode(await read(output.sidecar.path))) : null,
         sidecarPath: output.sidecar?.path ?? null,

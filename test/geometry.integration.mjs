@@ -11,10 +11,11 @@
 import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { distanceToMesh, glbInstances, glbTriangles, meshVolume } from './geometry-glb.mjs';
+import { producerCopy } from './producer-copy.mjs';
 import { cloudPoints, curvePolylines } from '../projects/geometry/sidecar.mjs';
 import { pinnedCheckout } from '../src/producers.mjs';
 
@@ -106,22 +107,7 @@ function missingInstances(points, scale, vertices) {
   return points.filter(p => cutterCorners.some(corner => !vertices.some(v => distance(v, corner.map((c, i) => p[i] + scale * c)) < 1e-5))).length;
 }
 
-async function libraryCopy(name, module, edit) {
-  const copy = join(root, name);
-  await mkdir(copy);
-  for (const entry of ['src', 'adapters', 'catalog', 'schemas', 'package.json', 'bunfig.toml', 'tsconfig.json']) {
-    if (existsSync(join(assets, entry))) await cp(join(assets, entry), join(copy, entry), { recursive: true });
-  }
-  await symlink(join(assets, 'node_modules'), join(copy, 'node_modules'));
-  const library = join(copy, 'adapters/blender/geometry_nodes', module);
-  let text = await readFile(library, 'utf8');
-  for (const [from, to] of edit) {
-    expect(text.includes(from), `the library still contains ${from}`).toBe(true);
-    text = text.replace(from, to);
-  }
-  await writeFile(library, text);
-  return copy;
-}
+const libraryCopy = (name, module, edit) => producerCopy(assets, join(root, name), `adapters/blender/geometry_nodes/${module}`, edit);
 
 function addNode(file, id, kind, data = {}) {
   const template = templates.find(item => item.kind === kind);
@@ -428,8 +414,8 @@ test('Studio, its port types and the producer agree on which kind feeds which', 
     return [output, input, producer.geometryKindAccepts(input, output), geometryKindAccepts(input, output), !refused.has(edge.id)];
   });
   for (const row of table) expect(row.slice(3)).toEqual([row[2], row[2]]);
-  // The rule refuses something: 11 of 25 pairs.
-  expect(table.filter(row => !row[2]).length).toBe(11);
+  // The rule refuses something: 11 of the 25 pairs of geometry kinds, and a material with any of the five, either way.
+  expect(table.filter(row => !row[2]).length).toBe(21);
 }, 60_000);
 
 test('points reach a curve through Points to Curve; Curve to Mesh sweeps the NURBS Blender evaluated, which the viewer draws', async () => {
@@ -506,9 +492,9 @@ test('a drifted library: added, removed, retyped and re-kinded sockets fail clea
     ['GROUPS = (SCATTER_ON_SURFACE, CURVE_TO_MESH, BOOLEAN_CUT, SPIRAL, POINTS_TO_CURVE, INSTANCE_ON_POINTS)',
       'GROUPS = (SCATTER_ON_SURFACE, CURVE_TO_MESH, BOOLEAN_CUT, SPIRAL, POINTS_TO_CURVE, INSTANCE_ON_POINTS, "Paint")'],
     ['GEOMETRY_KINDS = {\n', 'GEOMETRY_KINDS = {\n    "Paint": {"inputs": {"Geometry": "any"}, "outputs": {"Geometry": "any"}},\n'],
-    ['def build(core):', 'def build_paint():\n    tree = c.tree("Paint", "Assign a material to geometry.")\n' +
+    ['def build(core):', 'def build_paint():\n    tree = c.tree("Paint", "Take an object, which no edge can carry.")\n' +
       '    c.socket(tree, "Geometry", "INPUT", "NodeSocketGeometry", "The geometry to paint.")\n' +
-      '    c.socket(tree, "Finish", "INPUT", "NodeSocketMaterial", "The material to assign.")\n' +
+      '    c.socket(tree, "Finish", "INPUT", "NodeSocketObject", "The object to take.")\n' +
       '    c.socket(tree, "Geometry", "OUTPUT", "NodeSocketGeometry", "The painted geometry.")\n' +
       '    group_in = c.node(tree, "NodeGroupInput", (-300, 0))\n    group_out = c.node(tree, "NodeGroupOutput", (300, 0))\n' +
       '    c.link(tree, group_in.outputs["Geometry"], group_out.inputs["Geometry"])\n    return tree\n\n\ndef build(core):'],
@@ -526,18 +512,18 @@ test('a drifted library: added, removed, retyped and re-kinded sockets fail clea
 
   const { openProject } = await import('../projects/geometry/project.mjs');
   const project = await openProject({ out: into, 'asset-tooling': drifted, 'workflow-editor': editor, 'workflow-runner': runner }, studio);
-  // The real listing marks Paint unsupported (its MATERIAL socket); Studio leaves it out of the palette and says why.
+  // The real listing marks Paint unsupported (its OBJECT socket); Studio leaves it out of the palette and says why.
   expect(project.catalog.templates.map(item => item.label)).not.toContain('Paint');
   expect(project.catalog.unsupported.map(item => item.name)).toEqual(['Paint']);
-  expect(project.notices).toEqual([expect.stringContaining("Paint: input socket 'Finish' has unsupported type MATERIAL")]);
+  expect(project.notices).toEqual([expect.stringContaining("Paint: input socket 'Finish' has unsupported type OBJECT")]);
   const paint = structuredClone(saved);
   paint.document.nodes.push({ id: 'paint', kind: 'geometry-nodes.group.paint', label: 'Paint', x: 0, y: 0, inputs: [], outputs: [], data: { finish: 'stone' } });
-  expect(() => project.compile(JSON.stringify(paint))).toThrow("Paint (paint): the library group can no longer run in Studio: Paint: input socket 'Finish' has unsupported type MATERIAL");
+  expect(() => project.compile(JSON.stringify(paint))).toThrow("Paint (paint): the library group can no longer run in Studio: Paint: input socket 'Finish' has unsupported type OBJECT");
   expect(() => project.compile(JSON.stringify(paint))).toThrow('Its saved settings are kept in the file: finish = "stone".');
   // The producer refuses to run it too.
   const { runGeometryNodeGroup } = await import(join(drifted, 'src/geometry-nodes.ts'));
   await expect(runGeometryNodeGroup({ schemaVersion: 1, group: 'Paint', values: {}, geometry: {} }, { outputDirectory: join(root, 'paint'), cacheDirectory: join(into, '.geometry-cache') }))
-    .rejects.toThrow(/unsupported type MATERIAL/);
+    .rejects.toThrow(/unsupported type OBJECT/);
 }, 300_000);
 
 test('a library edit that keeps every interface runs, reports the digest change per node and reproduces the geometry', async () => {

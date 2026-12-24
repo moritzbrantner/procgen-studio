@@ -87,17 +87,24 @@ test('geometry ports are typed by the kind each socket declares, and the badge s
     { kind: 'literal', value: 'mesh' }, { kind: 'literal', value: 'instances' }] });
   expect(geometryPortType('points', 'input').properties.geometryKind.type).toEqual({ kind: 'union', types: [{ kind: 'literal', value: 'points' }] });
   expect(geometryPortType('any', 'input').properties.geometryKind.type).toEqual({ kind: 'unknown' });
+  // A material's tag is not geometry's, so it fits a material port and no geometry port, `any` included.
+  expect(geometryPortType('material', 'input')).toEqual({ kind: 'object', properties: { kind: { type: { kind: 'literal', value: 'material' } } } });
+  expect(geometryPortType('material', 'output')).toEqual(geometryPortType('material', 'input'));
+  const tag = kind => geometryPortType(kind, 'output').properties.kind.type.value;
   const admitted = (input, output) => {
+    if (tag(input) !== tag(output)) return false;
+    if (input === 'material') return true;
     const type = geometryPortType(input, 'input').properties.geometryKind.type;
     return type.kind === 'unknown' || output === 'any' || type.types.some(item => item.value === output);
   };
   for (const input of geometryKinds) for (const output of geometryKinds) expect([input, output, admitted(input, output)]).toEqual([input, output, geometryKindAccepts(input, output)]);
-  // The rule itself: equal kinds, `any` on either side, instances into a mesh input; nothing else.
+  // The rule itself: equal kinds, `any` on either side for geometry, instances into a mesh input; nothing else.
   expect(geometryKinds.flatMap(input => geometryKinds.filter(output => geometryKindAccepts(input, output)).map(output => `${output}→${input}`))).toEqual([
     'mesh→mesh', 'instances→mesh', 'any→mesh', 'curve→curve', 'any→curve', 'points→points', 'any→points', 'instances→instances', 'any→instances',
     'mesh→any', 'curve→any', 'points→any', 'instances→any', 'any→any',
+    'material→material',
   ]);
-  expect(geometryBadge('points')).toBe('geometry · points');
+  expect([geometryBadge('points'), geometryBadge('material')]).toEqual(['geometry · points', 'shader · material']);
 });
 
 test('a socket without a kind (a listing from before kinds) is any; an unknown kind keeps the group out of the palette', () => {
@@ -186,8 +193,8 @@ test('socket keys and output stems', () => {
 test('a group with an unsupported socket stays out of the palette and is reported with its diagnostics', () => {
   const copy = structuredClone(listing);
   copy.groups.push({
-    name: 'Paint', description: 'Assign a material.', supported: false, diagnostics: ["Paint: input socket 'Finish' has unsupported type MATERIAL"],
-    inputs: [{ name: 'Geometry', type: 'GEOMETRY', supported: true }, { name: 'Finish', type: 'MATERIAL', supported: false }],
+    name: 'Paint', description: 'Take an object.', supported: false, diagnostics: ["Paint: input socket 'Finish' has unsupported type OBJECT"],
+    inputs: [{ name: 'Geometry', type: 'GEOMETRY', supported: true }, { name: 'Finish', type: 'OBJECT', supported: false }],
     outputs: [{ name: 'Geometry', type: 'GEOMETRY', supported: true }],
   }, {
     name: 'Measure', description: 'A value output.', supported: true, diagnostics: [],
@@ -200,15 +207,15 @@ test('a group with an unsupported socket stays out of the palette and is reporte
   const wider = createGeometryCatalog(copy);
   expect(wider.groups.map(item => item.name)).toEqual(groupNames);
   expect(wider.unsupported).toEqual([
-    { name: 'Paint', kind: 'geometry-nodes.group.paint', diagnostics: ["Paint: input socket 'Finish' has unsupported type MATERIAL", "input socket 'Finish' has unsupported type MATERIAL"] },
-    { name: 'Measure', kind: 'geometry-nodes.group.measure', diagnostics: ["output socket 'Area' is FLOAT, not geometry"] },
+    { name: 'Paint', kind: 'geometry-nodes.group.paint', diagnostics: ["Paint: input socket 'Finish' has unsupported type OBJECT", "input socket 'Finish' has unsupported type OBJECT"] },
+    { name: 'Measure', kind: 'geometry-nodes.group.measure', diagnostics: ["output socket 'Area' is FLOAT, not geometry or a material"] },
     { name: 'Clash', kind: 'geometry-nodes.group.clash', diagnostics: ["input sockets 'A b' and 'A-b' both become the port a_b"] },
   ]);
-  expect(catalogNotices(wider)[0]).toBe("Not in the palette: the library group 'Paint' cannot run in Studio: Paint: input socket 'Finish' has unsupported type MATERIAL; input socket 'Finish' has unsupported type MATERIAL.");
+  expect(catalogNotices(wider)[0]).toBe("Not in the palette: the library group 'Paint' cannot run in Studio: Paint: input socket 'Finish' has unsupported type OBJECT; input socket 'Finish' has unsupported type OBJECT.");
   // A saved graph that uses a group which became unsupported is refused with the diagnostic and its values.
   const document = { nodes: [{ id: 'paint', kind: 'geometry-nodes.group.paint', label: 'Paint', data: { [libraryKey]: wider.library, gloss: 0.4 } }], edges: [] };
   expect(reviewGeometryDocument(document, wider).errors).toEqual([
-    "Paint (paint): the library group can no longer run in Studio: Paint: input socket 'Finish' has unsupported type MATERIAL; input socket 'Finish' has unsupported type MATERIAL. Its saved settings are kept in the file: gloss = 0.4.",
+    "Paint (paint): the library group can no longer run in Studio: Paint: input socket 'Finish' has unsupported type OBJECT; input socket 'Finish' has unsupported type OBJECT. Its saved settings are kept in the file: gloss = 0.4.",
   ]);
   expect(() => createGeometryCatalog({ ...listing, schema: 'other' })).toThrow(/geometry-nodes-library-v1/);
   expect(() => createGeometryCatalog({ ...listing, library: { id: 'x', version: 1, sha256: 'short' } })).toThrow(/identity/);
@@ -344,6 +351,52 @@ test('the producer\'s mesh operations have their own palette section and take me
     edges: [{ id: 'e', sourceNodeId: 'a', sourcePortId: port, targetNodeId: 'b', targetPortId: 'mesh' }] });
   expect(geometryConnectionErrors(wire('Curve to Mesh', 'mesh'), mixed)).toEqual([]);
   expect(geometryConnectionErrors(wire('Spiral', 'curve'), mixed)).toHaveLength(1);
+});
+
+test('material groups are in the palette, and a material reaches a mesh only through a material input', async () => {
+  // fixtures/materials.json is the producer's real listing of its material groups and Set Material.
+  const materials = await Bun.file(new URL('./fixtures/materials.json', import.meta.url)).json();
+  const mixed = changed(copy => copy.groups.push(...materials));
+  expect(mixed.unsupported).toEqual([]);
+  expect(mixed.templates.filter(item => item.category === 'Materials').map(item => item.label)).toEqual(['Stone Material', 'Wood Material', 'Plaster Material', 'Set Material']);
+  const of = name => mixed.templates.find(item => item.kind === groupKind(name));
+  expect(of('Stone Material').outputs).toEqual([expect.objectContaining({ id: 'material', badge: 'shader · material', type: geometryPortType('material', 'output') })]);
+  expect(of('Stone Material').inspectorFields.map(field => field.path)).toEqual(['color', 'roughness', 'size', 'cracks', 'relief', 'seed']);
+  // The material is no setting, and unlike a mesh it is needed.
+  expect(of('Set Material').inspectorFields).toEqual([]);
+  expect(of('Set Material').inputs.map(port => [port.id, port.badge, port.optional === true])).toEqual([['mesh', 'geometry · mesh', true], ['material', 'shader · material', false]]);
+
+  const node = (id, name) => ({ ...structuredClone(of(name)), id });
+  const wire = (from, port, to, target) => geometryConnectionErrors({ nodes: [node('a', from), node('b', to)],
+    edges: [{ id: 'e', sourceNodeId: 'a', sourcePortId: port, targetNodeId: 'b', targetPortId: target }] }, mixed);
+  expect(wire('Wood Material', 'material', 'Set Material', 'material')).toEqual([]);
+  expect(wire('Set Material', 'mesh', 'Boolean Cut', 'mesh')).toEqual([]);
+  expect(wire('Stone Material', 'material', 'Boolean Cut', 'mesh')).toEqual([
+    'Incompatible geometry connection: Stone Material (a) → Material (shader · material) cannot feed Boolean Cut (b) → Mesh (geometry · mesh), which takes mesh geometry.',
+  ]);
+  expect(wire('Curve to Mesh', 'mesh', 'Set Material', 'material')).toEqual([
+    'Incompatible geometry connection: Curve to Mesh (a) → Mesh (geometry · mesh) cannot feed Set Material (b) → Material (shader · material), which takes a material.',
+  ]);
+
+  const set = mixed.groups.find(item => item.name === 'Set Material');
+  const mesh = { kind: 'geometry', glb: 'outputs/mesh.glb' }, material = { kind: 'material', glb: 'outputs/stone.glb', sidecar: 'outputs/stone.geometry.json' };
+  expect(groupRequest(set, node('dress', 'Set Material'), { mesh, material })).toEqual({
+    schemaVersion: 1, group: 'Set Material', values: {},
+    geometry: { Mesh: { glb: 'outputs/mesh.glb' }, Material: { glb: 'outputs/stone.glb', sidecar: 'outputs/stone.geometry.json' } },
+  });
+  expect(() => groupRequest(set, node('dress', 'Set Material'), { mesh: material })).toThrow("input 'Mesh' expects geometry");
+  expect(() => groupRequest(set, node('dress', 'Set Material'), { material: mesh })).toThrow("input 'Material' expects a material");
+
+  // The saved graph with a material keeps its ports, and another material takes the first one's place and connection.
+  const { document } = await Bun.file(new URL('./material-cliffs.workflow.json', import.meta.url)).json();
+  for (const id of ['stone', 'dressed']) {
+    const saved = document.nodes.find(item => item.id === id), now = mixed.templates.find(item => item.kind === saved.kind);
+    expect([saved.inputs, saved.outputs]).toEqual([now.inputs, now.outputs]);
+  }
+  const pair = { nodes: document.nodes.filter(item => ['stone', 'dressed'].includes(item.id)), edges: document.edges.filter(edge => edge.sourceNodeId === 'stone') };
+  const wood = replaceGeometryNode(pair, mixed, 'stone', groupKind('Wood Material'), { settings: { contrast: 0.2 } });
+  expect(wood.nodes[0]).toMatchObject({ id: 'stone', label: 'Wood Material', data: { contrast: 0.2 } });
+  expect(wood.edges).toEqual(pair.edges);
 });
 
 test('a saved node changes over to another group as the palette adds it, with its place and connections', () => {

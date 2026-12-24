@@ -30,6 +30,10 @@ test('embeds every node output with its GLB, its sidecar (curves and points inta
   expect(data.nodes[1].outputs[0].sidecar.pointCloud.positions).toEqual([0.5, 1, -2]);
   expect(data.nodes[1]).toMatchObject({ cache: 'hit', receipt: 'outputs/02-scatter.geometry-nodes.receipt.json', generationReceipt: 'outputs/02-scatter.generation.receipt.json' });
   expect(data.nodes[1].outputs[0].glbPath).toBe('outputs/02-scatter.points.glb');
+  // A material output is marked, since its GLB has no mesh to draw.
+  const paint = { id: 'stone', label: 'Stone', group: 'Stone Material', outputs: [{ ...manifest.nodes[1].outputs[0], socket: 'Material', material: true }] };
+  const marked = await viewerData({ manifest: { ...manifest, nodes: [...manifest.nodes, paint] }, read });
+  expect(marked.nodes.map(node => node.outputs[0].material)).toEqual([false, false, true]);
 
   const html = await buildGeometryViewer({ manifest, read });
   expect(html).toContain('asset-tooling.geometry-nodes v1 · ffffffffffff · Blender 5.3.0');
