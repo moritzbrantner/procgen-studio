@@ -6,19 +6,26 @@
     "nodes": [
       {
         "id": "terrain",
-        "kind": "geometry-nodes.group.infinigen-cliff",
-        "label": "Infinigen Cliff",
+        "kind": "geometry-nodes.group.cliff",
+        "label": "Cliff",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "7bbe6f062ec07478924b21b997764f24dc3f1b46bbb045f7de74fce805518012",
-            "digest": "5c6394655f017944392c09cad92f2fa1c825ed0ef1100c95c0068e45ae7d9866"
+            "sha256": "464e8177f6c0683c384bb8d755ae13251738e77d19ab55501f779661d45c1a88",
+            "digest": "ebf896279473ade7a6921529d8bec3ee674225b3e237c4d6951892b23c6ac4dc"
           },
           "seed": 42,
           "width": 36,
+          "depth": 36,
           "height": 15,
-          "resolution": 112
+          "detail": 0.3243,
+          "features": 1,
+          "distortion": 0.5,
+          "foot": 0.083333336,
+          "plateau": 0.7777778,
+          "octaves": 7,
+          "smooth": false
         },
         "x": 50,
         "y": 45,
@@ -31,7 +38,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which cliff: every block and gully."
           },
           {
             "id": "width",
@@ -41,7 +48,17 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Horizontal extent in metres."
+            "description": "Metres along X, along the face."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y, from the ground in front to the top behind."
           },
           {
             "id": "height",
@@ -51,17 +68,77 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Vertical extent in metres."
+            "description": "Metres from the ground to the top."
           },
           {
-            "id": "resolution",
-            "label": "Resolution",
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sheet's points. At most 1025 points lie along a side."
+          },
+          {
+            "id": "features",
+            "label": "Features",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many of the broadest blocks fit across the width."
+          },
+          {
+            "id": "distortion",
+            "label": "Distortion",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the cracks push the face back and forth. The seed varies it by a fiftieth. 0 leaves a smooth slope."
+          },
+          {
+            "id": "foot",
+            "label": "Foot",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the slope's height that lies under the level ground in front. 0 leaves no level ground."
+          },
+          {
+            "id": "plateau",
+            "label": "Plateau",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the slope's height above which the top is cut flat. 1 cuts nothing."
+          },
+          {
+            "id": "octaves",
+            "label": "Octaves",
             "type": {
               "kind": "number"
             },
             "badge": "integer",
             "optional": true,
-            "description": "Samples per axis."
+            "description": "Layers of cracks, each twice as fine and half as strong as the one before."
+          },
+          {
+            "id": "smooth",
+            "label": "Smooth",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Shade the sheet smooth. Off leaves every facet flat, as Infinigen makes it."
           }
         ],
         "outputs": [
@@ -86,7 +163,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The cliff as an open sheet, centred on its footprint with the ground in front at 0."
           }
         ]
       },
@@ -110,7 +187,7 @@
           "detail": 0.19
         },
         "x": 50,
-        "y": 305,
+        "y": 420,
         "inputs": [
           {
             "id": "seed",
@@ -402,8 +479,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "af43ef90cf01b76413b851e927836cad7842b3b617e295c102498ac3af799774"
+            "sha256": "464e8177f6c0683c384bb8d755ae13251738e77d19ab55501f779661d45c1a88",
+            "digest": "667cf535533a7da887d4c4f0a48724794c11160117fd1a1ef26726d41870f156"
           },
           "triangles": 6000,
           "part_triangles": 0
@@ -499,8 +576,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
-            "digest": "652384c7d32b414bbcf4e61bca20f5981d789b82f1e19ce74908ab13389fdf6f"
+            "sha256": "464e8177f6c0683c384bb8d755ae13251738e77d19ab55501f779661d45c1a88",
+            "digest": "cd3a0c6ab254f6fb7e03e7a69c89f5d8465d442e5a1e4af9f4d3daa1a284ab8e"
           },
           "texture_size": 1024,
           "samples": 4,

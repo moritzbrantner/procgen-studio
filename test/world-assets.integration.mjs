@@ -84,6 +84,14 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     const badlands = await bake('badlands');
     expect(await bake('badlands')).toEqual(badlands);
     expect(new Set(Object.values(badlands).map(mesh => mesh.positions)).size).toBe(3);
+    // The mesa is our own Mesa group, with Detail set to the 64 points a side that the A.N.T. presets beside it take.
+    for (const mesh of Object.values(badlands)) {
+      expect([mesh.width, mesh.depth, mesh.height]).toEqual([30, 30, 8].map(value => expect.closeTo(value, 3)));
+      expect(mesh.triangles).toBe(2 * 63 * 63);
+    }
+    const mesa = (await bake('badlands', { 'infinigen-mesa': { height: 5, depth: 18 } }))['infinigen-mesa'];
+    expect([mesa.height, mesa.depth, mesa.width]).toEqual([5, 18, 30].map(value => expect.closeTo(value, 3)));
+    expect(Object.keys(badlands['infinigen-mesa'].materials)).toEqual(['Mesa']);
     const original = await bake('hamlet');
     expect(await bake('hamlet')).toEqual(original);
     const roof = original['french-house'].materials['House Roof'];
@@ -98,17 +106,22 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     expect(() => checkWidth(original.boulder)).toThrow('width edit was ignored');
     checkWidth(changed.boulder);
     const terrain = await bake('landforms');
-    // Terrain is our own group: a point every 0.25 m. The A.N.T. presets take 64 samples a side.
+    // Terrain is our own group: a point every 0.25 m. The river is an A.N.T. preset with 64 samples a side, and the
+    // cliff our own Cliff group with Detail set to as many.
     for (const [key, cells] of [['infinigen-river', 63], ['terrain', 120], ['infinigen-cliff', 63]]) {
       expect(terrain[key].width).toBeCloseTo(30);
       expect(terrain[key].depth).toBeCloseTo(30);
       expect(terrain[key].height).toBeCloseTo(8);
       expect(terrain[key].triangles).toBe(2 * cells * cells);
     }
-    // Both of our own groups follow an edit, and carry one stone colour as the tools' meshes did.
-    const lower = await bake('landforms', { terrain: { height: 5, depth: 18 } });
-    expect([lower.terrain.height, lower.terrain.depth, lower.terrain.width]).toEqual([5, 18, 30].map(value => expect.closeTo(value, 3)));
+    // Our own groups follow an edit, and carry one stone colour as the tools' meshes did.
+    const lower = await bake('landforms', { terrain: { height: 5, depth: 18 }, 'infinigen-cliff': { height: 5, depth: 18 } });
+    for (const key of ['terrain', 'infinigen-cliff']) {
+      expect([lower[key].height, lower[key].depth, lower[key].width]).toEqual([5, 18, 30].map(value => expect.closeTo(value, 3)));
+    }
+    expect(lower['infinigen-river'].depth).toBeCloseTo(30, 3);
     expect(Object.keys(terrain.terrain.materials)).toEqual(['Terrain']);
+    expect(Object.keys(terrain['infinigen-cliff'].materials)).toEqual(['Cliff']);
     expect(Object.keys(original.boulder.materials)).toEqual(['Boulder']);
   } finally {
     await rm(out, { recursive: true, force: true });

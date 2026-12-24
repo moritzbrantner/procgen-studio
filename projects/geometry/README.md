@@ -92,6 +92,23 @@ An external tool's node is replaced only after our group meets every limit of As
 | ![The mountain, with the cliff and river beside it](review/changeover-landforms.jpg) | ![The boulder of the hamlet and the stones of the two rock fields](review/changeover-boulders.jpg) |
 | ![Woodland on the mountain and on Terrain](review/changeover-woodland.jpg) | ![Limestone cliffs with the tool's stones and with Boulder's](review/changeover-limestone-cliffs.jpg) |
 
+Cliff and Mesa replaced the Infinigen cliff and mesa in Landforms, Badlands, Limestone cliffs, Mesa scree and Baked cliffs. The riverbed, canyon and volcano stay with the tool until their groups are approved.
+
+An Infinigen landform takes **Resolution**, the points along a side of its square sheet. Our sheet groups take **Depth** and **Detail**, the metres between points. The same sheet is `depth = width` and `detail = width / (resolution - 1)`: 30 m with 64 points is a detail of 0.4762, 36 m with 112 points 0.3243. The group rounds to whole points, so four digits are enough. Seed, Width and Height carry over, and the remaining settings keep the group's defaults, which are the tool's own parameters.
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/limestone-cliffs.workflow.json terrain Cliff \
+  seed=42 width=36 depth=36 height=15 detail=0.3243
+```
+
+The same seed gives another cliff of the same kind, not the same one, so stones scattered on it land elsewhere. In Landforms and Badlands the node keeps the ID it had, `infinigen-cliff` and `infinigen-mesa`, and with it the names of its files in a run. Pass `--id` to rename one.
+
+| Old above, new below | |
+| --- | --- |
+| ![Landforms: cliff, mountain and riverbed](review/changeover-cliff-landforms.jpg) | ![Badlands: canyon, mesa and volcano](review/changeover-mesa-badlands.jpg) |
+| ![The rock field of Limestone cliffs](review/changeover-cliff-rock-field.jpg) | ![The rock field of Mesa scree](review/changeover-mesa-rock-field.jpg) |
+| ![Baked cliffs: the rock field, the reduced mesh and the baked mesh](review/changeover-cliff-baked.jpg) | |
+
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
 ## Replay
@@ -144,7 +161,17 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 
 Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden and groundcover workflows. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
 
-From procgen-studio, fetch the inputs once and start an editable session.
+From procgen-studio, give the pinned producer the outside tools once, then start an editable session. They take several gigabytes. When another Asset Tooling checkout on the machine has fetched them, link its copy instead of downloading a second one:
+
+```sh
+mkdir -p .producers/asset-tooling/.asset-tooling
+ln -s /path/to/asset-tooling/.asset-tooling/world-sources /path/to/asset-tooling/.asset-tooling/infinigen-env \
+  .producers/asset-tooling/.asset-tooling/
+```
+
+`world-sources` holds the tools every external generator needs, `infinigen-env` the Python environment of the garden and groundcover generators. The directory is ignored by Git and stays when `bun run producers` moves the checkout to a new pin. A generator checks its files against the producer's pins before it runs and names a missing or different one. Do not run the fetch through a link: it would write into the other checkout.
+
+Without a copy to link, fetch them, then set up the session:
 
 ```sh
 (cd .producers/asset-tooling && bun scripts/fetch-world-sources.ts --infinigen)
@@ -157,7 +184,7 @@ bun src/cli.mjs studio --project projects/geometry/project.mjs \
 
 On the shared Linux GPU host, graphs of node groups alone need no lease. Put the whole command under `heavy --gpu` for a graph that bakes maps. Do not point `ASSET_TOOLING_BLENDER` at Asset Tooling's `scripts/blender-heavy.sh` for a Studio run: one Blender stays open for the run and keeps the lease, and the separate runs it is compared with then wait for it without end.
 
-Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains our own groups, among them Terrain, Boulder and the street and scatter tools. **Mesh operations** reduces a mesh and bakes its surface.
+Choose a file with `--workflow`, edit a node, apply the change and run the graph. Select the node to inspect or download its mesh. **World assets** contains the external generators. **Geometry Nodes library** contains our own groups, among them Terrain, Cliff, Mesa, Boulder and the street and scatter tools. **Mesh operations** reduces a mesh and bakes its surface.
 
 These graphs build bounded assets and previews. Worldgen owns streamed terrain, roads and placement: see [the one owner per overlap](../../docs/domain/world-building.md#find-the-one-owner-of-terrain-roads-scatter-trees-and-rocks) before growing a landform, street or scatter graph into a world.
 
@@ -166,7 +193,7 @@ These graphs build bounded assets and previews. Worldgen owns streamed terrain, 
 | [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
 | [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change table dimensions or the plant's leaf count. | Infinigen2 runs each object generator in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
-| [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | Change Width, Height, Seed or Resolution on a cliff, riverbed, canyon, mesa or volcano. On the mountain, which is our own Terrain group, also change Depth, Features, Roughness or Plateau. | Blender A.N.T. Landscape uses Infinigen2 preset parameters for all but the mountain. River produces relief only. |
+| [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | Change Width, Height, Seed or Resolution on the riverbed, canyon or volcano. The mountain, the cliff and the mesa are our own Terrain, Cliff and Mesa groups: change Width, Depth, Height, Seed or Detail (the metres between points) on them, and each one's own shape, such as Features, Distortion, Plateau or Terraces. | Blender A.N.T. Landscape uses Infinigen2 preset parameters for the riverbed, canyon and volcano. River produces relief only. Cliff and Mesa are height fields: they have no overhangs, and their facets are flat unless Smooth is on. |
 
 Open [Groundcover](groundcover.workflow.json) to inspect Infinigen plants scattered over a six-metre patch of Terrain. The Instances GLB uses `EXT_mesh_gpu_instancing`. The Worldgen preview manifest lists individual triangle meshes only.
 
@@ -189,7 +216,7 @@ For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.
 
 ## Rocks, cliffs and terrain
 
-Open [Limestone cliffs](limestone-cliffs.workflow.json) or [Mesa scree](mesa-scree.workflow.json) in Geometry. The relief comes from the pinned Infinigen2 presets and A.N.T. Landscape from the setup above, the stone from our own Boulder group. They need no separate Infinigen Python environment. Select **Rock Field** to inspect the assembled patch. The pictures below were taken with the tool's boulder as the stone.
+Open [Limestone cliffs](limestone-cliffs.workflow.json) or [Mesa scree](mesa-scree.workflow.json) in Geometry. The relief comes from our own Cliff and Mesa groups, the stone from our own Boulder group. Both graphs run on the Geometry Nodes library alone, without the outside tools of the setup above. Select **Rock Field** to inspect the assembled patch. The graph below is Limestone cliffs as it is now. The two relief pictures under it and the Worldgen previews were taken before the changeover, with the Infinigen cliff and mesa as the relief and the tool's boulder as the stone: [the same graphs before and after](#change-a-node-over-to-another-group).
 
 ![Terrain and boulder connected to Rock Field](review/rock-field.png)
 
@@ -225,7 +252,7 @@ Open [Baked cliffs](baked-cliffs.workflow.json) to follow one rock field from ge
 
 Change **Triangles** on Simplify Mesh to run only the simplification and the bake again. Change **Texture Size** to run only the bake. The generators and the field come from the cache. Studio refuses a curve or points into either operation before Blender starts. Asset Tooling refuses a budget the separate stones cannot reach, and a baked mesh fed back into a group, whose turned or instanced copies would be lit wrongly. Bake last, and use `--lods` on a graph without Bake Maps: levels are baked from the detailed mesh, each with its own maps.
 
-Asset Tooling owns [the operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs the world sources above, without `--infinigen`.
+Asset Tooling owns [the operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs none of the outside tools above.
 
 ## Build a kit's outcrop
 

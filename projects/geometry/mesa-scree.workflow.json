@@ -6,19 +6,28 @@
     "nodes": [
       {
         "id": "terrain",
-        "kind": "geometry-nodes.group.infinigen-mesa",
-        "label": "Infinigen Mesa",
+        "kind": "geometry-nodes.group.mesa",
+        "label": "Mesa",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "7bbe6f062ec07478924b21b997764f24dc3f1b46bbb045f7de74fce805518012",
-            "digest": "d58a385b0e2c0f3a7dbb2a9f14bdd32b13c98503f29943c2b8974db5656fc5b1"
+            "sha256": "464e8177f6c0683c384bb8d755ae13251738e77d19ab55501f779661d45c1a88",
+            "digest": "ebf896279473ade7a6921529d8bec3ee674225b3e237c4d6951892b23c6ac4dc"
           },
           "seed": 76,
           "width": 42,
+          "depth": 42,
           "height": 12,
-          "resolution": 112
+          "detail": 0.3784,
+          "features": 2.6666667,
+          "distortion": 1.15,
+          "ground": 0.8,
+          "rise": 2,
+          "terraces": 1.125,
+          "edge_falloff": 3,
+          "octaves": 8,
+          "smooth": false
         },
         "x": 50,
         "y": 45,
@@ -31,7 +40,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which mesa: every block and crack."
           },
           {
             "id": "width",
@@ -41,7 +50,17 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Horizontal extent in metres."
+            "description": "Metres along X."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y."
           },
           {
             "id": "height",
@@ -51,17 +70,97 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Vertical extent in metres."
+            "description": "Metres from the ground to the flat top."
           },
           {
-            "id": "resolution",
-            "label": "Resolution",
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sheet's points. At most 1025 points lie along a side."
+          },
+          {
+            "id": "features",
+            "label": "Features",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many blocks lie across the width. The seed varies it from three quarters to one and a half times as many."
+          },
+          {
+            "id": "distortion",
+            "label": "Distortion",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the cracks between the blocks are bent. The seed varies it by a hundredth. 0 leaves them straight."
+          },
+          {
+            "id": "ground",
+            "label": "Ground",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How high the rock stands where a crack runs, before the terraces are cut, as a share of the height. Less cuts the cracks deeper."
+          },
+          {
+            "id": "rise",
+            "label": "Rise",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the blocks rise above that, in heights. More raises more of the mesa to its flat top."
+          },
+          {
+            "id": "terraces",
+            "label": "Terraces",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many terraces the sides step down in, from the top to the ground. 0 cuts none."
+          },
+          {
+            "id": "edge_falloff",
+            "label": "Edge Falloff",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How the border runs out to level ground: 2 leaves a round foot, higher values fill the corners, 0 leaves the edges open."
+          },
+          {
+            "id": "octaves",
+            "label": "Octaves",
             "type": {
               "kind": "number"
             },
             "badge": "integer",
             "optional": true,
-            "description": "Samples per axis."
+            "description": "Layers of blocks, each half as large as the one before."
+          },
+          {
+            "id": "smooth",
+            "label": "Smooth",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Shade the sheet smooth. Off leaves every facet flat, as Infinigen makes it."
           }
         ],
         "outputs": [
@@ -86,7 +185,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The mesa as an open sheet, centred on its footprint with the ground at 0."
           }
         ]
       },
@@ -110,7 +209,7 @@
           "detail": 0.12
         },
         "x": 50,
-        "y": 305,
+        "y": 470,
         "inputs": [
           {
             "id": "seed",
