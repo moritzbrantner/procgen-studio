@@ -160,7 +160,17 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 
 Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden and groundcover workflows. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
 
-From procgen-studio, fetch the inputs once and start an editable session.
+From procgen-studio, give the pinned producer the outside tools once, then start an editable session. They take several gigabytes. When another Asset Tooling checkout on the machine has fetched them, link its copy instead of downloading a second one:
+
+```sh
+mkdir -p .producers/asset-tooling/.asset-tooling
+ln -s /path/to/asset-tooling/.asset-tooling/world-sources /path/to/asset-tooling/.asset-tooling/infinigen-env \
+  .producers/asset-tooling/.asset-tooling/
+```
+
+`world-sources` holds the tools every external generator needs, `infinigen-env` the Python environment of the garden and groundcover generators. The directory is ignored by Git and stays when `bun run producers` moves the checkout to a new pin. A generator checks its files against the producer's pins before it runs and names a missing or different one. Do not run the fetch through a link: it would write into the other checkout.
+
+Without a copy to link, fetch them, then set up the session:
 
 ```sh
 (cd .producers/asset-tooling && bun scripts/fetch-world-sources.ts --infinigen)
