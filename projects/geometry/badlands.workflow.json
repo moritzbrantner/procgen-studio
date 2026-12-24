@@ -5,20 +5,31 @@
   "document": {
     "nodes": [
       {
-        "id": "infinigen-canyon",
-        "kind": "geometry-nodes.group.infinigen-canyon",
-        "label": "Infinigen Canyon",
+        "id": "canyon",
+        "kind": "geometry-nodes.group.canyon",
+        "label": "Canyon",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
-            "digest": "22fdaac7654e83e41c4eef4ab1f4940d0830c96fb0d51ca60aa7307cda337631"
+            "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
+            "digest": "3526929a2d31988ebf4b90ec411f97fb549a6426e44e3c7a70986c49b1009441"
           },
           "seed": 42,
           "width": 30,
+          "depth": 30,
           "height": 8,
-          "resolution": 64
+          "detail": 0.4762,
+          "features": 1,
+          "distortion": 2,
+          "floor": 0.05,
+          "floor_relief": 0.25,
+          "rim": 0.25,
+          "edge_falloff": 4,
+          "terraces": 8.5,
+          "plateau": 0.8333333,
+          "octaves": 12,
+          "smooth": false
         },
         "inputs": [
           {
@@ -29,7 +40,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which canyon: how the ridges are broken up, where the floor's steps lie, and how many terraces."
           },
           {
             "id": "width",
@@ -39,7 +50,17 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Horizontal extent in metres."
+            "description": "Metres along X, from rim to rim."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y, the way the canyon runs."
           },
           {
             "id": "height",
@@ -49,17 +70,117 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Vertical extent in metres."
+            "description": "Metres from the lowest point of the floor to the highest ground."
           },
           {
-            "id": "resolution",
-            "label": "Resolution",
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sheet's points. At most 1025 points lie along a side."
+          },
+          {
+            "id": "features",
+            "label": "Features",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many times Infinigen's pattern fits across the width: four thirds of a winding ridge, and the floor's broadest steps half as wide as the sheet."
+          },
+          {
+            "id": "distortion",
+            "label": "Distortion",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far turbulence breaks the ridges up. The seed varies it by a fortieth. 0 leaves smooth ridges that wind along the canyon."
+          },
+          {
+            "id": "floor",
+            "label": "Floor",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The height of the floor's lowest step, as a share of the ridges' height."
+          },
+          {
+            "id": "floor_relief",
+            "label": "Floor Relief",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the floor's steps rise above the lowest: 1 raises the highest by a third of the ridges' height. 0 leaves a level floor."
+          },
+          {
+            "id": "rim",
+            "label": "Rim",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The level the left and right edges are brought to, as a share of the ridges' height."
+          },
+          {
+            "id": "edge_falloff",
+            "label": "Edge Falloff",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the rims reach in: 2 runs out evenly to the middle, higher values leave narrower rims, 0 no rims."
+          },
+          {
+            "id": "terraces",
+            "label": "Terraces",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many terraces the ridges' height is stepped in. The seed draws from 6 to 11 at 8.5, and as many more or fewer at another number. 0 cuts none."
+          },
+          {
+            "id": "plateau",
+            "label": "Plateau",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the ridges' height above which the ground is cut flat. 1 cuts nothing."
+          },
+          {
+            "id": "octaves",
+            "label": "Octaves",
             "type": {
               "kind": "number"
             },
             "badge": "integer",
             "optional": true,
-            "description": "Samples per axis."
+            "description": "Layers of turbulence, each twice as fine and half as strong as the one before."
+          },
+          {
+            "id": "smooth",
+            "label": "Smooth",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Shade the sheet smooth. Off leaves every facet flat, as Infinigen makes it."
           }
         ],
         "outputs": [
@@ -84,7 +205,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The canyon as an open sheet, centred on its footprint with its lowest point at 0. Slots: Canyon Wall, then Canyon Floor."
           }
         ],
         "x": 50,
@@ -276,20 +397,30 @@
         "y": 50
       },
       {
-        "id": "infinigen-volcano",
-        "kind": "geometry-nodes.group.infinigen-volcano",
-        "label": "Infinigen Volcano",
+        "id": "volcano",
+        "kind": "geometry-nodes.group.volcano",
+        "label": "Volcano",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
-            "digest": "9e108ca668c1e2654815721a9240a69d5f0192ee69da45d333b1d49d8cc3ed78"
+            "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
+            "digest": "3526929a2d31988ebf4b90ec411f97fb549a6426e44e3c7a70986c49b1009441"
           },
           "seed": 42,
           "width": 30,
+          "depth": 30,
           "height": 8,
-          "resolution": 64
+          "detail": 0.4762,
+          "crater": 1,
+          "distortion": 1.5,
+          "crust": 0.06,
+          "cracks": 0.5,
+          "crack_distortion": 0.5,
+          "lava": 0.1,
+          "edge_falloff": 2,
+          "octaves": 8,
+          "smooth": false
         },
         "inputs": [
           {
@@ -300,7 +431,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which volcano: how the cone and its crater are bent, where the cracks and the lava in them lie, and how fine the cracks' finer layers are."
           },
           {
             "id": "width",
@@ -310,7 +441,17 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Horizontal extent in metres."
+            "description": "Metres along X."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y."
           },
           {
             "id": "height",
@@ -320,17 +461,107 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Vertical extent in metres."
+            "description": "Metres from the foot to the highest point of the rim."
           },
           {
-            "id": "resolution",
-            "label": "Resolution",
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sheet's points. At most 1025 points lie along a side."
+          },
+          {
+            "id": "crater",
+            "label": "Crater",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How wide the crater is: 1 is two fifths of the shorter side from rim to rim, as Infinigen's is. Shallow rings lie around it, more of them the smaller it is."
+          },
+          {
+            "id": "distortion",
+            "label": "Distortion",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far turbulence bends the cone and its crater out of round. The seed varies it by a hundred and fiftieth. 0 leaves a round crater."
+          },
+          {
+            "id": "crust",
+            "label": "Crust",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the cracks' floors stand above the cone, as a share of the cone's height."
+          },
+          {
+            "id": "cracks",
+            "label": "Cracks",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How deep the cracks are cut into the crust: 1 cuts three fifths of the cone's height. 0 leaves no cracks."
+          },
+          {
+            "id": "crack_distortion",
+            "label": "Crack Distortion",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How ragged the cracks' lines are. 0 leaves smooth lines."
+          },
+          {
+            "id": "lava",
+            "label": "Lava",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far up the sides of the broadest cracks the lava's material reaches, as a share of their depth: just above 0 it lies on their floors alone. 0 leaves rock everywhere."
+          },
+          {
+            "id": "edge_falloff",
+            "label": "Edge Falloff",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How the foot runs out to level ground: 2 leaves a round foot, higher values fill the corners, 0 leaves the edges open."
+          },
+          {
+            "id": "octaves",
+            "label": "Octaves",
             "type": {
               "kind": "number"
             },
             "badge": "integer",
             "optional": true,
-            "description": "Samples per axis."
+            "description": "Layers of turbulence, each twice as fine and half as strong as the one before."
+          },
+          {
+            "id": "smooth",
+            "label": "Smooth",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Shade the sheet smooth. Off leaves every facet flat, as Infinigen makes it."
           }
         ],
         "outputs": [
@@ -355,7 +586,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The volcano as an open sheet, centred on its footprint with the foot at 0. Slots: Volcano Rock, then Volcano Lava."
           }
         ],
         "x": 770,

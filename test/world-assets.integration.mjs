@@ -46,6 +46,14 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
       }
       return measured;
     }
+    // Bakes `name` with another height and depth on each node named, and checks that each took its own and not its
+    // neighbour's. Every sheet here is 30 m wide.
+    async function checkEdits(name, edits) {
+      const edited = await bake(name, Object.fromEntries(Object.entries(edits).map(([key, [height, depth]]) => [key, { height, depth }])));
+      for (const [key, [height, depth]] of Object.entries(edits)) {
+        expect([edited[key].height, edited[key].depth, edited[key].width]).toEqual([height, depth, 30].map(value => expect.closeTo(value, 3)));
+      }
+    }
     const garden = await bake('garden');
     expect(Object.keys(garden).sort()).toEqual(['bench', 'chair', 'flower', 'plant', 'sofa', 'table'].map(item => 'infinigen-' + item));
     expect(await bake('garden')).toEqual(garden);
@@ -84,14 +92,17 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     const badlands = await bake('badlands');
     expect(await bake('badlands')).toEqual(badlands);
     expect(new Set(Object.values(badlands).map(mesh => mesh.positions)).size).toBe(3);
-    // The mesa is our own Mesa group, with Detail set to the 64 points a side that the A.N.T. presets beside it take.
+    expect(Object.keys(badlands).sort()).toEqual(['canyon', 'mesa', 'volcano']);
+    // All three are our own groups, with Detail set to the 64 points a side that the A.N.T. presets they replaced took.
     for (const mesh of Object.values(badlands)) {
       expect([mesh.width, mesh.depth, mesh.height]).toEqual([30, 30, 8].map(value => expect.closeTo(value, 3)));
       expect(mesh.triangles).toBe(2 * 63 * 63);
     }
-    const mesa = (await bake('badlands', { mesa: { height: 5, depth: 18 } })).mesa;
-    expect([mesa.height, mesa.depth, mesa.width]).toEqual([5, 18, 30].map(value => expect.closeTo(value, 3)));
+    await checkEdits('badlands', { canyon: [6, 21], mesa: [5, 18], volcano: [4, 24] });
+    // The mesa has one stone colour, as the tool's mesh had. The canyon's floor and the volcano's lava have one of their own.
+    expect(Object.keys(badlands.canyon.materials)).toEqual(['Canyon Wall', 'Canyon Floor']);
     expect(Object.keys(badlands.mesa.materials)).toEqual(['Mesa']);
+    expect(Object.keys(badlands.volcano.materials)).toEqual(['Volcano Rock', 'Volcano Lava']);
     const original = await bake('hamlet');
     expect(await bake('hamlet')).toEqual(original);
     const roof = original['french-house'].materials['House Roof'];
@@ -114,12 +125,7 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
       expect(terrain[key].height).toBeCloseTo(8);
       expect(terrain[key].triangles).toBe(2 * cells * cells);
     }
-    // Each follows its own edit and not its neighbour's: the river gets another height and depth than the other two.
-    const edits = { terrain: [5, 18], cliff: [5, 18], river: [6, 21] };
-    const lower = await bake('landforms', Object.fromEntries(Object.entries(edits).map(([key, [height, depth]]) => [key, { height, depth }])));
-    for (const [key, [height, depth]] of Object.entries(edits)) {
-      expect([lower[key].height, lower[key].depth, lower[key].width]).toEqual([height, depth, 30].map(value => expect.closeTo(value, 3)));
-    }
+    await checkEdits('landforms', { terrain: [5, 18], cliff: [5, 18], river: [6, 21] });
     // One stone colour each, as the tools' meshes had, and the river's bed in a second one.
     expect(Object.keys(terrain.terrain.materials)).toEqual(['Terrain']);
     expect(Object.keys(terrain.cliff.materials)).toEqual(['Cliff']);
