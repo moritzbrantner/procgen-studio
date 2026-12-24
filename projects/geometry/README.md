@@ -216,7 +216,7 @@ For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.
 
 ## Rocks, cliffs and terrain
 
-Open [Limestone cliffs](limestone-cliffs.workflow.json) or [Mesa scree](mesa-scree.workflow.json) in Geometry. The relief comes from our own Cliff and Mesa groups, the stone from our own Boulder group. Both graphs run on the Geometry Nodes library alone, without the outside tools of the setup above. Select **Rock Field** to inspect the assembled patch. The pictures below and the Worldgen previews were taken before the changeover, with the Infinigen cliff and mesa as the relief and the tool's boulder as the stone: [the same graphs before and after](#change-a-node-over-to-another-group).
+Open [Limestone cliffs](limestone-cliffs.workflow.json) or [Mesa scree](mesa-scree.workflow.json) in Geometry. The relief comes from our own Cliff and Mesa groups, the stone from our own Boulder group. Both graphs run on the Geometry Nodes library alone, without the outside tools of the setup above. Select **Rock Field** to inspect the assembled patch. The graph below is Limestone cliffs as it is now. The two relief pictures under it and the Worldgen previews were taken before the changeover, with the Infinigen cliff and mesa as the relief and the tool's boulder as the stone: [the same graphs before and after](#change-a-node-over-to-another-group).
 
 ![Terrain and boulder connected to Rock Field](review/rock-field.png)
 
