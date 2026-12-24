@@ -26,7 +26,7 @@ async function load(assets, path, names) {
 /** Runs a command and returns its output. `live` sends the output to stderr as it comes instead. */
 async function command(args, { live = false, signal, ...options } = {}) {
   signal?.throwIfAborted();
-  const child = Bun.spawn(args, { ...options, signal, stdin: 'ignore', stdout: live ? 2 : 'pipe', stderr: live ? 2 : 'pipe' });
+  const child = Bun.spawn(args, { env: process.env, ...options, signal, stdin: 'ignore', stdout: live ? 2 : 'pipe', stderr: live ? 2 : 'pipe' });
   const [status, output, messages] = await Promise.all([child.exited, ...[child.stdout, child.stderr].map(stream => live ? '' : new Response(stream).text())]);
   signal?.throwIfAborted();
   if (status !== 0) throw new Error(`${args.slice(0, 4).join(' ')} failed${live ? ', see its messages above' : ': ' + (messages || output).trim()}`);
