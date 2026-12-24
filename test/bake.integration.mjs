@@ -1,6 +1,6 @@
 // Explicit acceptance of the baked cliffs graph with the real producer and Blender: Rock Field → Simplify Mesh → Bake
-// Maps in one Studio run. The GLBs are read here, without the producer or the viewer. It needs the pinned world sources
-// (`bun scripts/fetch-world-sources.ts` in asset-tooling) and is not part of `bun test ./test`:
+// Maps in one Studio run. The GLBs are read here, without the producer or the viewer. Every node is a group or an
+// operation of our own, so it needs none of the outside tools. It is not part of `bun test ./test`:
 //
 //   ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs
 import { afterAll, beforeAll, expect, test } from 'bun:test';
