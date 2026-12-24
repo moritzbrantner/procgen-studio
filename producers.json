@@ -9,7 +9,7 @@
   },
   "asset-tooling": {
     "repository": "https://github.com/moritzbrantner/asset-tooling",
-    "revision": "3c5a7dd82b122bc9ee20a6904262ced59367f139"
+    "revision": "d2ec7b24c8c731bec51bba11838a41522acd6ff0"
   },
   "worldgen": {
     "repository": "https://github.com/moritzbrantner/worldgen",
