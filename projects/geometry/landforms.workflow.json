@@ -5,14 +5,14 @@
   "document": {
     "nodes": [
       {
-        "id": "infinigen-cliff",
+        "id": "cliff",
         "kind": "geometry-nodes.group.cliff",
         "label": "Cliff",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "464e8177f6c0683c384bb8d755ae13251738e77d19ab55501f779661d45c1a88",
+            "sha256": "757b54e5e9ebd069a7d8a064429c165606e60b69c773178deed72cc2a906bc7d",
             "digest": "ebf896279473ade7a6921529d8bec3ee674225b3e237c4d6951892b23c6ac4dc"
           },
           "seed": 42,
@@ -331,20 +331,29 @@
         "y": 60
       },
       {
-        "id": "infinigen-river",
-        "kind": "geometry-nodes.group.infinigen-river",
-        "label": "Infinigen River",
+        "id": "river",
+        "kind": "geometry-nodes.group.river",
+        "label": "River",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
-            "digest": "309a2a0b8326fd22528643b3e8fef74187eb076465dd9fe987e370019e68af26"
+            "sha256": "757b54e5e9ebd069a7d8a064429c165606e60b69c773178deed72cc2a906bc7d",
+            "digest": "1fb28e321a28a4af8bfc6e2afdb5c540866dc73f711d3e92ba20ea5b6682c70f"
           },
           "seed": 42,
           "width": 30,
+          "depth": 30,
           "height": 8,
-          "resolution": 64
+          "detail": 0.4762,
+          "channels": 1,
+          "meander": 1,
+          "bends": 2,
+          "terraces": 1.25,
+          "bed_width": 0,
+          "bed_level": 0.1,
+          "octaves": 8,
+          "smooth": false
         },
         "inputs": [
           {
@@ -355,7 +364,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which valley: every swing of the course, and how many terraces."
           },
           {
             "id": "width",
@@ -365,7 +374,17 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Horizontal extent in metres."
+            "description": "Metres along X, across the valley."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y, the way the river runs."
           },
           {
             "id": "height",
@@ -375,17 +394,97 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Vertical extent in metres."
+            "description": "Metres from the course to the crests."
           },
           {
-            "id": "resolution",
-            "label": "Resolution",
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sheet's points. At most 1025 points lie along a side."
+          },
+          {
+            "id": "channels",
+            "label": "Channels",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many valleys lie side by side across the width, each with its own course."
+          },
+          {
+            "id": "meander",
+            "label": "Meander",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the course swings to either side. 1 is about a seventh of the way to the crest on average, and three times that at most. It roughens the slopes too: past 2 they break up into hollows, unless Octaves or Bends is lowered. 0 leaves a straight valley."
+          },
+          {
+            "id": "bends",
+            "label": "Bends",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many of the broadest swings fit along a stretch as long as one valley is wide."
+          },
+          {
+            "id": "terraces",
+            "label": "Terraces",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many terraces the slopes step up in, from the course to a crest. The seed varies it from four fifths to six fifths as many. 0 leaves even slopes."
+          },
+          {
+            "id": "bed_width",
+            "label": "Bed Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of level bed along the course. 0 lets the slopes meet in a line, as Infinigen's do."
+          },
+          {
+            "id": "bed_level",
+            "label": "Bed Level",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the height under which the ground is river bed and gets the bed's material. 0 leaves the banks' everywhere."
+          },
+          {
+            "id": "octaves",
+            "label": "Octaves",
             "type": {
               "kind": "number"
             },
             "badge": "integer",
             "optional": true,
-            "description": "Samples per axis."
+            "description": "Layers of swings, each twice as fine and half as strong as the one before."
+          },
+          {
+            "id": "smooth",
+            "label": "Smooth",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Shade the sheet smooth. Off leaves every facet flat, as Infinigen makes it."
           }
         ],
         "outputs": [
@@ -410,7 +509,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The valley as an open sheet, centred on its footprint with the course at 0. Slots: River Bank, then River Bed."
           }
         ],
         "x": 760,
