@@ -78,21 +78,30 @@ test('the same graph gives the same bytes, from the cache and from Blender', asy
   for (const id of Object.keys(first.nodes)) expect(rebuilt.nodes[id].outputs.map(output => output.glb.sha256)).toEqual(first.nodes[id].outputs.map(output => output.glb.sha256));
 }, 900_000);
 
-test('another colour or roughness reruns Set Material and the steps after it, and moves the maps as authored', async () => {
-  const edited = structuredClone(saved);
-  Object.assign(authored(edited), { color: [0.12, 0.2, 0.34, 1], roughness: 0.45 });
-  const run = await bake(edited);
-  expect(run.cache).toEqual({ terrain: 'hit', boulder: 'hit', 'rock-field': 'hit', stone: 'miss', dressed: 'miss', simplified: 'miss', baked: 'miss' });
-  const before = checkMaterial(first.baked, authored(saved)), after = checkMaterial(run.baked, authored(edited));
+test('another colour, and then another roughness, each move only their own map, and rerun only Set Material and the steps after it', async () => {
+  const reran = { terrain: 'hit', boulder: 'hit', 'rock-field': 'hit', stone: 'miss', dressed: 'miss', simplified: 'miss', baked: 'miss' };
+  const recolored = structuredClone(saved);
+  authored(recolored).color = [0.12, 0.2, 0.34, 1];
+  const colored = await bake(recolored);
+  expect(colored.cache).toEqual(reran);
+  const before = checkMaterial(first.baked, authored(saved)), after = checkMaterial(colored.baked, authored(recolored));
   // The seed's pattern is the same, so each channel moves by the ratio of the authored colours.
   for (let channel = 0; channel < 3; channel += 1) {
-    const ratio = authored(edited).color[channel] / authored(saved).color[channel];
+    const ratio = authored(recolored).color[channel] / authored(saved).color[channel];
     expect(Math.abs(after.color[channel] / before.color[channel] / ratio - 1)).toBeLessThan(0.05);
   }
+  expect(after.roughness).toBeCloseTo(before.roughness, 3);
+
+  const smoother = structuredClone(recolored);
+  authored(smoother).roughness = 0.45;
+  const smoothed = await bake(smoother);
+  expect(smoothed.cache).toEqual(reran);
+  const last = checkMaterial(smoothed.baked, authored(smoother));
+  last.color.forEach((value, channel) => expect(value).toBeCloseTo(after.color[channel], 3));
   // Each check tells the other run's material from its own.
-  expect(() => checkMaterial(first.baked, authored(edited))).toThrow();
-  expect(() => checkMaterial(run.baked, authored(saved))).toThrow();
-  expect(() => checkMaterial(run.baked, { ...authored(edited), roughness: authored(saved).roughness })).toThrow(/mean roughness/);
+  expect(() => checkMaterial(first.baked, authored(recolored))).toThrow(/mean colour/);
+  expect(() => checkMaterial(colored.baked, authored(saved))).toThrow(/mean colour/);
+  expect(() => checkMaterial(smoothed.baked, authored(recolored))).toThrow(/mean roughness/);
 }, 900_000);
 
 test('another material group takes the same place in the graph', async () => {
