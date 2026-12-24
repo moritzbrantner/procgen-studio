@@ -175,8 +175,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
-            "digest": "e24d1a266d685ca67ec6dacbfb131eda761c78757111e3982ec159519c3ad4b7"
+            "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
+            "digest": "e9d0acff201127dd25d991e5359ab24cca096e216ace781e8d4cfded2465656b"
           },
           "seed": 42,
           "scale": 1,

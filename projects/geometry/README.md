@@ -93,7 +93,7 @@ An external tool's node is replaced only after our group meets every limit of As
 | ![The mountain, with the cliff and river beside it](review/changeover-landforms.jpg) | ![The boulder of the hamlet and the stones of the two rock fields](review/changeover-boulders.jpg) |
 | ![Woodland on the mountain and on Terrain](review/changeover-woodland.jpg) | ![Limestone cliffs with the tool's stones and with Boulder's](review/changeover-limestone-cliffs.jpg) |
 
-Cliff and Mesa replaced the Infinigen cliff and mesa in Landforms, Badlands, Limestone cliffs, Mesa scree and Baked cliffs. The riverbed, canyon and volcano stay with the tool until their groups are approved.
+Cliff and Mesa replaced the Infinigen cliff and mesa in Landforms, Badlands, Limestone cliffs, Mesa scree and Baked cliffs, and River, Canyon and Volcano replaced the Infinigen riverbed in Landforms and the canyon and volcano in Badlands. Both graphs now run on our own library alone.
 
 An Infinigen landform takes **Resolution**, the points along a side of its square sheet. Our sheet groups take **Depth** and **Detail**, the metres between points. The same sheet is `depth = width` and `detail = width / (resolution - 1)`: 30 m with 64 points is a detail of 0.4762, 36 m with 112 points 0.3243. The group rounds to whole points, so four digits are enough. Seed, Width and Height carry over, and the remaining settings keep the group's defaults, which are the tool's own parameters.
 
@@ -102,13 +102,34 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/limesto
   seed=42 width=36 depth=36 height=15 detail=0.3243
 ```
 
-The same seed gives another cliff of the same kind, not the same one, so stones scattered on it land elsewhere. In Landforms and Badlands the node keeps the ID it had, `infinigen-cliff` and `infinigen-mesa`, and with it the names of its files in a run. Pass `--id` to rename one.
+The same seed gives another cliff of the same kind, not the same one, so stones scattered on it land elsewhere. A node keeps its ID unless `--id` gives another. The ID names the node's files in a run and is its key in the run's `manifest.json`, so whatever reads a run by key has to follow a rename: search the consumers for the old ID first. In Landforms and Badlands the nodes are `cliff`, `river`, `canyon`, `mesa` and `volcano`. The cliff and the mesa kept `infinigen-cliff` and `infinigen-mesa` at first and were renamed when River, Canyon and Volcano took over. No other repository named any of the five.
 
 | Old above, new below | |
 | --- | --- |
 | ![Landforms: cliff, mountain and riverbed](review/changeover-cliff-landforms.jpg) | ![Badlands: canyon, mesa and volcano](review/changeover-mesa-badlands.jpg) |
 | ![The rock field of Limestone cliffs](review/changeover-cliff-rock-field.jpg) | ![The rock field of Mesa scree](review/changeover-mesa-rock-field.jpg) |
 | ![Baked cliffs: the rock field, the reduced mesh and the baked mesh](review/changeover-cliff-baked.jpg) | |
+
+River, Canyon and Volcano are sheets like Cliff and Mesa and take the same Depth and Detail. Where the tool's meshes had one colour, each has two material slots: *River Bank* and *River Bed* for the ground under Bed Level, *Canyon Wall* and *Canyon Floor*, *Volcano Rock* and *Volcano Lava* in the broadest cracks.
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/landforms.workflow.json infinigen-river River \
+  seed=42 width=30 depth=30 height=8 detail=0.4762 --id river
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/badlands.workflow.json infinigen-canyon Canyon \
+  seed=42 width=30 depth=30 height=8 detail=0.4762 --id canyon
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/badlands.workflow.json infinigen-volcano Volcano \
+  seed=42 width=30 depth=30 height=8 detail=0.4762 --id volcano
+```
+
+| Old above, new below | |
+| --- | --- |
+| ![Landforms: cliff, mountain and river](review/changeover-river-landforms.jpg) | ![The river of Landforms alone](review/changeover-river-close.jpg) |
+| ![Badlands: canyon, mesa and volcano](review/changeover-canyon-volcano-badlands.jpg) | ![The canyon of Badlands alone](review/changeover-canyon-close.jpg) |
+| ![The volcano of Badlands alone](review/changeover-volcano-close.jpg) | |
+
+The volcano differs most from the tool's: a broader mound with lava in its cracks, where the tool's is a crumpled peak with a gash. Both meet the same limits.
+
+Garden's table stays with the tool for now. Worldgen builds its interior kit from a Garden run and reads the table by the key `infinigen-table`, so that changeover needs Worldgen to follow.
 
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
@@ -172,6 +193,14 @@ ln -s /path/to/asset-tooling/.asset-tooling/world-sources /path/to/asset-tooling
 
 `world-sources` holds the tools every external generator needs, `infinigen-env` the Python environment of the garden and groundcover generators. The directory is ignored by Git and stays when `bun run producers` moves the checkout to a new pin. A generator checks its files against the producer's pins before it runs and names a missing or different one. Do not run the fetch through a link: it would write into the other checkout.
 
+When a garden generator answers `Expected <package>==<version>. Sync the Infinigen environment.`, the linked environment is older than the pin's `adapters/blender/infinigen-requirements.txt`. Leave the other checkout's environment as it is. Remove the link and give the pinned producer an environment of its own. With hard links from uv's cache it downloads only the packages that changed and takes almost no room:
+
+```sh
+cd .producers/asset-tooling && rm .asset-tooling/infinigen-env
+UV_LINK_MODE=hardlink uv venv --python 3.11 .asset-tooling/infinigen-env
+UV_LINK_MODE=hardlink uv pip sync --python .asset-tooling/infinigen-env/bin/python adapters/blender/infinigen-requirements.txt
+```
+
 Without a copy to link, fetch them, then set up the session:
 
 ```sh
@@ -194,7 +223,7 @@ These graphs build bounded assets and previews. Worldgen owns streamed terrain, 
 | [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
 | [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change table dimensions or the plant's leaf count. | Infinigen2 runs each object generator in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
-| [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | Change Width, Height, Seed or Resolution on the riverbed, canyon or volcano. The mountain, the cliff and the mesa are our own Terrain, Cliff and Mesa groups: change Width, Depth, Height, Seed or Detail (the metres between points) on them, and each one's own shape, such as Features, Distortion, Plateau or Terraces. | Blender A.N.T. Landscape uses Infinigen2 preset parameters for the riverbed, canyon and volcano. River produces relief only. Cliff and Mesa are height fields: they have no overhangs, and their facets are flat unless Smooth is on. |
+| [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | All six landforms are our own groups: Terrain, Cliff and River, and Canyon, Mesa and Volcano. Change Width, Depth, Height, Seed or Detail (the metres between points) on them, and each one's own shape, such as Features, Distortion, Plateau, Meander, Terraces, Crater or Lava. | Both graphs run on the Geometry Nodes library alone, without the outside tools. River produces relief only, with a second material for its bed and no water, and Volcano marks its lava with a material. All are height fields: they have no overhangs, and their facets are flat unless Smooth is on. |
 
 Open [Groundcover](groundcover.workflow.json) to inspect Infinigen plants scattered over a six-metre patch of Terrain. The Instances GLB uses `EXT_mesh_gpu_instancing`. The Worldgen preview manifest lists individual triangle meshes only.
 
