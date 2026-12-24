@@ -18,7 +18,8 @@ import { pinnedCheckout } from '../src/producers.mjs';
 const root = resolve(import.meta.dir, '..');
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const read = path => Bun.file(path).json();
-const saved = await read(join(root, 'projects/geometry/limestone-rocks.workflow.json'));
+// The kit's graph is a file of Asset Tooling, which builds the kit from it.
+const saved = await read(join(assets, 'adapters/blender/limestone-rocks.workflow.json'));
 const node = (graph, id) => graph.document.nodes.find(item => item.id === id);
 const PIECES = ['outcrop-1', 'outcrop-2', 'ledge'];
 const SIZE = 2048, MARGIN = 2;
@@ -39,20 +40,14 @@ beforeAll(async () => {
   project = await openProject({ out, 'asset-tooling': assets }, root);
   measure = await import(pathToFileURL(join(assets, 'test/atlas-measure.ts')).href);
   const { runGeometryNodeGroup } = await import(pathToFileURL(join(assets, 'src/geometry-nodes.ts')).href);
-  const { limestoneOutcropSteps } = await import(pathToFileURL(join(assets, 'src/limestone-outcrops.ts')).href);
-  // The producer's own steps with the kit's settings, in a cache of their own: what the graph has to equal.
+  const { geometryFrom: from, runGeometryGraph } = await import(pathToFileURL(join(assets, 'src/geometry-graph.ts')).href);
+  const { limestoneGraph, limestoneOutcropSteps } = await import(pathToFileURL(join(assets, 'src/limestone-outcrops.ts')).href);
+  // The kit build's own way through the pieces of the graph, in a cache of its own: what a Studio run has to equal.
   async function steps() {
-    const directory = join(out, 'own'), made = {};
+    const directory = join(out, 'own'), cacheDirectory = join(out, 'own-cache'), made = {}, graph = await limestoneGraph();
     const run = (name, { group, values }, geometry) => runGeometryNodeGroup({ schemaVersion: 1, group, values, geometry },
-      { outputDirectory: join(directory, name), baseDirectory: directory, cacheDirectory: join(out, 'own-cache') });
-    const from = (result, socket = 'Mesh') => ({ glb: result.outputs[socket].glb.path, sidecar: result.outputs[socket].sidecar.path });
-    for (const piece of PIECES) {
-      const settings = limestoneOutcropSteps(piece, [0.48, 0.235, 0.115], [60, 180, 300]);
-      const sculpt = await run(piece, settings.sculpt, {});
-      const simplify = await run(`${piece}-simplified`, settings.simplify, { Mesh: from(sculpt) });
-      const baked = await run(`${piece}-baked`, settings.bake, { Detailed: from(sculpt), Mesh: from(simplify) });
-      Object.assign(made, { [piece]: sculpt, [`${piece}-simplified`]: simplify, [`${piece}-baked`]: baked });
-    }
+      { outputDirectory: join(directory, name), baseDirectory: directory, cacheDirectory });
+    for (const piece of PIECES) Object.assign(made, await runGeometryGraph(limestoneOutcropSteps(graph, piece), { directory, cacheDirectory }));
     made.atlas = await run('atlas', { group: 'Pack Atlas', values: { 'Atlas Size': SIZE, Margin: MARGIN } },
       Object.fromEntries(PIECES.map((piece, index) => [`Mesh ${index + 1}`, from(made[`${piece}-baked`])])));
     made.graded = await run('graded', { group: 'Grade Stone', values: {} },

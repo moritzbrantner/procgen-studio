@@ -10,6 +10,7 @@ import {
   outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
 } from './catalog.mjs';
 import { buildKit, loadProducer } from './producer.mjs';
+import { publishRun } from './publish.mjs';
 import { describeGeometry } from './sidecar.mjs';
 import { buildGeometryViewer } from './viewer.mjs';
 
@@ -298,6 +299,20 @@ export async function openProject(values, studio) {
     return { status: 'succeeded', events: [], viewer: prefix + 'explore.html', receipt: prefix + receiptName, assetOutputs };
   }
 
+  /** Hands a verified run to its release in Asset Tooling (publish.mjs). */
+  async function publish(id, { release, dryRun }, notify = () => {}, { signal } = {}) {
+    const run = await verified(id);
+    if (!run) throw new Error(`No finished geometry run ${id} in ${out}`);
+    const text = await readFile(join(run.root, 'workflow.json'), 'utf8');
+    for (const notice of compile(text).notices) notify('Library: ' + notice);
+    const { revision, dirty } = run.manifest.producer;
+    if (dirty || producer.identity.dirty || revision !== producer.identity.revision) {
+      const name = item => `${item.revision}${item.dirty ? ' with local edits' : ''}`;
+      notify(`The run was made with Asset Tooling ${name(run.manifest.producer)}. This is ${name(producer.identity)}`);
+    }
+    return publishRun({ assets, repository: producers.receipt['asset-tooling'].repository, release, id, text, out, dryRun, notify, signal });
+  }
+
   async function metrics(id) {
     const run = await verified(id);
     if (!run) throw new Error('Unknown geometry run');
@@ -327,6 +342,6 @@ export async function openProject(values, studio) {
 
   return {
     out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, supportsCancellation: true,
-    author, compile, bake, completed, metrics, catalog, notices: catalogNotices(catalog),
+    author, compile, bake, completed, publish, metrics, catalog, notices: catalogNotices(catalog),
   };
 }

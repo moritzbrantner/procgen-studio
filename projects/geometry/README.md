@@ -357,7 +357,7 @@ Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.mjs`
 
 ## Finish a set of rocks on one atlas, in the kit's colours
 
-Open [Limestone rocks](limestone-rocks.workflow.json) to finish three pieces of the kit as a set: `outcrop-1`, `outcrop-2` and `ledge` are each sculpted, reduced and baked as above, **Pack Atlas** then puts all three on one material and one set of images, and **Grade Stone** gives that atlas the rock kits' colours.
+Open [Limestone rocks](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/limestone-rocks.workflow.json) with `--workflow .producers/asset-tooling/adapters/blender/limestone-rocks.workflow.json`. The file is in Asset Tooling because its [kit build](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#edit) takes these pieces from it. The graph finishes three pieces of the kit as a set: `outcrop-1`, `outcrop-2` and `ledge` are each sculpted, reduced and baked as above, **Pack Atlas** then puts all three on one material and one set of images, and **Grade Stone** gives that atlas the rock kits' colours.
 
 ![The three pieces with their own maps above, and on the shared atlas below](review/limestone-rocks-own-maps-above-atlas-below.jpg)
 
@@ -374,6 +374,25 @@ Change a piece's **Seed** to run only that piece, the atlas and the grade again.
 Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.mjs` to compare every file with the producer's own steps, measure rectangles, texels and the graded colour from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) and takes about 10 minutes.
 
 Not in this graph: levels of detail on the atlas, KTX2 and the kit's five scanned pieces.
+
+## Publish a run as its kit's release
+
+A run of [Limestone rocks](#finish-a-set-of-rocks-on-one-atlas-in-the-kits-colours) can become Asset Tooling's rolling release `limestone-rocks`. Start with a dry run. It builds the archive from the run's graph and compares it with the live release. It uploads nothing:
+
+```sh
+heavy --gpu bun src/cli.mjs publish --project projects/geometry/project.mjs --run "$run" --release limestone-rocks --dry-run
+```
+
+- **What it builds:** Asset Tooling's own kit build, with the run's graph in place of the kit's. This happens in a temporary copy, with the Blender settings and the separate cache of a release build. So the unchanged graph gives the archive that `scripts/build-limestone-rocks.ts` gives, whatever settings the run's Blender had.
+- **What it prints:** the release, the games that load it, which pieces differ from the graph on Asset Tooling's `main`, every file that differs from the live archive, and Asset Tooling's own dry run of the publish. The archive is kept in `out/releases/<run>/limestone-rocks/`.
+- **What it refuses before building:** a run with a missing or changed file, and a run without one of the kit's pieces. A graph whose Check Levels node refuses its levels never finishes, so there is no run to publish.
+- Pack Atlas and Grade Stone are named as not part of the release. The kit packs and grades these pieces with its scanned ones.
+
+Without `--dry-run` the command publishes, so ask the owner first. It uploads nothing itself. It starts Asset Tooling's `publish-releases.yml` for the release and prints where to follow it. That workflow builds from the graph on `main`, so a run with other settings is refused with the pieces that differ. Save its graph over `adapters/blender/limestone-rocks.workflow.json` in a checkout of Asset Tooling and open a pull request there. The merge publishes the release.
+
+For another kit whose graph Asset Tooling builds from, add its release to [`releases.json`](releases.json) with the graph's path in Asset Tooling and the nodes the kit takes.
+
+The dry run needs what the [kit build](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) needs, among them all its scans and `ktx`, and an authenticated `gh`. `bun test ./test/publish.test.mjs` checks the refusals and the reported differences without a producer. Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/publish.integration.mjs` to compare the archive with the producer's own build and with that of another seed.
 
 ## Produce application LODs
 
