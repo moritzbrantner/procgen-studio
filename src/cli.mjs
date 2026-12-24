@@ -1,5 +1,5 @@
 import { mkdir, readFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import { serveStudio } from './server.mjs';
@@ -7,11 +7,22 @@ import { batchConcurrency, prepareBatch, runBatch } from './batches.mjs';
 import { formatValue, parseAxisArgument } from './variations.mjs';
 
 const usage = 'bun src/cli.mjs [studio|editor|bake] --project <local adapter.mjs> [--workflow FILE] [--out DIR] [--port NUMBER]\n' +
-  '  bake --vary NODE.SETTING=VALUES [--vary …] [--concurrency N]   bake every combination, for example --vary terrain.worksSeed=77,78 --vary terrain.shorelineTrim=0..10:5';
+  '  bake --vary NODE.SETTING=VALUES [--vary …] [--concurrency N]   bake every combination, for example --vary terrain.worksSeed=77,78 --vary terrain.shorelineTrim=0..10:5\n' +
+  '  publish --run <run> --release NAME [--dry-run]                 publish a finished run as its producer\'s release, or only build and compare the archive';
 const standard = {
   ...Object.fromEntries(['project', 'workflow', 'out', 'port', 'concurrency'].map(key => [key, { type: 'string' }])),
   vary: { type: 'string', multiple: true },
 };
+const publishing = { run: { type: 'string' }, release: { type: 'string' }, 'dry-run': { type: 'boolean' } };
+
+/** Runs `body` with a signal that Ctrl+C aborts. */
+async function interruptible(message, body) {
+  const controller = new AbortController();
+  const stop = () => controller.abort(new Error(message));
+  const signals = ['SIGINT', 'SIGTERM'];
+  for (const signal of signals) process.once(signal, stop);
+  try { return await body(controller.signal); } finally { for (const signal of signals) process.removeListener(signal, stop); }
+}
 
 async function bakeVariations(project, source, values, signal) {
   const axes = values.vary.map(parseAxisArgument);
@@ -33,25 +44,31 @@ async function bakeVariations(project, source, values, signal) {
 export async function runStudio(args, defaultAdapter) {
   if (args.includes('--help') || (!args.length && !defaultAdapter)) { console.log(usage); return; }
   const action = args[0] && !args[0].startsWith('-') ? args.shift() : 'studio';
-  if (!['studio', 'bake', 'editor'].includes(action)) throw new Error(usage);
+  if (!['studio', 'bake', 'editor', 'publish'].includes(action)) throw new Error(usage);
   const discovery = parseArgs({ args, options: { project: { type: 'string' } }, strict: false, allowPositionals: true });
   const path = discovery.values.project ?? defaultAdapter;
   if (!path) throw new Error(usage);
   const adapter = await import(pathToFileURL(resolve(path)).href);
-  const { values } = parseArgs({ args, options: { ...adapter.options, ...standard } });
+  const { values } = parseArgs({ args, options: { ...adapter.options, ...standard, ...(action === 'publish' ? publishing : {}) } });
+  if (action === 'publish') {
+    if (!values.run || !values.release) throw new Error('publish needs --run and --release\n' + usage);
+    // A run given by its path, as bake prints it, also says which output directory it is in.
+    if (/[\\/]/.test(values.run)) values.out ??= resolve(values.run, '../..');
+  }
   const port = Number(values.port ?? 4777);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Expected a local TCP port');
   const project = await adapter.openProject(values, resolve(import.meta.dir, '..'));
+  if (action === 'publish') {
+    if (!project.publish) throw new Error('This project publishes no releases');
+    console.log(await interruptible('Publish interrupted', signal => project.publish(basename(values.run),
+      { release: values.release, dryRun: values['dry-run'] === true }, line => console.error(line), { signal })));
+    return;
+  }
   const source = await readFile(values.workflow ?? project.workflow, 'utf8');
   if (values.vary?.length && action !== 'bake') throw new Error('--vary applies only to bake');
   if (values.concurrency !== undefined && !values.vary?.length) throw new Error('--concurrency applies only to --vary');
   if (values.vary?.length) {
-    const controller = new AbortController();
-    const stop = () => controller.abort(new Error('Variations interrupted'));
-    for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, stop);
-    try { await bakeVariations(project, source, values, controller.signal); } finally {
-      for (const signal of ['SIGINT', 'SIGTERM']) process.removeListener(signal, stop);
-    }
+    await interruptible('Variations interrupted', signal => bakeVariations(project, source, values, signal));
     return;
   }
   const compiled = await project.compile(source);

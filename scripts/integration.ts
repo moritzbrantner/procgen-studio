@@ -90,7 +90,10 @@ async function fetchInputs(directory: string) {
   for (const [name, command, cwd] of steps) await step(name, command, cwd);
 
   const { ROCK_SURFACE_SCANS } = await import(join(assets, 'src/mesh-operations.ts'));
-  const scans = Object.values(ROCK_SURFACE_SCANS).map((id) => `assets/canonical/${id}/**`);
+  // The publish test builds the whole limestone kit.
+  const { LIMESTONE_KIT } = await import(join(assets, 'scripts/build-limestone-rocks.ts'));
+  const sources = new Set([...Object.values(ROCK_SURFACE_SCANS), ...Object.values(LIMESTONE_KIT.sources)]);
+  const scans = [...sources].map((id) => `assets/canonical/${id}/**`);
   await step('scans', ['git', 'lfs', 'pull', `--include=${scans.join(',')}`], assets);
 
   const blender = await step('blender-path', ['python3', 'scripts/blender-executable.py'], assets);

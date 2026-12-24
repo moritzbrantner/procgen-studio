@@ -1,0 +1,6 @@
+{
+  "limestone-rocks": {
+    "graph": "adapters/blender/limestone-rocks.workflow.json",
+    "pieces": ["outcrop-1-baked", "outcrop-2-baked", "ledge-baked"]
+  }
+}

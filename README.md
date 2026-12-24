@@ -137,6 +137,7 @@ A local adapter exports `openProject(options, studioRoot)` and optionally an `op
 | `completed(id)` | Return the verified viewer, receipt and downloadable artifact URLs for a finished run. This also restores runs after restarting the host. |
 | `offline(id, products)` | Optionally package the project’s verified offline distribution. |
 | `metrics(id)` | Optionally return up to 32 flat values, such as triangle counts or areas, for the variation comparison table. |
+| `publish(id, { release, dryRun }, onEvent)` | Optionally hand a verified run to its producer's release, or build its archive without publishing. `publish --run <run> --release <name> [--dry-run]` calls it. The [Geometry project](projects/geometry/README.md#publish-a-run-as-its-kits-release) has one. |
 
 A viewer embedded in the comparison page links its camera by posting `{ type: 'procgen-studio:camera', position, target }` to its parent after the person moves the camera, and by applying `{ type: 'procgen-studio:set-camera', position, target }`. Viewers built on the shared model stage do this already; [`src/model-viewer/camera-link.mjs`](src/model-viewer/camera-link.mjs) implements the protocol for other OrbitControls viewers.
 
@@ -152,7 +153,7 @@ Run `bun test` from this checkout. The editor integration tests use the pinned W
 
 ### Run the real integrations every night
 
-Hosted CI runs no producer. A systemd timer on the local Linux machine runs the real integrations instead, at 02:00 or at the next start if the machine was off. It works in a clone of its own, which it updates to `main` first, so it tests the pins that are merged. The machine needs Bun, [Rust](https://rustup.rs/), Git LFS, [uv](https://docs.astral.sh/uv/), an authenticated `gh` and `heavy`, the shared machine's GPU lock.
+Hosted CI runs no producer. A systemd timer on the local Linux machine runs the real integrations instead, at 02:00 or at the next start if the machine was off. It works in a clone of its own, which it updates to `main` first, so it tests the pins that are merged. The machine needs Bun, [Rust](https://rustup.rs/), Git LFS, [uv](https://docs.astral.sh/uv/), KTX-Software's `ktx`, an authenticated `gh` and `heavy`, the shared machine's GPU lock.
 
 ```sh
 git clone https://github.com/moritzbrantner/procgen-studio ~/.local/share/procgen-integration
