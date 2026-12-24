@@ -3,7 +3,7 @@
 //   a dry run    builds the archive with the run's graph, exactly as the release build does, and compares it with the live one
 //   a publish    checks that the run is the graph on Asset Tooling's main branch, then starts its workflow for the release
 // releases.json names each release's graph file and the nodes its kit takes, so another kit is one entry there.
-import { copyFile, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { constants, copyFile, mkdir, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
@@ -12,8 +12,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 const definitions = JSON.parse(await readFile(join(import.meta.dir, 'releases.json'), 'utf8'));
 const workflow = 'publish-releases.yml';
-/** Left out of the copied producer and linked from it instead: large, and no build writes there. */
-const linked = ['assets', 'node_modules'];
+/** Folders of the producer that no build reads, left out of its copy. */
 const unread = ['review', 'test', 'docs'];
 
 async function load(assets, path, names) {
@@ -58,15 +57,18 @@ async function archiveFiles(archive, directory) {
   return new Map(await Promise.all(files.map(async path => [relative(directory, path), sha256(await readFile(path))])));
 }
 
-/** A copy of the producer with the run's graph in place of the kit's. The producer's own checkout is never changed. */
+/**
+ * A copy of the producer with the run's graph in place of the kit's. The producer's own checkout is never changed. Its
+ * assets are copied too, at most about 550 MB, because its catalog refuses symbolic links.
+ */
 async function producerWithGraph(assets, copy, path, text) {
   const files = (await command(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: assets })).split('\0').filter(Boolean);
   for (const file of new Set(files)) {
-    if ([...linked, ...unread].includes(file.split('/')[0]) || !existsSync(join(assets, file))) continue;
+    if (unread.includes(file.split('/')[0]) || !existsSync(join(assets, file))) continue;
     await mkdir(dirname(join(copy, file)), { recursive: true });
-    await copyFile(join(assets, file), join(copy, file));
+    await copyFile(join(assets, file), join(copy, file), constants.COPYFILE_FICLONE);
   }
-  for (const name of linked) await symlink(join(assets, name), join(copy, name));
+  await symlink(join(assets, 'node_modules'), join(copy, 'node_modules'));
   await writeFile(join(copy, path), text);
 }
 
