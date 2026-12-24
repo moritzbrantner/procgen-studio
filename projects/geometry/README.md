@@ -128,7 +128,18 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/badland
 
 The volcano differs most from the tool's: a broader mound with lava in its cracks, where the tool's is a crumpled peak with a gash. Both meet the same limits.
 
-Garden's table stays with the tool for now. Worldgen builds its interior kit from a Garden run and reads the table by the key `infinigen-table`, so that changeover needs Worldgen to follow.
+Table replaced the Infinigen table in Garden. Its seed, length, depth and height carry over, and they are Table's defaults too. Everything else is left to the seed, as Infinigen leaves it. The seed is ours, not Infinigen's: at 42 Infinigen drew four splayed legs and Table a pedestal. Set **Base** to 1 for four legs.
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-table Table \
+  seed=42 length=1.6 depth=0.9 height=0.75 --id table
+```
+
+| Old above, new below | |
+| --- | --- |
+| ![Garden: table, chair, bench, plant, flower and sofa](review/changeover-table-garden.jpg) | ![The table of Garden alone](review/changeover-table-close.jpg) |
+
+Worldgen builds its interior kit from a Garden run and read the table by the key `infinigen-table`. Its importer, `Furnishing::Table`, its collision recipe and its snapshot have to name `table` before that kit is built again.
 
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
@@ -220,7 +231,7 @@ These graphs build bounded assets and previews. Worldgen owns streamed terrain, 
 | Workflow | What to try | Source and limits |
 | --- | --- | --- |
 | [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
-| [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change table dimensions or the plant's leaf count. | Infinigen2 runs each object generator in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
+| [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change the table's dimensions or its Base (four legs, a pedestal or two frames), or the plant's leaf count. | The table is our own Table group, a port of Infinigen's dining table. Infinigen2 runs each of the other five generators in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
 | [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | All six landforms are our own groups: Terrain, Cliff and River, and Canyon, Mesa and Volcano. Change Width, Depth, Height, Seed or Detail (the metres between points) on them, and each one's own shape, such as Features, Distortion, Plateau, Meander, Terraces, Crater or Lava. | Both graphs run on the Geometry Nodes library alone, without the outside tools. River produces relief only, with a second material for its bed and no water, and Volcano marks its lava with a material. All are height fields: they have no overhangs, and their facets are flat unless Smooth is on. |
 
@@ -228,7 +239,7 @@ Open [Groundcover](groundcover.workflow.json) to inspect Infinigen plants scatte
 
 To scatter vegetation, connect a landform's Mesh to Scatter on Surface → Surface and the plant's Mesh to Instance. Start with a low density such as 0.02 points per square metre. Inspect Instances before increasing density. A high resolution plant repeated across a large surface can be expensive.
 
-The outputs are separate meshes in metres. The six garden generators evaluate Infinigen before the Blender 5 cache lookup, including on a cache hit. The portable material colours approximate the original shaders. Check the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md#world-mesh-sources) before redistribution. Games own placement, collision and performance budgets.
+The outputs are separate meshes in metres. The five Infinigen generators of Garden evaluate Infinigen before the Blender 5 cache lookup, including on a cache hit. The portable material colours approximate the original shaders. Check the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md#world-mesh-sources) before redistribution. Games own placement, collision and performance budgets.
 
 For a reproducible handoff, save the graph and substitute its filename below. A run containing triangle meshes includes a local preview kit. Worldgen opens that run directly.
 

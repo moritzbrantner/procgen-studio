@@ -55,15 +55,17 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
       }
     }
     const garden = await bake('garden');
-    expect(Object.keys(garden).sort()).toEqual(['bench', 'chair', 'flower', 'plant', 'sofa', 'table'].map(item => 'infinigen-' + item));
+    // The table is our own Table group. The other five are Infinigen's generators.
+    expect(Object.keys(garden).sort()).toEqual([...['bench', 'chair', 'flower', 'plant', 'sofa'].map(item => 'infinigen-' + item), 'table']);
+    expect(Object.keys(garden.table.materials)).toEqual(['Table Top', 'Table Base']);
     expect(await bake('garden')).toEqual(garden);
     const edited = await bake('garden', {
-      'infinigen-table': { depth: 1.2 }, 'infinigen-chair': { seed: 19 },
+      table: { depth: 1.2 }, 'infinigen-chair': { seed: 19 },
       'infinigen-plant': { leaves: 6 }, 'infinigen-flower': { scale: 2 },
       'infinigen-sofa': { scale: 1.5 }, 'infinigen-bench': { scale: 0.8 },
     });
-    expect(garden['infinigen-table'].depth).toBeCloseTo(0.9, 3);
-    expect(edited['infinigen-table'].depth).toBeCloseTo(1.2, 3);
+    expect(garden.table.depth).toBeCloseTo(0.9, 3);
+    expect(edited.table.depth).toBeCloseTo(1.2, 3);
     expect(edited['infinigen-chair'].positions).not.toEqual(garden['infinigen-chair'].positions);
     expect(edited['infinigen-plant'].triangles).toBeLessThan(garden['infinigen-plant'].triangles);
     for (const [name, scale] of [['flower', 2], ['sofa', 1.5], ['bench', 0.8]]) {

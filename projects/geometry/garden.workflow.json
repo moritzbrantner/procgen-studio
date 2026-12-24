@@ -5,20 +5,38 @@
   "document": {
     "nodes": [
       {
-        "id": "infinigen-table",
-        "kind": "geometry-nodes.group.infinigen-table",
-        "label": "Infinigen Table",
+        "id": "table",
+        "kind": "geometry-nodes.group.table",
+        "label": "Table",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
             "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
-            "digest": "8f1aca53dd6fc91f48f1ae1c01aeaae9e17ffa6c84e94917bf505ac287938f40"
+            "digest": "db37c0007202fee842e6eef2db05df4431c0b85b7031c5cf93e02b63c071cfd6"
           },
           "seed": 42,
           "length": 1.6,
           "depth": 0.9,
-          "height": 0.75
+          "height": 0.75,
+          "base": 0,
+          "variety": 1,
+          "top_thickness": 0.055,
+          "corner_length": 0.1,
+          "corner_depth": 0.1,
+          "edge_rounding": 0.2,
+          "leg_thickness": 0.08,
+          "leg_inset": 0.1,
+          "splay": 1.1,
+          "stretchers": 0,
+          "stretcher_height": 0.6,
+          "pedestal_top": 0.031,
+          "pedestal_foot": 0.215,
+          "pedestal_column": 0.675,
+          "pedestal_hollow": 0.5,
+          "pedestal_neck": 1.25,
+          "floor_rail": 0,
+          "subdivision": 0
         },
         "inputs": [
           {
@@ -29,7 +47,7 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which table: its base where Base leaves that to the seed, its stretchers and floor rail likewise, and how far its proportions stray from the settings (see Variety)."
           },
           {
             "id": "length",
@@ -39,7 +57,7 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Table length in metres."
+            "description": "Metres along X."
           },
           {
             "id": "depth",
@@ -49,7 +67,7 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Table depth in metres."
+            "description": "Metres along Y."
           },
           {
             "id": "height",
@@ -59,7 +77,187 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Table height in metres."
+            "description": "Metres from the floor to the top's upper face. Splayed legs are tilted whole, so a foot's lower corner reaches a few millimetres further down; the table stands on that corner and is that much higher."
+          },
+          {
+            "id": "base",
+            "label": "Base",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "What the top stands on: 1 four legs, 2 a turned pedestal, 3 two frames. 0 leaves it to the seed, which picks four legs for 10 tables in 18, a pedestal for 5 and frames for 3, as Infinigen does."
+          },
+          {
+            "id": "variety",
+            "label": "Variety",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a seed's table strays from the settings below: 1 as far as Infinigen's tables differ, 0 not at all. What Base, Stretchers and Floor Rail leave to the seed is the seed's in any case."
+          },
+          {
+            "id": "top_thickness",
+            "label": "Top Thickness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres. At most half the table's height."
+          },
+          {
+            "id": "corner_length",
+            "label": "Corner Length",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the length a corner of the top takes to turn, seen from above. It places the top's loops; the corner is round once Subdivision is 1 or more."
+          },
+          {
+            "id": "corner_depth",
+            "label": "Corner Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The same share of the depth."
+          },
+          {
+            "id": "edge_rounding",
+            "label": "Edge Rounding",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the top's thickness its upper and lower edges take to turn, with Subdivision 1 or more. A seed gives a table with long corners crisper edges."
+          },
+          {
+            "id": "leg_thickness",
+            "label": "Leg Thickness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "A leg is 0.02 m plus this share of the table's shorter side across, from corner to corner at its top. Its foot is half as wide. The bars of the two frames take three quarters of the share."
+          },
+          {
+            "id": "leg_inset",
+            "label": "Leg Inset",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far in from the top's edge four legs stand, as a share of the table's shorter side. A leg's outer faces are that far in and 0.15 of its own thickness more."
+          },
+          {
+            "id": "splay",
+            "label": "Splay",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far out the feet of four legs stand against their tops, both measured from the table's middle: 1 is upright, 1.1 a tenth further out. A table lower than 0.4 m splays less."
+          },
+          {
+            "id": "stretchers",
+            "label": "Stretchers",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Rails between four legs: 1 none, 2 one from each leg to the next, 3 two that cross under the middle. 0 leaves it to the seed, each as often."
+          },
+          {
+            "id": "stretcher_height",
+            "label": "Stretcher Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Where on a leg its stretcher starts, as a share of the leg from the floor."
+          },
+          {
+            "id": "pedestal_top",
+            "label": "Pedestal Top",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The pedestal's radius under the top, as a share of the table's length."
+          },
+          {
+            "id": "pedestal_foot",
+            "label": "Pedestal Foot",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The pedestal's radius on the floor, as a share of the table's length."
+          },
+          {
+            "id": "pedestal_column",
+            "label": "Pedestal Column",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far down from the top the pedestal stays a column before it widens to its foot, as a share of its height."
+          },
+          {
+            "id": "pedestal_hollow",
+            "label": "Pedestal Hollow",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How the pedestal widens: 0 bulges out like a bell, 1 sweeps in and out to a flat foot."
+          },
+          {
+            "id": "pedestal_neck",
+            "label": "Pedestal Neck",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How the column swells below the top: 1 is straight, more bulges, less is waisted."
+          },
+          {
+            "id": "floor_rail",
+            "label": "Floor Rail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Whether each of two frames is closed by a rail along the floor: 1 without, 2 with. 0 leaves it to the seed, which closes 2 tables in 3."
+          },
+          {
+            "id": "subdivision",
+            "label": "Subdivision",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "How often the surface is subdivided. 0 is the mesh Infinigen hands over, of flat faces: 524 triangles on a pedestal, 604 to 716 on four legs, 1,060 or 1,708 on frames. 3 is what Infinigen renders, with round corners: 34,000 to 110,000 triangles."
           }
         ],
         "outputs": [
@@ -84,7 +282,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The table, its middle over the origin and its lowest point on the floor. The material slots are Table Top and Table Base (whatever stands under the top). The UV map UVMap is in metres: flat on each side of the top, and along and round every leg, rail and frame."
           }
         ],
         "x": 50,
@@ -291,7 +489,7 @@
           }
         ],
         "x": 50,
-        "y": 510
+        "y": 700
       },
       {
         "id": "infinigen-flower",
