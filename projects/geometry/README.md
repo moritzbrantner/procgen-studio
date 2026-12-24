@@ -107,6 +107,7 @@ The same seed gives another cliff of the same kind, not the same one, so stones 
 | --- | --- |
 | ![Landforms: cliff, mountain and riverbed](review/changeover-cliff-landforms.jpg) | ![Badlands: canyon, mesa and volcano](review/changeover-mesa-badlands.jpg) |
 | ![The rock field of Limestone cliffs](review/changeover-cliff-rock-field.jpg) | ![The rock field of Mesa scree](review/changeover-mesa-rock-field.jpg) |
+| ![Baked cliffs: the rock field, the reduced mesh and the baked mesh](review/changeover-cliff-baked.jpg) | |
 
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
