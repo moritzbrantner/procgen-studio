@@ -9,6 +9,8 @@ import {
   createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, isFileSocket, libraryKey,
   outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
 } from './catalog.mjs';
+import { createGeometryPreview } from './preview.mjs';
+import { buildGeometryPreviewViewer } from './preview-viewer.mjs';
 import { buildKit, loadProducer } from './producer.mjs';
 import { publishRun } from './publish.mjs';
 import { describeGeometry } from './sidecar.mjs';
@@ -69,36 +71,46 @@ export async function openProject(values, studio) {
     hostedHint: 'Add groups from Nodes and connect their geometry. A connected value overrides the matching inspector setting.',
     offlineHint: 'A connected value overrides the matching inspector setting. Save the graph to run it in the local Studio.',
     viewerAction: 'Inspect geometry', nodeViewerAction: 'Inspect the selected node in 3D',
+    // With a producer that has a preview session, the editor offers the preview pane.
+    ...(producer.preview ? { previewAction: 'Preview' } : {}),
   } });
+  const name = node => `${node.label ?? node.kind} (${node.id})`;
 
-  function compile(text) {
+  /** The editor's document from a saved file's text: restored, and typed from the library as the editor types it. */
+  function restore(text) {
     if (Buffer.byteLength(text) > maxDocumentBytes) throw new Error('Workflow exceeds 256 KiB');
     const file = persistence.parseWorkflowEditorDocumentFile(text);
     const restored = persistence.restoreWorkflowEditorDocumentFile(file).document;
     if (restored.triggers?.length) throw new Error('Geometry workflows run on demand');
     // A graph saved before geometry ports had kinds is typed from the library, with a notice, like the editor does.
     const upgrade = upgradeGeometryDocument(restored, catalog);
-    const { document } = upgrade;
-    const nodes = new Map(document.nodes.map(node => [node.id, node]));
-    if (nodes.size !== document.nodes.length) throw new Error('Duplicate geometry node ID');
+    const nodes = new Map(upgrade.document.nodes.map(node => [node.id, node]));
+    if (nodes.size !== upgrade.document.nodes.length) throw new Error('Duplicate geometry node ID');
+    return { file, document: upgrade.document, nodes, notices: upgrade.notices };
+  }
+
+  /** Refuses a node that is not one of the catalog's, with its ports and its settings. */
+  function checkNode(node) {
+    const template = templates.get(node.kind);
+    if (!template || node.workflowRef || node.composition || node.templateRef) throw new Error('Unsupported geometry node: ' + node.kind);
+    for (const side of ['inputs', 'outputs']) {
+      if (!isDeepStrictEqual((node[side] ?? []).map(portShape), template[side].map(portShape))) throw new Error('Invalid ports on ' + name(node));
+    }
+    const data = isObject(node.data) ? node.data : {};
+    if (node.kind === starterKind) {
+      if (!isDeepStrictEqual(Object.keys(data), ['geometry']) || !starterGeometry.some(entry => entry.value === data.geometry)) {
+        throw new Error(`${name(node)}: choose starter geometry: ${starterGeometry.map(entry => entry.value).join(', ')}`);
+      }
+    } else if (node.kind.startsWith(valueKindPrefix)) {
+      if (!isDeepStrictEqual(Object.keys(data), ['value'])) throw new Error(`${name(node)} has one setting, value`);
+    }
+  }
+
+  function compile(text) {
+    const { file, document, nodes, notices: upgraded } = restore(text);
     const review = reviewGeometryDocument(document, catalog);
     if (review.errors.length) throw new Error(review.errors.join('\n'));
-    const name = node => `${node.label ?? node.kind} (${node.id})`;
-    for (const node of document.nodes) {
-      const template = templates.get(node.kind);
-      if (!template || node.workflowRef || node.composition || node.templateRef) throw new Error('Unsupported geometry node: ' + node.kind);
-      for (const side of ['inputs', 'outputs']) {
-        if (!isDeepStrictEqual((node[side] ?? []).map(portShape), template[side].map(portShape))) throw new Error('Invalid ports on ' + name(node));
-      }
-      const data = isObject(node.data) ? node.data : {};
-      if (node.kind === starterKind) {
-        if (!isDeepStrictEqual(Object.keys(data), ['geometry']) || !starterGeometry.some(entry => entry.value === data.geometry)) {
-          throw new Error(`${name(node)}: choose starter geometry: ${starterGeometry.map(entry => entry.value).join(', ')}`);
-        }
-      } else if (node.kind.startsWith(valueKindPrefix)) {
-        if (!isDeepStrictEqual(Object.keys(data), ['value'])) throw new Error(`${name(node)} has one setting, value`);
-      }
-    }
+    for (const node of document.nodes) checkNode(node);
     for (const edge of document.edges) {
       if (document.edges.filter(other => other.targetNodeId === edge.targetNodeId && other.targetPortId === edge.targetPortId).length > 1) {
         throw new Error(`${name(nodes.get(edge.targetNodeId))}: input ${edge.targetPortId} has more than one connection`);
@@ -137,7 +149,7 @@ export async function openProject(values, studio) {
         producer.check({ ...group, supported: true, diagnostics: [] }, groupRequest(group, node, connected));
       } catch (error) { throw new Error(`${name(node)}: ${error.message}`); }
     }
-    return { file: { ...file, document }, graph: compiler.compileWorkflowEditorDocument(document), notices: [...upgrade.notices, ...review.notices] };
+    return { file: { ...file, document }, graph: compiler.compileWorkflowEditorDocument(document), notices: [...upgraded, ...review.notices] };
   }
 
   async function bake({ file, graph, notices = [] }, id, notify = () => {}, { signal } = {}) {
@@ -340,8 +352,17 @@ export async function openProject(values, studio) {
     return Object.fromEntries(entries.slice(0, 32));
   }
 
+  // The preview (preview.mjs): one node and what it depends on, through the producer's preview session, kept outside
+  // runs/. A producer checkout without a session has none, and the editor then shows no preview.
+  const previews = join(out, 'previews');
+  const previewer = producer.preview && createGeometryPreview({
+    producer, groups, templates, listed: new Map(listing.groups.map(group => [group.name, group])), blenderVersion: catalog.blenderVersion,
+    restore, checkNode, root: previews, cache, fixtures,
+  });
+
   return {
     out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, supportsCancellation: true,
     author, compile, bake, completed, publish, metrics, catalog, notices: catalogNotices(catalog),
+    ...(previewer ? { preview: previewer.preview, previews, previewViewer: buildGeometryPreviewViewer, closePreview: previewer.close } : {}),
   };
 }

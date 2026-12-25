@@ -21,9 +21,26 @@ afterEach(async () => {
   scratch.clear();
 });
 
-function fixture(out, { beforeCompile, beforeBake, supportsCancellation } = {}) {
+function fixture(out, { beforeCompile, beforeBake, supportsCancellation, preview, beforePreview } = {}) {
   const runDirectory = id => join(out, 'runs', id);
+  // A project with a preview: one node of the graph, made into files outside runs/, with what it is doing on the way.
+  const previewing = !preview ? {} : {
+    previews: join(out, 'previews'),
+    previewViewer: () => '<main>Ribbon preview</main>',
+    async preview(source, node, { signal, notify }) {
+      const file = JSON.parse(source);
+      if (node !== 'ribbon') throw new Error('The graph has no node called ' + node);
+      const segments = file.nodes[0].segments;
+      notify('Cutting ' + segments + ' segments');
+      await beforePreview?.(signal, segments);
+      const key = 'ribbon-' + segments;
+      await mkdir(join(out, 'previews', key), { recursive: true });
+      await Bun.write(join(out, 'previews', key, 'ribbon.txt'), 'ribbon ' + segments);
+      return { node: { id: 'ribbon', label: 'Ribbon' }, outputs: [{ socket: 'Ribbon', model: '/previews/' + key + '/ribbon.txt' }] };
+    },
+  };
   return {
+    ...previewing,
     out,
     supportsCancellation,
     maxDocumentBytes: 8192,
@@ -223,4 +240,76 @@ test('admits only one of two submissions that finish compilation together', asyn
   } finally {
     releaseBuild.resolve();
   }
+});
+
+function preview(studio, body, headers = { 'Content-Type': 'application/json' }) {
+  return studio.get('/api/preview', { method: 'POST', headers, body: JSON.stringify(body) });
+}
+/** A preview's lines without the ones that only keep the connection open. */
+const lines = async response => (await response.text()).trim().split('\n').map(line => JSON.parse(line)).filter(line => !line.waiting);
+
+test('previews one node of the graph in the editor, says what it is doing and keeps its files out of the runs', async () => {
+  const studio = await start({ preview: true });
+  const response = await preview(studio, { workflow: authored, node: 'ribbon', pane: 'pane-1' });
+  expect(response.status).toBe(200);
+  expect(response.headers.get('content-type')).toBe('application/x-ndjson');
+  const [phase, { result }] = await lines(response);
+  expect(phase).toEqual({ phase: 'Cutting 3 segments' });
+  expect(result).toEqual({ node: { id: 'ribbon', label: 'Ribbon' }, outputs: [{ socket: 'Ribbon', model: '/previews/ribbon-3/ribbon.txt' }] });
+  expect(await (await studio.get(result.outputs[0].model)).text()).toBe('ribbon 3');
+  expect(await (await studio.get('/studio/preview-viewer')).text()).toBe('<main>Ribbon preview</main>');
+  // No run was made, and a preview is not reachable as one: no status, no artifact, no receipt.
+  expect(await Bun.file(join(studio.project.out, 'runs')).exists()).toBe(false);
+  expect((await studio.get('/runs/ribbon-3/ribbon.txt')).status).toBe(404);
+  expect((await studio.get('/api/runs/ribbon-3')).status).toBe(404);
+  // Only files inside the preview directory are served.
+  await Bun.write(join(studio.project.out, 'secret.txt'), 'outside');
+  expect((await studio.get('/previews/%2e%2e/secret.txt')).status).not.toBe(200);
+  await symlink(join(studio.project.out, 'secret.txt'), join(studio.project.out, 'previews', 'ribbon-3', 'link.txt'));
+  expect((await studio.get('/previews/ribbon-3/link.txt')).status).toBe(400);
+  // A failure is the stream's last line, not a broken connection.
+  expect(await lines(await preview(studio, { workflow: authored, node: 'bow', pane: 'pane-1' }))).toEqual([{ error: 'The graph has no node called bow' }]);
+});
+
+test('a project without a preview offers none', async () => {
+  const studio = await start();
+  const response = await preview(studio, { workflow: authored, node: 'ribbon', pane: 'pane-1' });
+  expect(response.status).toBe(404);
+  expect(await response.json()).toEqual({ error: 'This project has no preview' });
+  expect((await studio.get('/studio/preview-viewer')).status).toBe(404);
+  expect((await studio.get('/previews/ribbon-3/ribbon.txt')).status).toBe(404);
+});
+
+test('a newer preview on the same pane gives the older one up; another pane is left alone', async () => {
+  const waiting = new Map();
+  const studio = await start({ preview: true, beforePreview: (signal, segments) => segments === 3 ? undefined : new Promise(resolve => {
+    waiting.set(segments, { signal, resolve });
+    signal.addEventListener('abort', resolve, { once: true });
+  }) });
+  const graph = segments => ({ kind: 'ribbon-graph', nodes: [{ id: 'ribbon', segments }] });
+  const first = preview(studio, { workflow: graph(1), node: 'ribbon', pane: 'pane-1' });
+  const other = preview(studio, { workflow: graph(2), node: 'ribbon', pane: 'pane-2' });
+  while (waiting.size < 2) await Bun.sleep(2);
+  const [, newest] = await lines(await preview(studio, { workflow: graph(3), node: 'ribbon', pane: 'pane-1' }));
+  expect(newest.result.outputs[0].model).toBe('/previews/ribbon-3/ribbon.txt');
+  expect(waiting.get(1).signal.aborted).toBe(true);
+  expect(await lines(await first)).toEqual([{ phase: 'Cutting 1 segments' }, { superseded: true }]);
+  expect(waiting.get(2).signal.aborted).toBe(false);
+  waiting.get(2).resolve();
+  expect((await lines(await other)).at(-1).result.outputs[0].model).toBe('/previews/ribbon-2/ribbon.txt');
+});
+
+test('rejects invalid preview requests', async () => {
+  const studio = await start({ preview: true });
+  const json = { 'Content-Type': 'application/json' };
+  expect((await preview(studio, { workflow: authored, node: 'ribbon', pane: 'pane-1' }, { ...json, Origin: 'http://elsewhere.example' })).status).toBe(403);
+  expect((await preview(studio, { workflow: authored, node: 'ribbon', pane: 'pane-1' }, { 'Content-Type': 'text/plain' })).status).toBe(415);
+  for (const body of [{ workflow: authored, pane: 'pane-1' }, { workflow: authored, node: '', pane: 'pane-1' }, { workflow: authored, node: 'ribbon' },
+    { workflow: authored, node: 'ribbon', pane: 'a pane' }, [authored]]) {
+    const response = await preview(studio, body);
+    expect(response.status).toBe(400);
+    expect((await response.json()).error).toBe('Expected a workflow, the node to preview and the pane asking');
+  }
+  const large = { ...authored, padding: 'x'.repeat(8192) };
+  expect((await preview(studio, { workflow: large, node: 'ribbon', pane: 'pane-1' })).status).toBe(413);
 });

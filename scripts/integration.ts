@@ -19,6 +19,8 @@ const issueTitle = 'Nightly producer integrations fail';
 const skippedByChoice: Record<string, string> = {
   'field-path': 'needs the wfc-simple-tiled binary from rust-kernels, which has no pin (FIELD_PATH_WFC_KERNEL)',
   foliage: 'needs the kits fetched into ../worldgen, which the pinned Worldgen does not have',
+  // Remove this line when producers.json pins Asset Tooling at b83ebc1e (asset-tooling#1454) or later.
+  preview: 'needs the preview session of asset-tooling#1454, which the pinned Asset Tooling does not have yet (GEOMETRY_ASSET_TOOLING)',
 };
 /** These point a test at another checkout than the pinned one. */
 const overrides = [
