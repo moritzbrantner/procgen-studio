@@ -3,52 +3,72 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Procgen Studio</title>
-  <meta name="description" content="Explore the generated Greyhaven district, modular Outpost houses, and settlement props.">
+  <title>Procgen Studio: generate game worlds from a graph</title>
+  <meta name="description" content="Procgen Studio runs graphs of steps that generate terrain, houses and props for games. Look around three finished results in 3D and edit their graphs in the browser.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Procgen Studio">
+  <meta property="og:description" content="Look around a village, a house and furniture that were generated from graphs, and edit the graphs in the browser.">
+  <meta property="og:url" content="https://moritzbrantner.github.io/procgen-studio/">
+  <meta property="og:image" content="https://moritzbrantner.github.io/procgen-studio/covers/greyhaven.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="masthead">
     <strong>Procgen Studio</strong>
-    <a href="guide/">Field guide</a>
-    <a href="https://github.com/moritzbrantner/procgen-studio">Source and setup</a>
+    <nav aria-label="Site">
+      <a href="guide/">Field guide</a>
+      <a href="https://github.com/moritzbrantner/procgen-studio">GitHub</a>
+    </nav>
   </header>
   <main>
+    <section class="intro">
+      <h1>Generate game worlds from a graph of steps</h1>
+      <p>In Procgen Studio you connect steps such as “survey the terrain” or “build the house”, change their settings, and run them on your computer to get 3D models. These three results were made that way. Look around them and edit their graphs here, with nothing to install.</p>
+    </section>
     <section class="world" aria-labelledby="world-title">
       <img src="covers/greyhaven.jpg" alt="Trees, timber buildings and a winding path through the wooded Greyhaven hills" width="1440" height="940">
       <div class="world-content">
-        <h1 id="world-title">Greyhaven’s wooded hills</h1>
-        <p>Follow the quarry tracks into R077. Explore the forest, cottages, kitchen garden, charcoal workings and cave in the generated district.</p>
+        <h2 id="world-title">Greyhaven’s wooded hills</h2>
+        <p>A village with its forest, kitchen garden, charcoal workings and cave. Look around freely or take the guided walk.</p>
         <div class="actions">
-          <a class="primary" href="r077/#region">Explore R077 <span aria-hidden="true">↗</span></a>
-          <a href="r077/workflow.html">Open workflow</a>
-          <a href="r077/index.html" download="greyhaven-r077.html">Download HTML</a>
+          <a class="primary" href="r077/">Look around in 3D <small>{{r077Transfer}} to load</small></a>
+          <a href="r077/workflow.html">Edit its graph</a>
+          <a href="r077/greyhaven-r077.html" download>Download to view offline <small>{{r077File}} HTML file</small></a>
         </div>
       </div>
     </section>
     <div class="projects">
       <section>
-        <a class="image-link" href="furniture/" aria-label="Inspect the Greyhaven furniture">
+        <a class="image-link" href="furniture/" aria-label="View the cottage furniture in 3D">
           <img src="covers/furniture.jpg" width="900" height="425" loading="lazy" alt="The carved cottage bed, chair and trestle table">
         </a>
         <div class="project-content">
           <h2>Cottage furniture</h2>
-          <p>Inspect the carved bed, chair and trestle table against a one-metre grid.</p>
-          <div class="actions"><a href="furniture/">Inspect props</a><a href="furniture/workflow.html">Open workflow</a></div>
+          <p>A carved bed, a chair and a trestle table on a one-metre grid. Turn them around and download the models.</p>
+          <div class="actions"><a href="furniture/">View in 3D</a><a href="furniture/workflow.html">Edit its graph</a></div>
         </div>
       </section>
       <section>
-        <a class="image-link" href="outpost/" aria-label="Inspect the Outpost longhouse">
+        <a class="image-link" href="outpost/" aria-label="View the Outpost longhouse in 3D">
           <img src="covers/house.jpg" width="900" height="425" loading="lazy" alt="An assembled timber Outpost house with a slate roof">
         </a>
         <div class="project-content">
           <h2>Outpost longhouse</h2>
-          <p>Lift the slate roof to inspect the floor plan, recessed entrance and side porch.</p>
-          <div class="actions"><a href="outpost/">Inspect house</a><a href="outpost/workflow.html">Open workflow</a></div>
+          <p>A timber house put together from wall, roof and porch pieces. Hide the roof to see the rooms, or switch to the floor plan.</p>
+          <div class="actions"><a href="outpost/">View in 3D</a><a href="outpost/workflow.html">Edit its graph</a></div>
         </div>
       </section>
     </div>
-    <footer>Open a workflow here to edit and save its graph. Use the local Studio to run the Blender and terrain producers. <a href="https://github.com/moritzbrantner/procgen-studio#project-boundary">Local Studio setup</a></footer>
+    <section class="local" aria-labelledby="local-title">
+      <h2 id="local-title">Generate your own</h2>
+      <p>The graph editors on this site change a graph and save it as a file. Building the models from it needs Procgen Studio on your computer, with Bun and, for most models, Blender.</p>
+      <div class="actions">
+        <a href="https://github.com/moritzbrantner/procgen-studio#set-up">Set up Procgen Studio</a>
+        <a href="guide/">Read the field guide to terrain, trees, rocks and houses</a>
+      </div>
+    </section>
   </main>
 </body>
 </html>

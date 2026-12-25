@@ -1,0 +1,45 @@
+/* Adds the way back, a hint and failure notices to the generated showcase pages. */
+.ps-bar, .ps-notice, .ps-narrow { box-sizing: border-box; font: 15px/1.45 system-ui, sans-serif; color: #f3f5ec; background: #101914; }
+.ps-bar { display: flex; flex-wrap: wrap; flex: none; align-items: center; gap: 0 1.25rem; padding: .15rem 1rem; }
+.ps-bar p { flex: 1 1 24rem; margin: 0; padding: .3rem 0; color: #becbbd; }
+.ps-bar a, .ps-notice a, .ps-narrow a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; border-radius: 0; background: none; color: inherit; text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 760px) {
+  .ps-bar { justify-content: space-between; }
+  .ps-bar p { order: 1; flex-basis: 100%; padding: 0 0 .6rem; }
+}
+.ps-bar p a { min-height: 0; }
+.ps-notice button, .ps-narrow button { width: auto; min-height: 44px; margin: 0; padding: .5rem 1rem; border: 0; border-radius: 0; background: #c9e6aa; color: #101914; font: inherit; font-weight: 650; cursor: pointer; }
+.ps-bar a:focus-visible, .ps-notice :focus-visible, .ps-narrow :focus-visible { outline: 2px solid #c9e6aa; outline-offset: 3px; }
+.ps-notice { position: fixed; z-index: 1000; inset: 50% auto auto 50%; translate: -50% -50%; width: min(30rem, calc(100vw - 2rem)); padding: 1.25rem; box-shadow: 0 4px 28px #0008; }
+.ps-notice p { margin: 0 0 1rem; }
+.ps-notice div { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.ps-narrow { display: none; }
+
+.ps-furniture { display: flex; flex-direction: column; height: 100dvh; }
+.ps-furniture main { flex: 1; height: auto; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+@media (max-width: 700px) {
+  /* One row of props leaves the model in view. */
+  .ps-furniture { height: auto; min-height: 100dvh; }
+  .ps-furniture aside { flex: none; max-height: none; }
+  .ps-furniture .list { display: flex; overflow-x: auto; padding-bottom: .3rem; }
+  .ps-furniture .item { flex: none; width: auto; min-height: 44px; }
+}
+
+.ps-workflow { display: flex; flex-direction: column; height: 100dvh; }
+.ps-workflow #workflow-root { flex: 1; min-height: 0; }
+.ps-workflow .r077-shell { height: 100%; min-height: 0; }
+@media (max-width: 760px) {
+  .ps-workflow:not(.ps-show-editor) .ps-narrow { display: block; flex: 1; overflow: auto; padding: 1.25rem 1rem 2rem; background: #19251d; }
+  .ps-workflow:not(.ps-show-editor) #workflow-root { display: none; }
+  .ps-narrow h2 { margin: 0 0 .75rem; font: 1.7rem/1.1 "Instrument Serif", Georgia, serif; }
+  .ps-narrow p { margin: 0 0 .75rem; }
+  .ps-narrow ul { margin: 0 0 1.25rem; padding-left: 1.25rem; list-style: disc; }
+  .ps-workflow:not(.ps-show-editor) .ps-bar p { display: none; }
+}
+
+/* The district fills the window and has its own panel, so only the link floats over it. */
+.ps-r077 .ps-bar { position: absolute; z-index: 1; top: 18px; right: 18px; }
+@media (max-width: 550px) {
+  .ps-r077 .ps-bar { top: 8px; right: auto; left: 8px; }
+  .ps-r077 footer { display: block; top: 64px; right: 8px; bottom: auto; left: 8px; }
+}
