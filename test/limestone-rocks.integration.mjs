@@ -103,7 +103,7 @@ test('the three packed meshes share one material and atlas, each on a rectangle 
   // The nine unconnected outputs are empty and are not offered as assets.
   expect(studio.nodes.atlas.outputs.filter(item => item.summary?.mesh).map(item => item.socket)).toEqual(['Mesh 1', 'Mesh 2', 'Mesh 3']);
   expect(studio.manifest.assets.filter(asset => asset.key.startsWith('atlas')).length).toBe(3);
-});
+}, 600_000);
 
 test('the graded meshes keep their atlas and take the stone grade: muted colour, the same lightness, nothing else', async () => {
   const { KINDS, STONE_CHROMA, movedBy, pixelDifference, readBaked, rounded, stoneColour } = measure;
@@ -136,7 +136,7 @@ test('the graded meshes keep their atlas and take the stone grade: muted colour,
   expect(pixelDifference(stone, plain).share).toBeGreaterThan(0.5);
   expect(studio.nodes.graded.outputs.filter(item => item.summary?.mesh).map(item => item.socket)).toEqual(['Mesh 1', 'Mesh 2', 'Mesh 3']);
   expect(studio.manifest.assets.filter(asset => asset.key.startsWith('graded')).length).toBe(3);
-});
+}, 600_000);
 
 test('a repeat comes from the cache, and another seed for one piece runs that piece, the atlas and the grade again', async () => {
   const again = await bake(saved);

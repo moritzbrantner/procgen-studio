@@ -1,7 +1,7 @@
 {
   "workflow-editor": {
     "repository": "https://github.com/moritzbrantner/workflow-editor",
-    "revision": "64aa1f4b5777c62b5379519e73d7fac61f6ff0a3"
+    "revision": "0aa23658d7186257b5ccd2f5d195139974876b8d"
   },
   "workflow-runner": {
     "repository": "https://github.com/moritzbrantner/workflow-runner",
