@@ -185,3 +185,5 @@ The shared workbench is derived from the MIT-licensed MMORPG regional editor. Se
 ## Publish a showcase snapshot
 
 Pages serves completed runs. The [showcase release](https://github.com/moritzbrantner/procgen-studio/releases/tag/pages-showcase-v1) records their source revisions. To prepare a new release, run `bash scripts/pack-showcase.sh R077_RUN FURNITURE_RUN OUTPOST_RUN COVER_DIR OUTPUT.tar.gz` on verified runs. The cover directory supplies `greyhaven.jpg`, `furniture.jpg` and `house.jpg` from the corresponding viewers. Publish the archive as `showcase.tar.gz` under the new versioned tag and update the release tag in the Pages workflow and the checksum in [site/showcase.sha256](site/showcase.sha256).
+
+`bun scripts/pages.mjs SHOWCASE_DIRECTORY` builds the whole site in `dist/pages` from an unpacked showcase. It adds navigation, hints, page details and failure messages around the runs. An example with a `download` name in that script is large, so its page shows a progress bar and the run keeps that file name. Serve the result over HTTP to look at it, for example with `bunx serve dist/pages`.

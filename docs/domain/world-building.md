@@ -1,5 +1,7 @@
 # World building field guide
 
+What to do, what goes wrong and how to check it when you generate terrain, trees, rocks, houses and props with Procgen Studio and its producers. A producer is a tool that Studio runs to make the models, such as Asset Tooling or Worldgen.
+
 Start with the problem you see. Follow the links to the owning repository for setup and current commands. Each command runs from the named checkout. Studio runs against the producer revisions in its [pin file](https://github.com/moritzbrantner/procgen-studio/blob/main/producers.json), which `bun run producers` fetches and builds. Keep the four repositories as siblings for work in the producers and for the guide check. Build before taking the GPU lock, then run one GPU job at a time with `heavy --gpu`. Keep generated assets and licensed inputs local.
 
 ## Choose where to make a change

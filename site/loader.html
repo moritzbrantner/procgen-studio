@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{head}}
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    body { min-height: 100dvh; display: grid; background: linear-gradient(#0b130f99, #0b130fee), url("../{{cover}}") center / cover; }
+    main { align-self: end; width: min(100%, 46rem); margin: 0; padding: clamp(1.25rem, 5vw, 4rem); }
+    p { color: var(--text); }
+    #download { display: flex; align-items: center; gap: 1rem; }
+    progress { flex: 1; height: .75rem; accent-color: var(--accent); }
+    #percent { min-width: 4ch; }
+    button { min-height: 2.75rem; padding: .5rem 1rem; border: 0; background: var(--accent); color: var(--ground); font: inherit; font-weight: 650; cursor: pointer; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>{{name}}</h1>
+    <p id="state" role="status">Downloading the 3D scene ({{size}})…</p>
+    <div id="download"><progress id="progress" max="100" value="0" aria-label="Download"></progress><span id="percent" aria-hidden="true">0%</span></div>
+    <p id="hint">{{hint}}</p>
+    <div class="actions">
+      <button type="button" id="retry" hidden>Try again</button>
+      <a href="../">Back to Procgen Studio</a>
+      <a href="workflow.html">See its graph instead</a>
+    </div>
+    <noscript><p>The 3D view needs JavaScript.</p></noscript>
+  </main>
+  <script type="application/json" id="scene-frame">{{sceneFrame}}</script>
+  <script type="module">
+    const state = document.querySelector('#state');
+    const progress = document.querySelector('#progress');
+    const total = {{bytes}};
+
+    function stop(message, retry) {
+      state.textContent = message;
+      document.querySelector('#download').hidden = true;
+      document.querySelector('#retry').hidden = !retry;
+      document.querySelector('#hint').hidden = !retry;
+    }
+
+    async function download() {
+      const response = await fetch('{{file}}');
+      if (!response.ok) throw new Error(`the server answered ${response.status}`);
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      const parts = [];
+      let text = [], length = 0, received = 0, shown = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        const piece = decoder.decode(value, { stream: !done });
+        text.push(piece);
+        length += piece.length;
+        // Few large parts: the parser copies the scene data once per part.
+        if (done || length > 8e6) {
+          parts.push(text.join(''));
+          text = [];
+          length = 0;
+        }
+        if (done) return parts;
+        received += value.length;
+        const percent = Math.min(100, Math.floor(received / total * 100));
+        if (percent > shown) {
+          shown = progress.value = percent;
+          document.querySelector('#percent').textContent = `${percent}%`;
+        }
+      }
+    }
+
+    async function open() {
+      const context = document.createElement('canvas').getContext('webgl2');
+      if (!context) {
+        stop('This browser cannot draw the 3D view: WebGL 2 is missing or switched off. Turn on hardware acceleration in the browser settings, or open this page in another browser. Nothing was downloaded.');
+        return;
+      }
+      context.getExtension('WEBGL_lose_context')?.loseContext();
+      let parts;
+      try {
+        parts = await download();
+      } catch (error) {
+        stop(`The download stopped: ${error.message}.`, true);
+        return;
+      }
+      state.textContent = 'Building the scene…';
+      document.querySelector('#percent').textContent = '';
+      progress.removeAttribute('value');
+      await new Promise(done => setTimeout(done, 50));
+      const { head, body } = JSON.parse(document.querySelector('#scene-frame').textContent);
+      parts[0] = parts[0].replace(/<title>.*?<\/title>/, () => head).replace('<body>', () => body);
+      // Writing into this document keeps its address, so camera links and relative links work.
+      document.open();
+      for (const part of parts) document.write(part);
+      document.close();
+    }
+
+    document.querySelector('#retry').addEventListener('click', () => location.reload());
+    open();
+  </script>
+</body>
+</html>
