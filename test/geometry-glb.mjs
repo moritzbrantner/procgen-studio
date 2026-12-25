@@ -84,9 +84,11 @@ export function meshTriangles(glb) {
 /**
  * Every EXT_mesh_gpu_instancing instance of the default scene, in world space: `{ mesh, translation, scale }` per
  * instance. Only translation and scale are composed with the node's world transform; the tests read instances that
- * are not rotated, and a rotation (other than identity) is refused rather than misread.
+ * are not rotated, and a rotation (other than identity) is refused rather than misread. With `turned`, each instance
+ * also carries its `rotation` as the file stores it (a quaternion `[x, y, z, w]`), for instances that follow a
+ * surface's normal; the instancing node must then have no transform of its own.
  */
-export function glbInstances(bytes) {
+export function glbInstances(bytes, { turned = false } = {}) {
   const glb = parseGlb(bytes);
   const { json } = glb;
   const instances = [];
@@ -98,10 +100,14 @@ export function glbInstances(bytes) {
       const translations = accessor(glb, attributes.TRANSLATION);
       const scales = attributes.SCALE === undefined ? translations.map(() => [1, 1, 1]) : accessor(glb, attributes.SCALE);
       const rotations = attributes.ROTATION === undefined ? [] : accessor(glb, attributes.ROTATION);
-      if (rotations.some(([x, y, z, w]) => Math.abs(x) + Math.abs(y) + Math.abs(z) > 1e-6 || Math.abs(Math.abs(w) - 1) > 1e-6)) {
+      if (!turned && rotations.some(([x, y, z, w]) => Math.abs(x) + Math.abs(y) + Math.abs(z) > 1e-6 || Math.abs(Math.abs(w) - 1) > 1e-6)) {
         throw new Error('Rotated instances are not read');
       }
-      translations.forEach((translation, i) => instances.push({ mesh: node.mesh, translation: apply(world, translation), scale: scales[i] }));
+      if (turned && world.some((value, i) => Math.abs(value - identity()[i]) > 1e-9)) {
+        throw new Error('Turned instances under a transformed node are not read');
+      }
+      translations.forEach((translation, i) => instances.push({ mesh: node.mesh, translation: apply(world, translation), scale: scales[i],
+        ...(turned ? { rotation: rotations[i] ?? [0, 0, 0, 1] } : {}) }));
     }
     for (const child of node.children ?? []) visit(child, world);
   };
