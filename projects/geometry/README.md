@@ -183,6 +183,8 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.
 | --- | --- |
 | ![Garden with its bench changed over](review/changeover-garden-bench.jpg) | ![The bench of Garden alone](review/changeover-garden-bench-close.jpg) |
 
+![From the left: the tool's bench, Bench as the seed draws it, with Back 1, and with Back 1 and Slat Shape 2](review/changeover-garden-bench-alternatives.jpg)
+
 Garden's flower stays with the tool. Flower meets every limit of its comparison, but a Garden run with `--lods` stops on it. Asset Tooling's `scripts/studio-lods.ts` gives a piece the limits for foliage only when its group is called `Infinigen Plant` or `Infinigen Flower`, and at the limits for solid pieces the third level of the flower misses (a silhouette of 0.75 against 0.9, [asset-tooling#1410](https://github.com/moritzbrantner/asset-tooling/issues/1410)). Plant passes as a solid piece.
 
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
