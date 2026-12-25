@@ -277,7 +277,7 @@
           },
           "seed": 42,
           "leaves": 9,
-          "scale": 1.85,
+          "scale": 3,
           "variety": 1,
           "leaf_length": 0.177375,
           "leaf_width": 0.85,

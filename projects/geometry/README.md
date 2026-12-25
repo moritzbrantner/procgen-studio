@@ -131,11 +131,12 @@ The volcano differs most from the tool's: a broader mound with lava in its crack
 
 Table, Sofa and Plant replaced the Infinigen table, sofa and plant in Garden, and Plant replaced the Infinigen plant in Groundcover and Woodland. Each takes the settings the tool's node had under the same names: Seed, and Scale for the sofa and the plant, Length, Depth and Height for the table, Leaves for the plant. Everything else keeps the group's defaults, which leave to the seed what Infinigen draws. The seed is ours, not Infinigen's, so the same number gives another piece of the same kind: at 42 a sofa of 1.02 × 0.90 m with angular arms where the tool's was 0.95 × 0.98 m with square ones, and a plant about two thirds as wide and as high as the tool's.
 
-Three settings were chosen:
+Four settings were chosen:
 
 - **Base** is 1 on the table. At seed 42 Table draws a pedestal where Infinigen drew four splayed legs, and Base 1 is four legs at any seed.
 - **Subdivision** stays 0 on the sofa: the mesh of flat faces that Infinigen hands over, which is what the tool's node gave. 2 rounds it for sixteen times the triangles.
 - **Detail** stays 1 and **Foot on Ground** on for the plants. Detail 1 builds a leaf as Infinigen does, so a plant keeps its triangle count (5,684 against 5,780 with 12 leaves). With Foot on Ground the stem stands on the ground over the origin. The tool's plant had the middle of its bounding box there and its stem up to 10 cm to the side, lifted off the ground where a leaf hung lower. A scattered plant now stands on the terrain by its stem.
+- **Scale** is 1.5 on Groundcover's plant and 3 on Woodland's, where the tool's had 1 and 1.85. At the tool's scale our plant covers about two fifths of the ground the tool's did. At these two the ground is covered as it was, seen from above: 13.4 % of Groundcover's patch against 14.8 %, and 62.6 % of Woodland's ground against 61.3 %, a closed carpet again. Garden's plant keeps Scale 1.
 
 ```sh
 ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-table Table \
@@ -143,9 +144,9 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.
 ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-sofa Sofa seed=42 scale=1
 ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-plant Plant seed=42 scale=1 leaves=12
 ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/groundcover.workflow.json infinigen-plant Plant \
-  seed=42 scale=1 leaves=7 --id plant
+  seed=42 scale=1.5 leaves=7 --id plant
 ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/woodland.workflow.json infinigen-plant Plant \
-  seed=42 scale=1.85 leaves=9 --id plant
+  seed=42 scale=3 leaves=9 --id plant
 ```
 
 Garden's nodes keep the IDs `infinigen-table`, `infinigen-sofa` and `infinigen-plant`, although the groups are ours. Worldgen builds its interior kit from a Garden run baked with `--lods` and reads the six pieces by those keys (`apps/web-three/scripts/interior-kit.ts`, `Furnishing` in `crates/worldgen-core/src/interiors.rs` and the kit's collision recipe). Rename them in both repositories together. In Groundcover and Woodland the node is `plant`. Only this repository read the old ID there: `test/world-assets.integration.mjs` and the foliage project's [woodland graph](../foliage/woodland.workflow.json), which opens a Woodland run by its node IDs.
@@ -159,12 +160,12 @@ A node with more settings is taller. Table has 22 and Chair 32, so Garden's lowe
 | ![Groundcover: the plants on their patch of Terrain](review/changeover-groundcover.jpg) | ![Woodland: the understory without the trees](review/changeover-woodland-understory.jpg) |
 | ![Woodland: trees and understory](review/changeover-woodland-plants.jpg) | |
 
-The plants stand at the same points as before. Each covers less ground, so the understory of Woodland is thinner than it was: raise Scale or Density for a closed carpet.
+The plants stand at the same points as before, and at their Scale they cover the ground as the tool's did. A larger plant reaches further over rising ground, so its leaf tips dip deeper into it: 12 cm at most in Groundcover and 16 cm in Woodland, where the tool's dipped 9 and 6 cm. For a thinner or denser cover, change Scale on the plant or Density on the scatter.
 
-Chair replaced the Infinigen chair in Garden the same way, with its seed and scale and under its old ID `infinigen-chair`. At seed 42 it draws a panel back where Infinigen drew two slats under a rail: set **Back** to 1 for slats at any seed. Subdivision stays 0 and Rounded on, which is the mesh Infinigen hands over.
+Chair replaced the Infinigen chair in Garden the same way, with its seed and scale and under its old ID `infinigen-chair`. **Back** is 1, slats under a rail at any seed, because the tool's chair had slats. Left to the seed (0), seed 42 draws a panel back. The seed still draws the slats themselves: five round ones under a narrow rail, where Infinigen drew two flat ones under a broad rail. Subdivision stays 0 and Rounded on, which is the mesh Infinigen hands over.
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-chair Chair seed=42 scale=1
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-chair Chair seed=42 scale=1 back=1
 ```
 
 | Old above, new below | |
@@ -282,7 +283,7 @@ run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \
 heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run" --no-forest
 ```
 
-On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.mjs` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions.
+On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.mjs` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions. It also checks the table's four legs against a pedestal, the chair's slats against a panel back, and how much of the ground the plants of Groundcover and Woodland cover against the same plants at the scale they had before.
 
 For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
 
