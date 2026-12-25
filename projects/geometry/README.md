@@ -65,6 +65,10 @@ The producer's generation cache is kept in `out/.geometry-cache` (or `--producer
 
 Choose **Show preview**, then select a node. The pane beside the graph shows what the node makes: meshes shaded, curves as lines and points as dots, as the run's inspector draws them. Under the picture it names the node, says what its group does, lists the output (vertices, triangles, points, curves) and says what ran and how long it took.
 
+![A Town House in the preview pane with Windows at 0.2: few windows](review/preview-windows-0.2.png)
+
+![The same house from the same camera with Windows at 1: a window in every bay](review/preview-windows-1.png)
+
 - **It follows your edits.** Commit a value on the node or in the inspector, tick a checkbox, choose from a menu or change a wire, and the picture is made again. Only the previewed node and the nodes it reads from are computed. A node whose values and input files are unchanged is not computed again, so a change to the last node of a chain runs one node and a change to the first runs them all.
 - **Pin** keeps the node in view while you select and edit another. Pin the last node of a chain, change the first, and you see the result downstream.
 - **The camera stays** where you put it between updates. **Fit** frames the geometry again.
