@@ -151,7 +151,7 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/woodlan
 
 Garden's nodes keep the IDs `infinigen-table`, `infinigen-sofa` and `infinigen-plant`, although the groups are ours. Worldgen builds its interior kit from a Garden run baked with `--lods` and reads the six pieces by those keys (`apps/web-three/scripts/interior-kit.ts`, `Furnishing` in `crates/worldgen-core/src/interiors.rs` and the kit's collision recipe). Rename them in both repositories together. In Groundcover and Woodland the node is `plant`. Only this repository read the old ID there: `test/world-assets.integration.mjs` and the foliage project's [woodland graph](../foliage/woodland.workflow.json), which opens a Woodland run by its node IDs.
 
-A node with more settings is taller. Table has 22 and Chair 32, so Garden's lower row moved down from y 510 to 950 to stay clear of them.
+A node with more settings is taller, by 26 px a setting. Table has 22, Chair 33 and Bench 38, so Garden's lower row moved down from y 510 to 1130 to stay clear of them.
 
 | Old above, new below | |
 | --- | --- |
@@ -172,7 +172,18 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.
 | --- | --- |
 | ![Garden with its chair changed over](review/changeover-garden-chair.jpg) | ![The chair of Garden alone](review/changeover-garden-chair-close.jpg) |
 
-Garden's flower and bench stay with the tool. Flower meets every limit of its comparison, but a Garden run with `--lods` stops on it. Asset Tooling's `scripts/studio-lods.ts` gives a piece the limits for foliage only when its group is called `Infinigen Plant` or `Infinigen Flower`, and at the limits for solid pieces the third level of the flower misses (a silhouette of 0.75 against 0.9, [asset-tooling#1410](https://github.com/moritzbrantner/asset-tooling/issues/1410)). Plant passes as a solid piece.
+Bench replaced the Infinigen bench in Garden under its old ID `infinigen-bench`, with its seed and scale. Two settings match the tool's bench, which had two flat slats under a rail on four legs: **Back** is 1, slats under a rail, and **Slat Shape** 2, square. Left to the seed, seed 42 draws a panel back, and round slats when Back alone is set: 5,132 triangles against 3,148 with square ones. Base stays with the seed, which draws four legs. The seed draws the slats' number and the rail: eight slats under a rail of 40 mm, where the tool's bench had two under one of 103 mm. The bench needs Asset Tooling `c7f094b8` or later, where nothing a seat stands on comes up through it ([asset-tooling#1424](https://github.com/moritzbrantner/asset-tooling/pull/1424)): Chair got **Legs Under Seat** there, and its legs in Garden end 2 mm lower.
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-bench Bench \
+  seed=42 scale=1 back=1 slat_shape=2
+```
+
+| Old above, new below | |
+| --- | --- |
+| ![Garden with its bench changed over](review/changeover-garden-bench.jpg) | ![The bench of Garden alone](review/changeover-garden-bench-close.jpg) |
+
+Garden's flower stays with the tool. Flower meets every limit of its comparison, but a Garden run with `--lods` stops on it. Asset Tooling's `scripts/studio-lods.ts` gives a piece the limits for foliage only when its group is called `Infinigen Plant` or `Infinigen Flower`, and at the limits for solid pieces the third level of the flower misses (a silhouette of 0.75 against 0.9, [asset-tooling#1410](https://github.com/moritzbrantner/asset-tooling/issues/1410)). Plant passes as a solid piece.
 
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
@@ -224,7 +235,7 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 
 ## World assets
 
-Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden workflow, whose bench and flower are Infinigen's. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
+Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden workflow, whose flower is Infinigen's. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
 
 From procgen-studio, give the pinned producer the outside tools once, then start an editable session. They take several gigabytes. When another Asset Tooling checkout on the machine has fetched them, link its copy instead of downloading a second one:
 
@@ -264,7 +275,7 @@ These graphs build bounded assets and previews. Worldgen owns streamed terrain, 
 | Workflow | What to try | Source and limits |
 | --- | --- | --- |
 | [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
-| [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change the table's dimensions or its Base (four legs, a pedestal or two frames), the chair's Back (slats or a panel), the sofa's Arms or the plant's leaf count. | The table, the chair, the sofa and the plant are our own Table, Chair, Sofa and Plant groups, ports of Infinigen's. Infinigen2 runs the bench and the flower, each in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
+| [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change the table's dimensions or its Base (four legs, a pedestal or two frames), the chair's or the bench's Back (slats or a panel), the sofa's Arms or the plant's leaf count. | The table, the chair, the bench, the sofa and the plant are our own Table, Chair, Bench, Sofa and Plant groups, ports of Infinigen's. Infinigen2 runs the flower in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
 | [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | All six landforms are our own groups: Terrain, Cliff and River, and Canyon, Mesa and Volcano. Change Width, Depth, Height, Seed or Detail (the metres between points) on them, and each one's own shape, such as Features, Distortion, Plateau, Meander, Terraces, Crater or Lava. | Both graphs run on the Geometry Nodes library alone, without the outside tools. River produces relief only, with a second material for its bed and no water, and Volcano marks its lava with a material. All are height fields: they have no overhangs, and their facets are flat unless Smooth is on. |
 
@@ -272,7 +283,7 @@ Open [Groundcover](groundcover.workflow.json) to inspect plants of our own Plant
 
 To scatter vegetation, connect a landform's Mesh to Scatter on Surface → Surface and the plant's Mesh to Instance. Start with a low density such as 0.02 points per square metre. Inspect Instances before increasing density. A high resolution plant repeated across a large surface can be expensive.
 
-The outputs are separate meshes in metres. The two Infinigen generators of Garden (bench and flower) evaluate Infinigen before the Blender 5 cache lookup, including on a cache hit. The portable material colours approximate the original shaders. Check the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md#world-mesh-sources) before redistribution. Games own placement, collision and performance budgets.
+The outputs are separate meshes in metres. The one Infinigen generator of Garden, the flower, evaluates Infinigen before the Blender 5 cache lookup, including on a cache hit. The portable material colours approximate the original shaders. Check the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md#world-mesh-sources) before redistribution. Games own placement, collision and performance budgets.
 
 For a reproducible handoff, save the graph and substitute its filename below. A run containing triangle meshes includes a local preview kit. Worldgen opens that run directly.
 

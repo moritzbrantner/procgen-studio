@@ -95,12 +95,14 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
       }
     }
     const garden = await bake('garden');
-    // The table, the chair, the sofa and the plant are our own groups. The bench and the flower are Infinigen's
-    // generators. All six keep the IDs Worldgen's interior kit reads them by.
+    // The table, the chair, the bench, the sofa and the plant are our own groups. The flower is Infinigen's
+    // generator. All six keep the IDs Worldgen's interior kit reads them by.
     expect(Object.keys(garden).sort()).toEqual(['bench', 'chair', 'flower', 'plant', 'sofa', 'table'].map(item => 'infinigen-' + item));
     expect(Object.keys(garden['infinigen-table'].materials)).toEqual(['Table Top', 'Table Base']);
     // Back is 1 in the saved graph: slats under a rail, as Infinigen's chair had. The rail is Chair Back.
     expect(Object.keys(garden['infinigen-chair'].materials)).toEqual(['Chair Seat', 'Chair Slats', 'Chair Back', 'Chair Legs']);
+    // The same on the bench, whose Infinigen bench had slats under a rail too.
+    expect(Object.keys(garden['infinigen-bench'].materials)).toEqual(['Bench Seat', 'Bench Slats', 'Bench Back', 'Bench Legs']);
     expect(Object.keys(garden['infinigen-sofa'].materials)).toEqual(['Sofa Body', 'Sofa Seat', 'Sofa Back']);
     expect(Object.keys(garden['infinigen-plant'].materials)).toEqual(['Plant Leaf', 'Plant Stem']);
     expect(await bake('garden')).toEqual(garden);
@@ -122,17 +124,21 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     expect(garden['infinigen-plant'].floor.nearest).toBeLessThan(0.02);
     expect(garden['infinigen-plant'].floor.quarters).toBe(4);
     expect(edited['infinigen-chair'].positions).not.toEqual(garden['infinigen-chair'].positions);
-    // Slats at any seed: three quarters up the chair a level cut falls into several slats with air between them. The
-    // control is the same chair with Back 2, a panel, which is one piece there. Left to the seed (Back 0), seed 42
-    // draws that panel.
-    const slats = chair => {
-      if (chair.pieces < 2) throw new Error('The back of the chair has no slats');
+    // Slats at any seed and size: three quarters up a chair or a bench a level cut falls into several slats with air
+    // between them. The control is the same seat with Back 2, a panel, which is one piece there. Left to the seed
+    // (Back 0), seed 42 draws that panel for both.
+    const slats = seat => {
+      if (seat.pieces < 2) throw new Error('The back of the seat has no slats');
     };
     slats(garden['infinigen-chair']);
     slats(edited['infinigen-chair']);
-    const panel = await bake('garden', { 'infinigen-chair': { back: 2 } }, ['infinigen-chair']);
+    slats(garden['infinigen-bench']);
+    slats(edited['infinigen-bench']);
+    const panel = await bake('garden', { 'infinigen-chair': { back: 2 }, 'infinigen-bench': { back: 2 } }, ['infinigen-chair', 'infinigen-bench']);
     expect(Object.keys(panel['infinigen-chair'].materials)).toEqual(['Chair Seat', 'Chair Back', 'Chair Legs']);
+    expect(Object.keys(panel['infinigen-bench'].materials)).toEqual(['Bench Seat', 'Bench Back', 'Bench Legs']);
     expect(() => slats(panel['infinigen-chair'])).toThrow('no slats');
+    expect(() => slats(panel['infinigen-bench'])).toThrow('no slats');
     expect(edited['infinigen-plant'].triangles).toBeLessThan(garden['infinigen-plant'].triangles);
     for (const [name, scale] of [['flower', 2], ['sofa', 1.5], ['bench', 0.8]]) {
       const key = 'infinigen-' + name;
