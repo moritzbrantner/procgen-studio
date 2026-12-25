@@ -176,6 +176,16 @@ Garden's flower and bench stay with the tool. Flower meets every limit of its co
 
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
+## Write a graph from a list
+
+A graph of many nodes is quicker to write as a list than to click together, and can be written again when the library's groups change. [`house.list.json`](house.list.json) is the list of [House](#a-house-from-its-parts):
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/new-graph.mjs projects/geometry/house.list.json projects/geometry/house.workflow.json
+```
+
+A list names its nodes, each with an `id`, its `group`, its place (`x`, `y`), a `label` where it differs from the group's name and the `settings` that differ from the group's defaults, and its `connections`, each from `"node.output"` to `"node.input"`. Every node is made as the palette adds it today, with the group's current ports, defaults and library record. The graph must compile before it is written, so a setting outside its limits, a port that does not exist or a connection the kinds do not allow stops it with the name of what is wrong. The saved graph is what runs; the list is only how it was written.
+
 ## Replay
 
 ```sh
@@ -266,6 +276,7 @@ These graphs build bounded assets and previews. Worldgen owns streamed terrain, 
 | [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
 | [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change the table's dimensions or its Base (four legs, a pedestal or two frames), the chair's Back (slats or a panel), the sofa's Arms or the plant's leaf count. | The table, the chair, the sofa and the plant are our own Table, Chair, Sofa and Plant groups, ports of Infinigen's. Infinigen2 runs the bench and the flower, each in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
+| [House](house.workflow.json) | Change a Window's panes or turn its Shutters on, raise Floors on House Plan, or disconnect Timber Frame. See [a house from its parts](#a-house-from-its-parts). | Our own Town House as fourteen nodes of its parts. It needs an Asset Tooling checkout that has them, and does not replace the French House of Hamlet. |
 | [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | All six landforms are our own groups: Terrain, Cliff and River, and Canyon, Mesa and Volcano. Change Width, Depth, Height, Seed or Detail (the metres between points) on them, and each one's own shape, such as Features, Distortion, Plateau, Meander, Terraces, Crater or Lava. | Both graphs run on the Geometry Nodes library alone, without the outside tools. River produces relief only, with a second material for its bed and no water, and Volcano marks its lava with a material. All are height fields: they have no overhangs, and their facets are flat unless Smooth is on. |
 
 Open [Groundcover](groundcover.workflow.json) to inspect plants of our own Plant group scattered over a six-metre patch of Terrain. The graph runs on the Geometry Nodes library alone. The Instances GLB uses `EXT_mesh_gpu_instancing`. The Worldgen preview manifest lists individual triangle meshes only.
@@ -286,6 +297,40 @@ heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run" --no-f
 On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.mjs` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions. It also checks the table's four legs against a pedestal, the chair's slats against a panel back, and how much of the ground the plants of Groundcover and Woodland cover against the same plants at the scale they had before.
 
 For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
+
+## A house from its parts
+
+[House](house.workflow.json) builds a town house from fourteen nodes of the Geometry Nodes library alone. They are the parts Asset Tooling's Town House is made of ([the parts of a house](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#the-parts-of-a-house)): the one Town House node is those same groups wired together inside Blender, so for the same settings the graph's House and the one node give the same mesh. Asset Tooling's `test/blender/recipes/town-house-parts.test.ts` checks that.
+
+![The house as a graph of its parts](review/house-graph.jpg)
+
+```sh
+ASSET_TOOLING_BLENDER=… bun src/cli.mjs studio --project projects/geometry/project.mjs \
+  --workflow projects/geometry/house.workflow.json --out ../artifacts/house
+```
+
+The part groups are in Asset Tooling since [moritzbrantner/asset-tooling#1456](https://github.com/moritzbrantner/asset-tooling/pull/1456). Until `producers.json` pins a revision that has them, pass a checkout that does with `--asset-tooling`.
+
+| Node | What it does | What to try |
+| --- | --- | --- |
+| **House Plan** | Splits every wall of every floor into bays and draws the line of the eaves. It builds no mesh: select it to see the bays' outline. | Seed, Floors, Width, Depth, Jetty, Lean, Window Spacing. Everything after it follows. |
+| **Door** | Takes one bay of the front's ground floor and stands the door in it. | Width, Height. |
+| **Window**, **Wide Window**, **Gable Window** | One window each: frame, panes and bars, with a sill board and shutters where asked. | Panes Across and Panes Down, Frame, Reveal, Shutters, Sill. Width and Height are the glass in metres. |
+| **Windows** | Picks the bays that get a window and makes the window it is given the size of each opening. | Windows, Gable Windows, Wide Windows. Connect another Window. |
+| **Walls** | A panel for every bay, cut round the door and the windows. | Disconnect it to see the frame alone. |
+| **Timber Frame**, **Wall Stones**, **Flower Boxes** | Bands, posts and braces; stones in the ground floor; boxes under upper windows. | Relief, Stones, Flower Boxes. |
+| **Roof** | The roof on the eaves, with its gables, and the places for dormers and chimneys. | Roof Height, Roof Flare, Overhang, Tile Course, Dormers, Chimneys. |
+| **Dormers**, **Chimneys** | A dormer or a stack at the places the roof hands on. | Disconnect one to leave it off. |
+| **House** (Join Parts) | One mesh of the parts, with one material slot per name. | Select it to see the whole house. |
+
+To change the windows, edit a Window node, or connect another Window to Windows. Below, the one Town House node, the graph as saved, and the graph with Panes Across 3, Panes Down 4, a thinner Frame, Sill 0.06 and Shutters on in Window and Wide Window:
+
+![The one Town House node, the graph, and the graph with other windows](review/house-one-node-graph-other-windows.jpg)
+
+- **What reruns.** A changed Window reruns that node, Windows and House, and the parts that read Windows' bays or sills only when the opening changed. The other nodes come from the cache. Each run that does start builds the buildings family's node trees first, about 5 s here.
+- **Window sizes are metres.** Town House sizes its windows by its Floor Height. A graph has no node that multiplies, so after changing Floor Height on House Plan set the Window nodes yourself: Width 0.30 of the floor height (0.67 for the wide one), Height 0.455, Frame 0.094, Bar 0.034.
+- **One seed.** House Plan hands its Seed on with the bays and the eaves, and every part draws from it.
+- **Not there yet:** the whole house as one node that opens into these parts. The editor has composed nodes, and this project still refuses them when it compiles a graph.
 
 ## Rocks, cliffs and terrain
 
