@@ -1428,17 +1428,30 @@
       },
       {
         "id": "infinigen-flower",
-        "kind": "geometry-nodes.group.infinigen-flower",
-        "label": "Infinigen Flower",
+        "kind": "geometry-nodes.group.flower",
+        "label": "Flower",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
-            "digest": "85200365b072dba24583bbd82bbaaf364aebf49966d4f777348c69b374e1839d"
+            "sha256": "0c4ca1474827312a87e9bb1e5e8d73e83e4e2b5f5d81f48310ec6fdb5848aaac",
+            "digest": "f0b58229bd99966e855ec2ddb91cbdf7003855329b6fb8b03f35f81edd0b568c"
           },
-          "seed": 42,
-          "scale": 1
+          "seed": 15,
+          "petals": 24,
+          "scale": 1,
+          "variety": 1,
+          "radius": 0.125,
+          "centre": 0.125,
+          "petal_width": 0.7,
+          "outer_angle": 20,
+          "inner_angle": 60,
+          "curl": 30,
+          "wrinkle": 0.0115,
+          "ruffle": 0.025,
+          "grains": 5000,
+          "grain_size": 0.00125,
+          "detail": 1
         },
         "inputs": [
           {
@@ -1449,7 +1462,17 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which flower: how far its proportions stray from the settings (see Variety), each petal's roll, and where its grains stand."
+          },
+          {
+            "id": "petals",
+            "label": "Petals",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "How many petals. They overlap: five in six would go round the centre side by side."
           },
           {
             "id": "scale",
@@ -1459,7 +1482,127 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Uniform multiplier on the generated dimensions."
+            "description": "The size of the whole flower: 2 is twice as large in every direction."
+          },
+          {
+            "id": "variety",
+            "label": "Variety",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a seed's flower strays from the settings below: 1 as far as Infinigen's flowers differ, 0 not at all. Each petal's roll and the grains' places are the seed's in any case."
+          },
+          {
+            "id": "radius",
+            "label": "Radius",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the middle to the tip of a petal that lies flat and straight."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The centre's radius, as a share of Radius. The petals start at its rim."
+          },
+          {
+            "id": "petal_width",
+            "label": "Petal Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a petal spreads towards its tip, as a share of Radius: a petal is a good third of that across where it is widest. It never counts for less than 1.2 of the petal's foot."
+          },
+          {
+            "id": "outer_angle",
+            "label": "Outer Angle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees above level at which the first petal leaves the centre. Below 0 it hangs."
+          },
+          {
+            "id": "inner_angle",
+            "label": "Inner Angle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The same of the last petal. The petals between go from one to the other, so a flower is open where the angles are small and a bud where they are large."
+          },
+          {
+            "id": "curl",
+            "label": "Curl",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees a petal's tip is turned upwards against its foot. Below 0 it turns down."
+          },
+          {
+            "id": "wrinkle",
+            "label": "Wrinkle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How deep the creases along a petal are, in metres from the lowest to the highest that could be."
+          },
+          {
+            "id": "ruffle",
+            "label": "Ruffle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres by which the petals are pushed out of place, each point by up to half of it."
+          },
+          {
+            "id": "grains",
+            "label": "Grains",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Grains that stand on the centre, per square metre of its surface. 0 leaves it bare."
+          },
+          {
+            "id": "grain_size",
+            "label": "Grain Size",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres, a grain's radius. A grain is ten of them long."
+          },
+          {
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How finely it is built: 1 as Infinigen builds it, with 5 faces along a petal and 16 across. Less takes fewer triangles, more takes more."
           }
         ],
         "outputs": [
@@ -1484,7 +1627,7 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The flower head, its centre over the origin and its lowest point on the ground. The material slots are Flower Petal and Flower Centre (the grains are Centre). The petals have the UV map UVMap, across a petal's width and from its foot to its tip."
           }
         ],
         "x": 410,
