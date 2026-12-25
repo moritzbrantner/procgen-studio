@@ -16,6 +16,8 @@ details to rename it or edit its coordinates. This works in the local Studio and
 workflow editors. `bun run producers` builds the Workflow Editor package and stylesheet that exports
 use. In a checkout of your own, rebuild both with `bun run build` and `bun run example:build`.
 
+Where the project has one, **Show preview** opens a pane beside the graph with the selected node's output in 3D. It is made again whenever a value on the node, or on a node it reads from, is committed, or a wire changes: only that node and the ones it depends on are computed, and only what changed is computed again. **Pin** keeps one node in view while you edit another. Closed, the pane computes nothing. A preview is not a run: **Run workflow** makes the verified output with its receipts. The [Geometry project](projects/geometry/README.md#preview-a-node-while-you-edit) has a preview.
+
 [Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
 
 ## Set up
@@ -90,6 +92,8 @@ bun src/cli.mjs studio --project projects/worldgen/project.mjs --out ../artifact
 
 [Generate houses, trees, vegetation, furniture, streets and terrain with Blender and Infinigen, then preview the meshes in Worldgen](projects/geometry/README.md#world-assets).
 
+[See what a node makes while you change its values](projects/geometry/README.md#preview-a-node-while-you-edit).
+
 Build geometry from the groups in Asset Tooling's reviewed Geometry Nodes library, such as Spiral, Curve to Mesh, Boolean Cut, Scatter on Surface and Instance on Points. The palette offers every group the library can run. A group's inputs are inspector settings and ports. Its geometry ports are typed by the kind of geometry the library declares (mesh, curve, points or instances), and connect only where the kinds fit: the editor refuses a mesh wired into a curve input, and so does a headless bake, before Blender runs. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the cache. Select a node after a run to see its geometry, including curves and points, in 3D and download it with its receipt. A graph saved against an older group interface is reported when it is opened, and one saved before ports had kinds is typed with a notice. [Geometry workflow, prerequisites and replay](projects/geometry/README.md)
 
 ```sh
@@ -137,9 +141,12 @@ A local adapter exports `openProject(options, studioRoot)` and optionally an `op
 | `completed(id)` | Return the verified viewer, receipt and downloadable artifact URLs for a finished run. This also restores runs after restarting the host. |
 | `offline(id, products)` | Optionally package the project’s verified offline distribution. |
 | `metrics(id)` | Optionally return up to 32 flat values, such as triangle counts or areas, for the variation comparison table. |
+| `preview(text, nodeId, { signal, notify })` | Optionally make one node of the workflow in `text`, and what it depends on, for the editor's preview pane. `notify(text)` says what is happening; `signal` gives the request up when a newer one arrives. It returns `{ node, description, outputs, steps }`: each output with the addresses of its files under `/previews/`, each step with how its node was made. With it the project also gives `previews`, the directory those files are in (outside `runs/`), and `previewViewer()`, the page the pane embeds to draw them. A project without `preview` shows no pane. |
 | `publish(id, { release, dryRun }, onEvent)` | Optionally hand a verified run to its producer's release, or build its archive without publishing. `publish --run <run> --release <name> [--dry-run]` calls it. The [Geometry project](projects/geometry/README.md#publish-a-run-as-its-kits-release) has one. |
 
 A viewer embedded in the comparison page links its camera by posting `{ type: 'procgen-studio:camera', position, target }` to its parent after the person moves the camera, and by applying `{ type: 'procgen-studio:set-camera', position, target }`. Viewers built on the shared model stage do this already; [`src/model-viewer/camera-link.mjs`](src/model-viewer/camera-link.mjs) implements the protocol for other OrbitControls viewers.
+
+The preview pane asks with `POST /api/preview` (`{ workflow, node, pane }`) and reads lines of JSON: `{ phase }` while the project works, then `{ result }`, `{ error }` or `{ superseded: true }`. A newer request from the same pane gives the older one up. The pane posts `{ type: 'procgen-studio:preview-show', id, outputs }` to the viewer page, which answers `procgen-studio:preview-shown` once the picture is drawn, or `procgen-studio:preview-failed`. Set `previewAction` in the project's presentation to offer the pane.
 
 A project catalog may also export `reviewDocument(document)`, which returns messages that the editor shows when a graph is opened, and `knownKind(kind)`, which accepts saved node kinds beyond its templates. The Geometry catalog uses both to report changed group interfaces. With the `nodeViewerAction` presentation text, the editor adds a link for the selected node that opens the run's viewer at `#node=<id>`.
 

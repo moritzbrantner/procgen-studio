@@ -61,6 +61,46 @@ The producer's generation cache is kept in `out/.geometry-cache` (or `--producer
 - `geometry.json`: each node's request as sent (values and geometry by file), its cache status and key, its outputs with their digests and summaries, the library identity, the Blender version, the Asset Tooling checkout and revision, and any library notices.
 - `explore.html`, `workflow.json`, `workflow.html` and `workflow.receipt.json`. The receipt holds the SHA-256 of every file, and the run is verified when it is restored.
 
+## Preview a node while you edit
+
+Choose **Show preview**, then select a node. The pane beside the graph shows what the node makes: meshes shaded, curves as lines and points as dots, as the run's inspector draws them. Under the picture it names the node, says what its group does, lists the output (vertices, triangles, points, curves) and says what ran and how long it took.
+
+- **It follows your edits.** Commit a value on the node or in the inspector, tick a checkbox, choose from a menu or change a wire, and the picture is made again. Only the previewed node and the nodes it reads from are computed. A node whose values and input files are unchanged is not computed again, so a change to the last node of a chain runs one node and a change to the first runs them all.
+- **Pin** keeps the node in view while you select and edit another. Pin the last node of a chain, change the first, and you see the result downstream.
+- **The camera stays** where you put it between updates. **Fit** frames the geometry again.
+- **The first preview of a group builds its nodes**, and the pane says so: `Building Town House's nodes, about 32 s the first time`. The number is what the last build took on your machine. After that a change takes a moment, until Studio is restarted or the library's files are edited.
+- **A node that cannot be made** says why, with the producer's message, and the picture stays on the last geometry that worked.
+- **Closed, the pane computes nothing.**
+
+A preview is not a run. It is kept under `out/previews/`, outside `out/runs/`, without receipts, and the producer adds nothing to its cache for it. It has no run ID, so it cannot be restored, downloaded with a receipt or published. **Run workflow** is unchanged and makes the verified output. For the same graph, a preview's files have the bytes of the run's (see [Tests](#tests)).
+
+A mesh operation or a world asset has no nodes to keep. In a preview it runs as an ordinary step, through the producer's cache, and the pane says so.
+
+Seconds from committing a value to the new picture, in Chromium with software rendering, on a shared 16-core machine at load 30 to 50, Blender 5.3.0, 2026-12-25. Before the preview, changing a value on a Town House and running the workflow took 41 and 52 s.
+
+| Change | Seconds | Ran | Reused |
+| --- | --- | --- | --- |
+| Town House, the first preview (builds its nodes) | 53.2 | 1 | 0 |
+| Town House, `Windows` 0.2, then 1 | 0.61, 0.68 | 1 | 0 |
+| Town House, `Wide Windows` 0, then 1 | 0.60, 0.50 | 1 | 0 |
+| The starter chain of five groups, pinned on the last: the first preview | 2.0 | 5 | 0 |
+| The chain: a value on the first node | 0.98 | 5 | 0 |
+| The chain: a value on the last node | 1.27 | 1 | 4 |
+| The chain: select a node already made | 0.37 | 0 | 2 |
+
+About 0.5 s of each is the browser: the pane waits 0.12 s for further edits, loads the files and draws them without a graphics card here. The producer's own time for a later Town House is 0.1 s. A node that reads a house-sized mesh spends 0.5 to 0.8 s reading it ([asset-tooling#1452](https://github.com/moritzbrantner/asset-tooling/issues/1452)).
+
+The preview needs an Asset Tooling checkout with the preview session ([asset-tooling#1454](https://github.com/moritzbrantner/asset-tooling/pull/1454), `b83ebc1e` or later). With an older one the editor offers no preview. The revision pinned in `producers.json` is older: moving the pin past asset-tooling#1424 also needs Garden's Chair node refreshed, which [#105](https://github.com/moritzbrantner/procgen-studio/pull/105) does. Until the pin moves, pass a newer checkout:
+
+```sh
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
+  --asset-tooling /path/to/asset-tooling --out ../artifacts/geometry --port 4786
+```
+
+For the same reason `bun run integration` leaves `preview` out until it is named: `GEOMETRY_ASSET_TOOLING=/path/to/asset-tooling bun run integration preview`.
+
+There is no switch on the node itself yet: Workflow Editor's workbench gives a project the inspector, the palette entry and the document and selection changes, and no place to draw on a node.
+
 ## Changed interfaces
 
 The library changes. When a saved graph is opened or run, every group node's saved ports are compared with the group's current interface:
@@ -195,6 +235,17 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/proje
 ## Tests
 
 `bun test projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs` covers the templates built from a real listing (`listing-fixture.json`, from the native library on Blender 5.3.0), unsupported groups, port types by geometry kind and the accept rule on every pair of kinds, connection checks including starter files, the typing of a graph saved before kinds (`fixtures/untyped.workflow.json`, the previous starter workflow), drift review, request building, the sidecar reading the viewer draws from (v1 checked against points evaluated by Blender 5.3.0, v2's evaluated polylines) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
+
+`bun test projects/geometry/preview.test.mjs test/preview-logic.test.ts` covers the preview without a producer: which nodes a preview takes and in which order, that a change to the last node of the chain runs one node and a change to the first runs all five, that a node runs again when the content of its input changes and only then, that an edited library module makes its groups run again, and when the pane asks again (not for a moved or renamed node, or an edit after the node or on another branch). `test/server.test.mjs` covers the endpoint with a small independent project: the stream, the files outside `runs/`, a newer request giving up the older one, and a project without a preview.
+
+The preview's real tests are explicit too:
+
+```sh
+ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/preview.integration.mjs
+PLAYWRIGHT_MODULE=/abs/playwright/index.mjs ASSET_TOOLING_BLENDER=/abs/blender bun test/preview.browser.mjs
+```
+
+The first compares every node of the starter chain, and a Town House, in a preview with a run of the same graph: the files have the same bytes. Its control is a changed value, whose preview does not have the run's bytes and whose tube has the vertex count the group's specification gives (spiral points × Resolution). It also counts what the producer ran for each change, and checks that a preview adds no run, no receipt and no cache entry and that a mesh operation runs as an ordinary step. The second drives the editor in a browser: the closed pane asks for nothing, the pinned node follows an upstream edit, the camera stays, a node that cannot be made leaves the last picture, and a Town House's `Windows` and `Wide Windows` change its triangle count. It prints the seconds from each change to the picture.
 
 The real integration test is explicit and fails when a prerequisite is missing:
 
