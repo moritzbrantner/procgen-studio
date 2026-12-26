@@ -778,8 +778,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "fd14ddcfec5906c5577edb48f9743eadc79348a55ba20242c4a8f7c8fbafc0b6",
-            "digest": "a0ba25f0672f6bb6d429d125f35a7893e62cad40e13c588079a5921a8a2741b9"
+            "sha256": "0c4ca1474827312a87e9bb1e5e8d73e83e4e2b5f5d81f48310ec6fdb5848aaac",
+            "digest": "88a8c6a89efbe796e3dd121d898922347b6919a4f6923cb84985d93b25b7c406"
           },
           "texture_size": 1024,
           "samples": 4,
