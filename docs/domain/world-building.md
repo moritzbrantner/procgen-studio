@@ -281,3 +281,9 @@ The [release importer](https://github.com/moritzbrantner/procgen-studio/blob/mai
 The [collection modifier](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/collection-placement.py) owns point placement and model selection. Change Variation Seed for a different mix at the same locations. Keep each rig and its clothing together under a single child collection. The [release importer](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/release-library.py) excludes skeleton display shapes.
 
 **Check** with the [variation examples](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#mix-complete-characters-and-plants). Run both a row of residents and a marsh scatter. Restoring the seed should restore all mesh and armature transforms. Passing a library with a visible bone helper must stop the build.
+
+## Review a finish or a distant seam
+
+Use the [material workshop](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#inspect-and-repaint-the-library) on the delivered kit. The browser and GLB export use [Asset Tooling’s surface generator](https://github.com/moritzbrantner/asset-tooling/blob/main/src/stock-surface.ts). A profile can change a whole collection or just a family. The level selector keeps the camera fixed to expose changes at a switch. Check the density overlay before changing texture resolution. Pink faces have a collapsed surface or UV triangle. [Asset Tooling](https://github.com/moritzbrantner/asset-tooling/blob/main/scripts/stock-uv.ts) owns repair during stock reduction and packing. Leave the full-detail workflow intact when only a reduced level has the problem.
+
+**Check** the workshop browser test against the exported boiler. It reads the actual texture bytes back from the GLB. Compare a matched camera flight in Worldgen and repeat the contact checks after repacking.

@@ -12,9 +12,21 @@ const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-t
 const { finishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
 const family = process.env.STOCK_FAMILY;
 const spec = family ? await Bun.file(family).json() : {};
-const recipes = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'kit.py'), ...(family ? [family] : [])]);
-if (recipes.exitCode) throw new Error(recipes.stderr.toString());
-const linked = process.env.STOCK_LINKS ? await Bun.file(process.env.STOCK_LINKS).json() : linkFamilies(JSON.parse(recipes.stdout.toString()));
+function recipe(script) {
+  const result = Bun.spawnSync(['python3', '-B', join(import.meta.dir, script), ...(family ? [family] : [])]);
+  if (result.exitCode) throw new Error(result.stderr.toString());
+  return result.stdout.toString();
+}
+const linked = process.env.STOCK_LINKS
+  ? await Bun.file(process.env.STOCK_LINKS).json()
+  : linkFamilies(JSON.parse(recipe('kit.py')));
+if (process.env.STOCK_LINKS && family) {
+  recipe('family.py');
+  const keys = new Set(linked.assemblies.map(item => item.id.replace(/-inside$/, '')));
+  for (const key of Object.keys(spec.overrides ?? {})) {
+    if (!keys.has(key)) throw new Error('Unknown linked assembly ' + key);
+  }
+}
 const parts = expandFamilies(linked);
 const project = await openProject({ out: join(output, 'studio'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
 const report = await buildAssemblies({ parts, selected, project, output, assets, spec, finishStock });

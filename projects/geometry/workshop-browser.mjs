@@ -1,0 +1,258 @@
+import * as THREE from 'three';
+import { referenceLevel, mipBytes } from './stock-metrics.mjs';
+import { densityLayer } from './stock-density.mjs';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createGeometryStage, dispose } from './draw.mjs';
+
+const $ = id => document.getElementById(id);
+const { parts, models, blobs, spec, worker } = JSON.parse($('library').textContent);
+const workerURL = URL.createObjectURL(new Blob([worker], { type:'text/javascript' }));
+const { show, stage, fit } = createGeometryStage($('stage'), 'Assembly preview');
+stage.scene.background.set('#343c3c');
+stage.scene.children.find(c => c.isGridHelper || c.type === 'GridHelper').visible = false;
+const layers = ['weather','rain','soot','wear','oxidation','scratches','trim','warning'];
+const family = () => part.key.replace(/-inside$/, '');
+const local = () => profile.overrides?.[family()] ?? {};
+const options = () => ({ ...profile.defaults, ...local(), layers: {...profile.defaults?.layers, ...local().layers} });
+const title = text => text.replace(/(^|[-_])([a-z])/g, (_, space, letter) => (space ? ' ' : '') + letter.toUpperCase());
+const problem = error => { $('problem').textContent = error.message; $('state').textContent = 'Preview failed'; };
+let summary;
+let profile = structuredClone(spec), part, root, materials, paint, atlas, generation = 0, job, timer;
+function download(file, blob) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = file;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+}
+function png(name, pixels, width) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = pixels.length / (4*width);
+  const data = new ImageData(new Uint8ClampedArray(pixels.buffer), width, canvas.height);
+  canvas.getContext('2d').putImageData(data, 0, 0);
+  canvas.onclick = () => canvas.toBlob(blob => download(name + '.png', blob));
+  return canvas;
+}
+function maps() {
+  $('maps').replaceChildren();
+  if (!paint) return;
+  const pixels = paint[$('material').selectedIndex];
+  if (!pixels) return;
+  for (const [field, label] of [['colour','Colour'],['normal','Normal'],['orm','ORM']]) {
+    if (!pixels[field]) continue;
+    const canvas = png($('material').value + '-' + field, pixels[field], pixels.edge);
+    const button = document.createElement('button');
+    button.append(canvas, label);
+    button.onclick = event => { if (event.target !== canvas) canvas.click(); };
+    $('maps').append(button);
+  }
+}
+function applyTextures() {
+  for (const [index, material] of materials.entries()) {
+    const data = paint[index];
+    const previous = new Set([material.map,material.normalMap,material.roughnessMap,material.aoMap]);
+    function texture(bytes, colour = false) {
+      if (!bytes) return null;
+      const map = new THREE.DataTexture(bytes,data.edge,data.edge);
+      if (colour) map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = map.wrapT = THREE.RepeatWrapping;
+      map.generateMipmaps = true;
+      map.minFilter = THREE.LinearMipmapLinearFilter;
+      map.magFilter = THREE.LinearFilter;
+      map.needsUpdate = true;
+      return map;
+    }
+    material.map = texture(data.colour,true);
+    if (material.emissiveMap) material.emissiveMap = material.map;
+    material.normalMap = texture(data.normal);
+    material.roughnessMap = material.metalnessMap = texture(data.orm);
+    material.aoMap = options().weather || Object.values(options().layers).some(Boolean) ? material.roughnessMap : null;
+    material.needsUpdate = true;
+    for (const old of previous) old?.dispose();
+  }
+  const bytes = paint.reduce((n,m) => n + (m.orm ? 3 : 2)*mipBytes(m.edge),0);
+  $('stats').textContent = summary+' · '+(bytes/1048576).toFixed(1)+' MiB RGBA maps with mips';
+  maps();
+  stage.render();
+  $('state').textContent = 'Profile applied · ' + title(part.options.family ?? part.key);
+}
+function cancelPaint() {
+  clearTimeout(timer);
+  job?.terminate();
+}
+function repaint() {
+  cancelPaint();
+  if (!materials) return;
+  $('state').textContent = 'Updating surfaces…';
+  timer = setTimeout(() => {
+    const active = job = new Worker(workerURL);
+    active.onerror = problem;
+    active.onmessage = event => {
+      if (job !== active) return;
+      ({ materials: paint, atlas } = event.data);
+      active.terminate();
+      applyTextures();
+    };
+    active.postMessage({ names: materials.map(m => m.name.replace(/^Stock /,'')), options: options() });
+  }, 85);
+}
+function controls() {
+  const shared = $('scope').value === 'shared';
+  const values = shared ? profile.defaults ?? {} : options();
+  $('inherit').disabled = !profile.overrides?.[family()];
+  $('layers').replaceChildren();
+  for (const name of layers) {
+    const label = document.createElement('label');
+    const slider = document.createElement('input'), value = document.createElement('output');
+    const initial = name === 'weather' ? values.weather : values.layers?.[name];
+    const inherited = name === 'weather' ? local().weather : local().layers?.[name];
+    slider.type = 'range'; slider.min = 0; slider.max = 100;
+    slider.value = Math.round((initial ?? 0)*100);
+    slider.setAttribute('aria-label',title(name));
+    value.textContent = slider.value;
+    slider.oninput = () => {
+      const row = shared ? (profile.defaults ??= {}) : ((profile.overrides ??= {})[family()] ??= {});
+      const field = name === 'weather' ? row : (row.layers ??= {});
+      field[name] = Number(slider.value)/100;
+      $('inherit').disabled = !profile.overrides?.[family()];
+      value.textContent = slider.value;
+      repaint();
+    };
+    label.append(title(name),slider,value);
+    if (shared && inherited !== undefined) {
+      label.title = 'This family has a local override. Switch to Current family to edit it.';
+      slider.disabled = true;
+    }
+    $('layers').append(label);
+  }
+}
+const colours = {collision:0x5ae8ff,hit:0xff784c,hurt:0xf292dd,path:0xf6d66e};
+function overlays() {
+  $('switches').replaceChildren();
+  function toggle(label, change) {
+    const input = document.createElement('input');
+    const wrap = document.createElement('label');
+    input.type = 'checkbox';
+    input.onchange = () => { change(input.checked); stage.render(); };
+    wrap.append(input,label);
+    $('switches').append(wrap);
+  }
+  for (const contact of part.contacts) {
+    const group = new THREE.Group();
+    group.visible = false;
+    for (const box of contact.boxes ?? [contact]) {
+      const bounds = new THREE.Box3(new THREE.Vector3(...box.min),new THREE.Vector3(...box.max));
+      const helper = new THREE.Box3Helper(bounds,colours[contact.role]);
+      helper.material.depthTest = false;
+      helper.renderOrder = 5;
+      group.add(helper);
+    }
+    root.add(group);
+    toggle(title(contact.role), visible => group.visible = visible);
+  }
+  if (part.path) {
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(part.path.map(p => new THREE.Vector3(...p))),
+      new THREE.LineBasicMaterial({ color:colours.path, depthTest:false }));
+    line.visible = false; line.renderOrder = 6;
+    root.add(line);
+    toggle('Walk route', visible => line.visible = visible);
+  }
+  const { layer, median, collapsed } = densityLayer(root);
+  summary += ' · '+median+' px/m median · '+collapsed+' collapsed';
+  const display = root.children.filter(node => node.isMesh || node.type==='Object3D');
+  root.add(layer);
+  $('legend').hidden = true;
+  toggle('UV density', on => {
+    $('legend').hidden = !on;
+    layer.visible = on;
+    for (const mesh of display) mesh.visible = !on;
+  });
+  toggle('Wireframe', on => materials.forEach(m => m.wireframe = on));
+}
+function entries() {
+  const query = $('query').value.toLowerCase();
+  const matches = parts.filter(p => [p.key,title(p.key),p.options.family,...p.contacts.map(c=>c.role)]
+    .join(' ').toLowerCase().includes(query));
+  $('results').replaceChildren();
+  $('count').textContent = matches.length + ' assemblies';
+  for (const item of matches) {
+    const button = document.createElement('button');
+    button.textContent = title(item.key);
+    button.setAttribute('aria-pressed',String(item===part));
+    button.onclick = () => choose(item);
+    $('results').append(button);
+  }
+}
+async function load(keepCamera) {
+  const revision = ++generation;
+  cancelPaint();
+  paint = materials = undefined;
+  $('problem').textContent = '';
+  $('state').textContent = 'Loading geometry…';
+  $('switches').replaceChildren();
+  maps();
+  const level = part.levels[$('level').selectedIndex];
+  const model = structuredClone(models[level.path]);
+  for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
+  for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
+  const { scene } = await new GLTFLoader().parseAsync(model,'');
+  if (revision !== generation) return dispose(scene);
+  root = scene;
+  const used = new Set();
+  let triangles = 0, vertices = 0, draws = 0;
+  root.traverse(node => {
+    if (!node.isMesh) return;
+    vertices += node.geometry.attributes.position.count;
+    triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count)/3;
+    for (const mat of [node.material].flat()) { used.add(mat); draws++; }
+  });
+  materials = [...used];
+  summary = [triangles.toLocaleString()+' triangles',vertices.toLocaleString()+' vertices',
+    used.size+' materials',draws+' primitives'].join('   ·   ');
+  $('material').replaceChildren(...materials.map(m => new Option(m.name.replace(/^Stock /,''),m.name)));
+  show(root,{keepCamera});
+  overlays();
+  repaint();
+}
+function choose(next) {
+  part = next;
+  $('title').textContent = title(part.key);
+  $('level').replaceChildren(...part.levels.map((l,i) => new Option('LOD '+i,l.variant)));
+  for (const button of $('results').children) button.setAttribute('aria-pressed',String(button.textContent === title(part.key)));
+  $('scrub').hidden = part.levels.length === 1;
+  $('distance').max = (part.chain?.levels.at(-2)?.referenceMaxDistance ?? 1)*1.3;
+  $('distance').value = 0;
+  $('metres').textContent = '0 m';
+  controls();
+  load(false).catch(problem);
+}
+$('query').oninput = entries;
+$('fit').onclick = fit;
+$('level').onchange = () => {
+  const index = $('level').selectedIndex;
+  $('distance').value = index ? Math.ceil(part.chain.levels[index-1].referenceMaxDistance*10)/10 : 0;
+  $('metres').textContent = $('distance').value+' m';
+  load(true).catch(problem);
+};
+$('distance').oninput = () => {
+  const index = referenceLevel(part.chain.levels,Number($('distance').value));
+  $('metres').textContent = $('distance').value+' m';
+  if (index === $('level').selectedIndex) return;
+  $('level').selectedIndex = index;
+  load(true).catch(problem);
+};
+$('scope').onchange = controls;
+$('material').onchange = maps;
+$('light').onchange = () => {
+  const [colour,intensity,exposure] = [[0xffedce,3,1.15],[0xc4dcff,1.6,1],[0xffb15a,4,.78]][$('light').selectedIndex];
+  stage.sun.color.set(colour); stage.sun.intensity = intensity;
+  stage.renderer.toneMappingExposure = exposure;
+  stage.render();
+};
+$('inherit').onclick = () => { delete profile.overrides[family()]; controls(); repaint(); };
+$('reset').onclick = () => { profile = structuredClone(spec); controls(); repaint(); };
+$('save').onclick = () => download('profile.json',new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}));
+$('atlas').onclick = () => { if (atlas) png(atlas.tiles.join('-'),atlas.rgba,atlas.resolution).click(); };
+entries();
+choose(parts.find(p => p.key==='boiler') ?? parts[0]);

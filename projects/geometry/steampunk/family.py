@@ -19,6 +19,11 @@ def settings(path):
                 if type(value) not in (float,int) or not lo <= value <= hi or (
                         key in ('floors','seed','triangles') and type(value) != int):
                     raise ValueError(f'Invalid {key}')
+            elif key == 'layers' and isinstance(value, dict):
+                for layer, strength in value.items():
+                    if layer not in ('rain', 'soot', 'wear', 'oxidation', 'scratches', 'trim', 'warning') or (
+                            type(strength) not in (int, float) or not 0 <= strength <= 1):
+                        raise ValueError(f'Invalid finish layer {layer}')
             elif key == 'interior' and type(value) == bool:
                 continue
             elif key == 'style' and value in ('workshop','observatory','merchant'):
@@ -33,7 +38,12 @@ def settings(path):
 
 
 def option(spec, key):
-    return {**spec.get('defaults',{}), **spec.get('overrides',{}).get(key,{})}
+    defaults = spec.get('defaults', {})
+    local = spec.get('overrides', {}).get(key, {})
+    result = {**defaults, **local}
+    if 'layers' in result:
+        result['layers'] = {**defaults.get('layers', {}), **local.get('layers', {})}
+    return result
 
 
 def lit_window(options, default, index):
@@ -43,3 +53,11 @@ def lit_window(options, default, index):
     if 'seed' not in options:
         return default
     return hashlib.sha256(f"{options['seed']}/{index}".encode()).digest()[0] < 128
+
+
+if __name__ == '__main__':
+    import sys
+    spec = settings(sys.argv[1])
+    for row in [spec.get('defaults', {}), *spec.get('overrides', {}).values()]:
+        if row.keys() - {'weather', 'layers', 'triangles'}:
+            raise ValueError('Linked assemblies already contain their geometry. Apply layout settings before linking.')

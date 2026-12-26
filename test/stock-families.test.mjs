@@ -72,3 +72,17 @@ test('nested edits retain hidden consumers, distinguish overrides and reject amb
   expect(() => expandFamilies(broken)).toThrow('assembly');
   expect(() => mergeBranch(base, branch, { ...branch, nodes: [] })).toThrow();
 });
+
+import { texelDensity, referenceLevel, mipBytes } from '../projects/geometry/stock-metrics.mjs';
+test('reference distance and texture density support tiled, mirrored and collapsed charts', () => {
+  const density = (uv, c=[0,1,0]) => texelDensity([0,0,0],[1,0,0],c,[0,0],[1,0],uv,256,256);
+  expect(density([0,4])).toBe(512);
+  expect(density([0,-1])).toBe(256);
+  expect(density([0,0])).toBe(0);
+  expect(density([0,1],[0,0,0])).toBeNull();
+  expect(mipBytes(4)).toBe(84);
+  const levels = [{referenceMaxDistance:10},{referenceMaxDistance:null}];
+  expect(referenceLevel(levels,9.99)).toBe(0);
+  expect(referenceLevel(levels,10)).toBe(1);
+  expect(() => referenceLevel(levels,-1)).toThrow();
+});

@@ -103,9 +103,25 @@ Add a preset with a release, a name, at least two model keys, a Variation Seed a
 Open the generated `families.json` in the Geometry editor. Select an assembly and a node, then use **Focus** to work on its input branch. The breadcrumb returns to each parent. Open the revision summary to find every assembly using the definition. Changing assemblies keeps edits as local overrides. Use **Apply shared edits** before switching to advance the definition for all inheriting instances. **Save library** downloads the linked file. **Save workflow** exports just the whole current assembly, including any rewiring. Linked editing supports settings and layout changes. Save structural changes as a workflow.
 
 ```sh
-STOCK_LINKS=/path/to/families.json bun projects/geometry/steampunk/build.mjs /path/to/output
+STOCK_LINKS=/path/to/families.json heavy --gpu bun projects/geometry/steampunk/build.mjs /path/to/output
 heavy --gpu bun test/stock-build.integration.mjs
 heavy --gpu bun test/stock-families.browser.mjs
 ```
 
 Use a dedicated build folder. Reuse it for later changes and read `stock-report.json` after each run. The report covers the requested keys only. Moving nodes refreshes the workflow, changing an inherited input regenerates affected assemblies, and changing a finish can use a verified Studio run. The disposable `.stock` index stores hashes of every delivered file. Remove it to force a fresh assembly pass. The producer's per-node cache and independent verification still apply. The browser check needs Playwright Chromium and accepts PLAYWRIGHT_MODULE and FAMILY_SCREENSHOTS.
+
+### Inspect and repaint the library
+
+Build a portable page from the local runtime package and a surface profile. Use the same Asset Tooling checkout that generated the stock surfaces. The page embeds the models and shares identical image and buffer data. It works offline in a WebGL browser.
+
+```sh
+bun projects/geometry/stock-workshop.mjs /path/to/runtime projects/geometry/steampunk/canal.json /path/to/Workshop.html
+STOCK_LINKS=/path/to/families.json STOCK_FAMILY=/path/to/profile.json heavy --gpu bun projects/geometry/steampunk/build.mjs /path/to/output
+heavy --gpu bun test/stock-workshop.browser.mjs /path/to/Workshop.html /path/to/output/models/boiler/display.glb
+```
+
+Search by family, key or contact role. Select a detail level or scrub its reference distance to compare levels from the same camera. This uses the kit's reference thresholds. The consumer may choose a different level for a given viewport. Turn on the collision, hit, hurt or navigation overlay where available. UV density shows each triangle's ratio of texture area to surface area. The memory estimate counts RGBA textures with mipmaps per material before runtime compression or sharing.
+
+Edit project defaults or switch to Current family for an override. The interior and exterior of each building share one finish. A disabled project slider has a local override. Select a material to inspect colour, normal and packed maps. Save a PNG by clicking it, or export the four masks. **Save profile** downloads the settings. Rebuild with the same linked library to apply them. Review a new runtime package before use. The browser check expects the complete 75-part kit and a boiler exported with the same profile.
+
+Use `STOCK_FAMILY` alone for unlinked geometry recipe settings such as floor count. When combined with `STOCK_LINKS`, only weather, layers and the triangle ceiling are allowed because the linked file already contains the authored geometry.

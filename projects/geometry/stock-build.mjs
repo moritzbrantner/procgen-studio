@@ -50,11 +50,12 @@ export async function buildAssemblies({ parts, selected, project, output, assets
   const sources = await project.geometrySources();
   const inputs = { sources, blender: project.catalog.blenderVersion, library: project.catalog.library,
     adapter: await fileHash(join(import.meta.dir, 'project.mjs')), runtime: Bun.version };
-  const finish = await Promise.all(['scripts/finish-stock.ts','src/effect-flipbook-raster.ts','bun.lock'].map(p => fileHash(join(assets, p))));
+  const finish = await Promise.all(['scripts/finish-stock.ts','src/stock-surface.ts','src/effect-flipbook-raster.ts','bun.lock'].map(p => fileHash(join(assets, p))));
   const report = [];
   for (const { id, file, compiled } of plan) {
     const key = id.replace(/-inside$/, '');
     const options = { ...spec.defaults, ...spec.overrides?.[key] };
+    if (options.layers) options.layers = { ...spec.defaults?.layers, ...spec.overrides?.[key]?.layers };
     const geometry = geometryKey(file, inputs);
     const surface = fingerprint({ geometry, options, finish });
     const path = join(state, id + '.json');
