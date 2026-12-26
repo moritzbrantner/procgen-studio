@@ -257,3 +257,9 @@ Open the [stock graphs](https://github.com/moritzbrantner/procgen-studio/blob/ma
 Open a trusted library with **Open workflow or .blend** in the hosted Geometry editor. The [Blender bridge](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/blend.py) reads exposed sockets and wires in tagged Studio assemblies. A plain scene supplies evaluated mesh geometry. Keep its imports directory with the workflow. For an editable example, use the [Brasswater kit](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md).
 
 **Check** with `bun test ./test/blend.integration.mjs` using the local stock producer and Blender. Changing a tooth array from ten to thirteen in Blender should change the Studio count. An ordinary translated cube should keep its position and twelve triangles on a second import.
+
+## Keep a house entrance and staircase open
+
+Replace the closed shell with its matching Interior variant. In Blender the front faces negative Y. In glTF the street is on positive Z. Read each collision box from the variant’s manifest. Using the overall bounds fills the rooms.
+
+**Check** the [walk through each house](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/walk.mjs) with `bun projects/geometry/steampunk/inventory.mjs "$kit"`. It checks the visible doorway separately from the contact geometry and exercises the return journey from the top floor.

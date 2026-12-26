@@ -68,6 +68,8 @@ def asset(key, name, model, collision=(), hurt=None, hit=None):
         if not parts:
             continue
         boxes = [Part(p.label+' bounds','Part Bounds',part=p) for p in parts]
+        while len(boxes) > 12:
+            boxes = [fit(role.title()+' section',*boxes[i:i+12]) for i in range(0,len(boxes),12)]
         add(boxes[0] if len(boxes)==1 else fit(role.title(),*boxes),role)
     kit.append(dict(id=key, name=name, exportedAt='2026-12-26T00:00:00.000Z', nodes=nodes, connections=edges))
 
@@ -189,12 +191,12 @@ def lantern():
                drum('Stud',.111,.113,(0,0,.512),BRASS,8))
 
 
-def awning():
+def awning(bracket=1.563):
     return fit('Shop canopy',box('Tarred canvas',(3.626,1.114,.062),(0,-.485,.006),OXIDE,(.256,0,0)),
                box('Seam',(.022,1.123,.067),(-1.51,-.486,.011),TEAL,(.256,0,0)).row(6,x=.604),
                box('Valance',(3.629,.061,.159),(0,-1.007,-.211),TEAL),
                box('Welt',(3.63,.068,.018),(0,-1.009,-.275),BRASS),
-               box('Knee',(.047,.046,1.081),(-1.563,-.417,-.383),IRON,(.97,0,0)).row(2,x=3.126))
+               box('Knee',(.047,.046,1.081),(-bracket,-.417,-.383),IRON,(.97,0,0)).row(2,x=2*bracket))
 
 
 def bay(material=BRICK):
@@ -255,6 +257,95 @@ for key,name,part in [('sash','Lit sash',sash()),('dark-sash','Smoked sash',sash
     asset(key,name,part,[part] if key not in ('lantern','awning','porthole') else [],part if key=='boiler' else None)
 
 
+def room_contents(level, shopfloor, observatory):
+    # Furniture stays along the east and south walls, away from the entrance and stairs.
+    if level and not observatory:
+        return fit('Berth',box('Bed frame',(.893,1.975,.313),(1.322,-.813,.215),OAK),
+                   box('Mattress',(.832,1.868,.178),(1.322,-.813,.458),PLASTER),
+                   box('Quilt',(.853,1.224,.096),(1.322,-.482,.587),WINE),
+                   box('Pillow',(.675,.396,.148),(1.322,-1.424,.617),CREAM),
+                   box('Headboard',(.927,.08,1.021),(1.322,-1.791,.533),OAK))
+    work = fit('Counter',box('Worktop',(.797,1.926,.091),(1.356,-.827,.884),OAK),
+               box('Apron',(.69,1.822,.122),(1.356,-.827,.787),TEAL),
+               box('Trestle',(.082,.08,.778),(1.084,-1.656,.39),IRON).row(2,x=.544).row(2,y=1.658))
+    if shopfloor:
+        goods = fit('Merchandise',valve().at(1.313,-.364,1.081,scale=.65),
+                    dial().at(1.276,-1.197,1.01,scale=.78))
+    elif observatory:
+        goods = fit('Instrument',cog(16,.453).at(1.29,-.687,.973),
+                    lantern().at(1.391,-1.451,1.278,scale=.82))
+    else:
+        goods = fit('Writing set',box('Ledger',(.393,.312,.067),(1.281,-.685,.968),WINE,(0,0,.227)),
+                    lantern().at(1.388,-1.411,1.271,scale=.8))
+    return fit('Furnished desk',work,goods)
+
+
+def interior(key, name, floors, material, storefront, tower, side, crown, drain):
+    front = -1.988
+    door = -1.055 if storefront else -.65
+    left, right = door-.61, door+.61
+    west = box('Left reveal',(left+2,.204,2.38),((left-2)/2,front,1.19),material,tile=1.42)
+    east = box('Right reveal',(2-right,.204,2.38),((right+2)/2,front,1.19),material,tile=1.42)
+    lintel = box('Header',(4,.204,.62),(0,front,2.69),material,tile=1.42)
+    trim = fit('Open portal',box('Door post',(.098,.307,2.38),(left-.049,front,1.19),OAK).row(2,x=1.318),
+               box('Overdoor',(1.511,.364,.152),(door,front,2.433),STONE),
+               box('Sill',(1.316,.506,.052),(door,front,.026),STONE))
+    facade = (fit('Store window',sash().at(.21,front-.151,.41,scale=(.69,1,1)).row(2,x=.951),
+                  awning(1.738).at(y=front-.16,z=2.55)) if storefront else sash(False).at(1.014,front-.153,.413))
+    upper_front = side.at(0,front,3).row(floors-1,z=3)
+    walls = [side.at(x,y,0,(0,0,angle)).row(floors,z=3)
+             for x,y,angle in [(1.988,0,PI/2),(-1.988,0,-PI/2),(0,1.988,PI)]]
+    ground = box('Ground boards',(3.81,3.81,.142),(0,0,-.071),OAK)
+    shell = fit('Open shell',west,east,lintel,trim,facade,upper_front,*walls,ground)
+    contacts = [west,east,lintel,upper_front,*walls,ground,crown]
+    # Turn at a full-width landing so the approach never meets a high tread side-on.
+    flight = [box('Start tread',(.844,.21,.2),(-1.442,.272+i*.21,.1+i*.2),OAK) for i in range(3)]
+    flight.append(box('Half landing',(.844,1.054,.2),(-1.442,1.324,.7),OAK))
+    run = 1.96/11
+    flight.extend(box('Tread',(run,1.054,.2),(-1.02+(i+.5)*run,1.324,.9+i*.2),OAK) for i in range(11))
+    nosing = box('Stair nosing',(.026,1.056,.03),(-1.009,1.324,.99),BRASS).row(11,x=run,z=.2)
+    slope = (0,-math.atan2(2.2,1.96),0)
+    span = math.hypot(2.2,1.96)
+    support = fit('Carriage',box('Stringer',(span+.12,.091,.203),(-.04,.836,1.754),IRON,slope).row(2,y=.975),
+                  box('Newel',(.092,.087,1.684),(-1.027,.834,.842),OAK),
+                  box('Baluster',(.039,.042,.918),(-.926,.834,1.413),IRON).row(11,x=run,z=.2),
+                  box('Handrail',(span,.071,.061),(-.04,.834,2.851),BRASS,slope),
+                  box('Landing base',(.844,1.054,.604),(-1.442,1.324,.302),OAK))
+    stairs = fit('Staircase',fit('Lower flight',*flight[:4]),fit('Upper flight',*flight[4:]),nosing,support)
+    deck = box('Upper boards',(3.81,2.702,.134),(0,-.554,-.067),OAK)
+    landing = box('Landing',(.965,1.108,.134),(1.4225,1.351,-.067),OAK)
+    lining = fit('Inside sash',box('Glazing',(.042,1.027,1.609),(1.864,-.914,1.362),AMBER),
+                 box('Crossbar',(.055,1.052,.049),(1.837,-.914,1.362),OAK),
+                 box('Stile',(.059,.046,1.62),(1.838,-.914,1.362),OAK),
+                 box('Window board',(.15,1.184,.079),(1.804,-.914,.526),OAK))
+    rooms = []
+    for level in range(floors):
+        z = level*3
+        furniture = room_contents(level,storefront and level==0,tower and level==floors-1)
+        if level:
+            furniture = furniture.at(1.36,-.034,z,(0,0,-PI/2))
+        contacts.append(furniture)
+        pieces = [furniture,lining.at(z=z),
+                  box('Sconce',(.267,.078,.073),(-1.763,-.36,z+1.904),IRON),lantern().at(-1.645,-.36,z+2.189,scale=.758),
+                  box('Skirting',(.049,3.74,.146),(-1.864,0,z+.073),OAK).row(2,x=3.728),
+                  box('Runner',(1.09,1.184 if level else 2.131,.012),(-.552,-.213 if level else -.514,z+.006),WINE)]
+        if level:
+            pieces.append(lining.at(z=z,rot=(0,0,-PI/2)).row(2,x=1.828))
+            span = 2.782 if level==floors-1 else 1.858
+            guard = fit('Stair guard',box('Rail',(span,.059,.071),(.94-span/2,.765,z+.981),OAK),
+                        box('Spindle',(.039,.039,.982),(.909,.765,z+.491),IRON).row(12,x=-(span-.062)/11))
+            upper_parts = [deck.at(z=z),landing.at(z=z),guard]
+            contacts.extend(upper_parts)
+            pieces.extend(upper_parts)
+        if level < floors-1:
+            # Thin barrier follows the inner handrail, leaving the full landing clear.
+            contacts.append(box('Stair divider',(1.93,.074,2.997),(-.044,.836,z+1.4985),IRON))
+            pieces.append(stairs.at(z=z))
+            contacts.extend(t if level==0 else t.at(z=z) for t in flight)
+        rooms.append(fit('Storey',*pieces))
+    asset(key+'-inside',name+' interior',fit('Enterable house',shell,crown,drain,*rooms),contacts)
+
+
 def dwelling(key, name, floors, material, storefront=False, tower=False):
     first = shop() if storefront else fit('Front',bay(material),entry().at(-.65,-.157),sash(False).at(1.014,-.153,.413))
     side = upper(material)
@@ -283,6 +374,7 @@ def dwelling(key, name, floors, material, storefront=False, tower=False):
                 drum('Clamp',.155,.067,(1.725,-2.267,.718),BRASS,8).row(floors*2,z=1.5))
     crown = top.at(z=floors*3)
     asset(key,name,fit(name,body,crown,drain),[body,crown])
+    interior(key,name,floors,material,storefront,tower,side,crown,drain)
 
 
 dwelling('townhouse','Furnace Row',2,BRICK)

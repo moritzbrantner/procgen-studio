@@ -1,4 +1,6 @@
 // Check the finished library as a consumer would, including each GLB's embedded surface data.
+import { checkEntrance, checkRoute } from './walk.mjs';
+import { glbTriangles } from '../../../test/geometry-glb.mjs';
 import { join, resolve } from 'node:path';
 import { strict as assert } from 'node:assert';
 import { readdir } from 'node:fs/promises';
@@ -6,6 +8,7 @@ import { readdir } from 'node:fs/promises';
 const root = resolve(process.argv[2]);
 const sections = {
   Architecture: 'beacon townhouse emporium clocktower works',
+  Interior: 'beacon-inside townhouse-inside emporium-inside',
   Facade: 'awning sash dark-sash door mansard porthole shop turret wall windows chimney vent',
   Hardware: 'bolt nut washer rivet cog-10 cog-16 cog-24 cog-32 hammer',
   Plumbing: 'elbow tee flange pipe-0-5 pipe-1 pipe-2 pipe-4 pipe-rack valve',
@@ -20,7 +23,7 @@ for (const [category, names] of Object.entries(sections)) for (const id of names
   const { files } = await Bun.file(join(base, 'parts.json')).json();
   const triangles = files[0].triangles;
   assert.equal(files[0].role, 'display');
-  assert(triangles > 0 && triangles <= (category === 'Architecture' ? 7000 : 2000), id);
+  assert(triangles > 0 && triangles <= (category === 'Interior' ? 9000 : category === 'Architecture' ? 7000 : 2000), id);
   for (const file of files) {
     const bytes = await Bun.file(join(base, file.path)).bytes();
     const header = new DataView(bytes.buffer, bytes.byteOffset);
@@ -37,6 +40,18 @@ for (const [category, names] of Object.entries(sections)) for (const id of names
         }
       }
     } else assert.equal(file.triangles, 12 * (file.boxes?.length ?? 1));
+  }
+  if (category === 'Interior') {
+    const { boxes } = files.find(item => item.role === 'collision');
+    const door = id === 'emporium-inside' ? -1.055 : -.65;
+    const floors = id === 'townhouse-inside' ? 2 : 3;
+    checkRoute(boxes, door, floors);
+    checkEntrance(glbTriangles(await Bun.file(join(base, 'display.glb')).bytes()), door);
+    const exterior = join(root, 'models', id.replace('-inside', ''), 'display.glb');
+    const closed = glbTriangles(await Bun.file(exterior).bytes());
+    assert.throws(() => checkEntrance(closed, door), /blocks the doorway/);
+    const blocked = [...boxes, { id: 'closed door', min: [-2,0,1.9], max: [2,2.4,2.1] }];
+    assert.throws(() => checkRoute(blocked, door, floors), /Blocked by closed door/);
   }
   if (id === 'pipe-rack') {
     const { boxes } = files.find(item => item.role === 'collision');
