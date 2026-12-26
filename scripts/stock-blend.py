@@ -5,7 +5,7 @@ import sys
 
 import bpy
 
-producer, models, target = map(lambda value: Path(value).resolve(), sys.argv[sys.argv.index("--") + 1:])
+producer, models, target, *sources = map(lambda value: Path(value).resolve(), sys.argv[sys.argv.index("--") + 1:])
 sys.path.insert(0, str(producer / "adapters/blender/geometry_nodes"))
 import core
 import stock
@@ -15,16 +15,20 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 groups = stock.build(core) | radial.build(core)
 library = {name.lower().replace(" ", "-"): tree for name, tree in groups.items()}
 roles = ("display", "collision", "hit", "hurt")
-graphs = Path(__file__).resolve().parents[1] / "projects/geometry/game-parts"
+graphs = sources[0] if sources else Path(__file__).resolve().parents[1] / "projects/geometry/game-parts"
 
 
 def assembly(file):
     graph = json.loads(file.read_text())
-    tree = core.tree(graph["documentName"], "Edit a part here to change every connected output.")
+    tree = core.tree(graph.get("documentName") or "Model", "Edit a part here to change every connected output.")
+    tree["studio_id"] = graph.get("documentId") or "model"
+    tree["studio_name"] = graph.get("documentName") or "Model"
     nodes = {}
     for part in graph["document"]["nodes"]:
         node = core.node(tree, "GeometryNodeGroup", (part["x"], -part["y"]), part["label"])
         node.node_tree = library[part["kind"].removeprefix("geometry-nodes.group.")]
+        node["studio_id"] = part["id"]
+        node.node_tree["studio_group"] = next(key for key, group in groups.items() if group == node.node_tree)
         node.width = 230
         nodes[part["id"]] = node
         for key, value in part["data"].items():
@@ -76,9 +80,13 @@ def attach(collection, tree, entry, offset):
 
 
 # Reuse the embedded PNGs in each GLB. The importer's material uses glTF UVs converted back to Blender coordinates.
+index = models.parent / "inventory.json"
+categories = {entry["id"]: entry["category"] for entry in json.loads(index.read_text())} if sources and index.exists() else {}
 used = set()
 offset = 0
-for file in sorted(graphs.glob("*.workflow.json")):
+files = sorted(graphs.glob("*.workflow.json"))
+single = len(files) == 1
+for file in files:
     folder = models / file.name.split(".")[0]
     entries = json.loads((folder / "parts.json").read_text())["files"]
     before = set(bpy.data.materials)
@@ -99,11 +107,13 @@ for file in sorted(graphs.glob("*.workflow.json")):
     display = entries[0]
     offset -= display["min"][0]
     # Cancel the review arrangement when dragging a collection into another scene.
-    collection.instance_offset = (offset, 0, -display["min"][1])
+    collection.instance_offset = (0, 0, 0) if single else (offset, 0, -display["min"][1])
     collection.asset_mark()
     collection.asset_data.description = f"{tree.name} · {display['triangles']} triangles · {folder.name}"
     for tag in [folder.name, *(entry["role"] for entry in entries)]:
         collection.asset_data.tags.new(tag)
+    if folder.name in categories:
+        collection.asset_data.tags.new(categories[folder.name])
     preview = folder / "preview.png"
     if preview.is_file():
         with bpy.context.temp_override(id=collection):
@@ -114,6 +124,12 @@ for file in sorted(graphs.glob("*.workflow.json")):
             active = obj
     offset += display["max"][0] + 1
 
+centre, distance = (offset / 2, 0, 2.8), offset * .89
+if single:
+    axes = list(zip(display["min"], display["max"]))
+    x, y, z = ((low + high) / 2 for low, high in axes)
+    centre = (x, -z, y)
+    distance = 2.1 * max(high - low for low, high in axes)
 active.select_set(True)
 bpy.context.view_layer.objects.active = active
 for screen in bpy.data.screens:
@@ -122,8 +138,8 @@ for screen in bpy.data.screens:
             area.spaces.active.show_restrict_column_viewport = True
         if area.type == "VIEW_3D":
             view = area.spaces.active
-            view.region_3d.view_distance = offset * .89
-            view.region_3d.view_location = (offset / 2, 0, 2.8)
+            view.region_3d.view_distance = distance
+            view.region_3d.view_location = centre
             view.shading.color_type = "MATERIAL"
 bpy.data.orphans_purge(do_recursive=True)
 bpy.ops.file.pack_all()

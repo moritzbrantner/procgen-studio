@@ -30,9 +30,9 @@ const paneId = /^[A-Za-z0-9_-]{1,64}$/;
 // A preview's response is silent while a producer builds: a line every few seconds keeps the connection open.
 const previewKeepAliveMs = 3000;
 
-function refuseSubmission(request, url) {
+function refuseSubmission(request, url, type = 'application/json') {
   if (request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) return json({ error: 'Foreign origin' }, 403);
-  if (request.headers.get('Content-Type')?.split(';')[0] !== 'application/json') return json({ error: 'Expected JSON' }, 415);
+  if (request.headers.get('Content-Type')?.split(';')[0] !== type) return json({ error: 'Expected ' + type }, 415);
 }
 
 export function serveStudio(project, initial, port) {
@@ -48,10 +48,27 @@ export function serveStudio(project, initial, port) {
     if (job) return { ...job.manifest, events: job.events, ...(job.error ? { status: 'failed', error: job.error } : {}) };
     return readBatch(project.out, id);
   };
-  const server = Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: project.maxDocumentBytes + batchOverheadBytes, async fetch(request) {
+  const server = Bun.serve({ hostname: '127.0.0.1', port, maxRequestBodySize: project.blend?.limit ?? (project.maxDocumentBytes + batchOverheadBytes), async fetch(request) {
     const url = new URL(request.url);
     if (url.host !== server.url.host) return json({ error: 'Use the local studio address' }, 403);
     try {
+      const importing = url.pathname === '/api/blend/import';
+      if (project.blend && request.method === 'POST' && (importing || url.pathname === '/api/blend/export')) {
+        const refused = refuseSubmission(request, url, importing ? 'application/octet-stream' : 'application/json');
+        if (refused) return refused;
+        if (active) return json({ error: 'A workflow is already running' }, 409);
+        active = true;
+        server.timeout(request, 0);
+        try {
+          if (importing) return json(await project.blend.read(new Uint8Array(await request.arrayBuffer())));
+          const text = await request.text();
+          if (Buffer.byteLength(text) > project.maxDocumentBytes) return tooLarge();
+          const result = await project.blend.write(await project.compile(text));
+          return new Response(result.bytes, { headers: { 'Content-Type': 'application/octet-stream', 'X-Blender-Mode': result.mode,
+            'Content-Disposition': 'attachment; filename="workflow.blend"', 'Cache-Control': 'no-store' } });
+        } finally { active = false; }
+      }
+      if (Number(request.headers.get('Content-Length')) > project.maxDocumentBytes + batchOverheadBytes) return tooLarge();
       if (request.method === 'GET' && url.pathname === '/') return Response.redirect(new URL('/studio', server.url));
       if (request.method === 'GET' && url.pathname === '/studio/compare') {
         const id = url.searchParams.get('batch') ?? '';

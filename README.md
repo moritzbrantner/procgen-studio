@@ -88,6 +88,8 @@ bun src/cli.mjs studio --project projects/worldgen/project.mjs --out ../artifact
 
 ## Compose Geometry Nodes groups
 
+The hosted Geometry editor can exchange local Blender files. See [Brasswater and Blender exchange](projects/geometry/steampunk/README.md) for the scope of editable graphs, mesh imports and command-line examples.
+
 [Bake rocks, cliffs and terrain with LODs and collision](projects/geometry/README.md#rocks-cliffs-and-terrain)
 
 [Generate houses, trees, vegetation, furniture, streets and terrain with Blender and Infinigen, then preview the meshes in Worldgen](projects/geometry/README.md#world-assets).

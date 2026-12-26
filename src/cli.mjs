@@ -6,11 +6,11 @@ import { serveStudio } from './server.mjs';
 import { batchConcurrency, prepareBatch, runBatch } from './batches.mjs';
 import { formatValue, parseAxisArgument } from './variations.mjs';
 
-const usage = 'bun src/cli.mjs [studio|editor|bake] --project <local adapter.mjs> [--workflow FILE] [--out DIR] [--port NUMBER]\n' +
+const usage = 'bun src/cli.mjs [studio|editor|bake|import-blend|export-blend] [--blend FILE] --project <local adapter.mjs> [--workflow FILE] [--out DIR] [--port NUMBER]\n' +
   '  bake --vary NODE.SETTING=VALUES [--vary …] [--concurrency N]   bake every combination, for example --vary terrain.worksSeed=77,78 --vary terrain.shorelineTrim=0..10:5\n' +
   '  publish --run <run> --release NAME [--dry-run]                 publish a finished run as its producer\'s release, or only build and compare the archive';
 const standard = {
-  ...Object.fromEntries(['project', 'workflow', 'out', 'port', 'concurrency'].map(key => [key, { type: 'string' }])),
+  ...Object.fromEntries(['project', 'blend', 'workflow', 'out', 'port', 'concurrency'].map(key => [key, { type: 'string' }])),
   vary: { type: 'string', multiple: true },
 };
 const publishing = { run: { type: 'string' }, release: { type: 'string' }, 'dry-run': { type: 'boolean' } };
@@ -44,7 +44,7 @@ async function bakeVariations(project, source, values, signal) {
 export async function runStudio(args, defaultAdapter) {
   if (args.includes('--help') || (!args.length && !defaultAdapter)) { console.log(usage); return; }
   const action = args[0] && !args[0].startsWith('-') ? args.shift() : 'studio';
-  if (!['studio', 'bake', 'editor', 'publish'].includes(action)) throw new Error(usage);
+  if (!['studio', 'bake', 'editor', 'publish', 'import-blend', 'export-blend'].includes(action)) throw new Error(usage);
   const discovery = parseArgs({ args, options: { project: { type: 'string' } }, strict: false, allowPositionals: true });
   const path = discovery.values.project ?? defaultAdapter;
   if (!path) throw new Error(usage);
@@ -64,6 +64,18 @@ export async function runStudio(args, defaultAdapter) {
       { release: values.release, dryRun: values['dry-run'] === true }, line => console.error(line), { signal })));
     return;
   }
+  if (action.endsWith('-blend') && (!values.blend || !project.blend)) throw new Error('Choose Geometry, set ASSET_TOOLING_BLENDER and supply --blend FILE');
+  if (action === 'import-blend') {
+    const { files, mode } = await project.blend.read(await readFile(values.blend));
+    const directory = join(project.out, 'imports', crypto.randomUUID());
+    await mkdir(directory, { recursive: true });
+    for (const file of files) {
+      const target = join(directory, file.documentId + '.workflow.json');
+      await Bun.write(target, JSON.stringify(file));
+      console.log(mode, target);
+    }
+    return;
+  }
   const source = await readFile(values.workflow ?? project.workflow, 'utf8');
   if (values.vary?.length && action !== 'bake') throw new Error('--vary applies only to bake');
   if (values.concurrency !== undefined && !values.vary?.length) throw new Error('--concurrency applies only to --vary');
@@ -72,6 +84,12 @@ export async function runStudio(args, defaultAdapter) {
     return;
   }
   const compiled = await project.compile(source);
+  if (action === 'export-blend') {
+    const { bytes, mode } = await project.blend.write(compiled);
+    await Bun.write(values.blend, bytes);
+    console.log(mode, values.blend);
+    return;
+  }
   if (action === 'editor') {
     await mkdir(project.out, { recursive: true });
     const output = join(project.out, 'workflow.html');
