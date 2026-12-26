@@ -86,3 +86,17 @@ test('reference distance and texture density support tiled, mirrored and collaps
   expect(referenceLevel(levels,10)).toBe(1);
   expect(() => referenceLevel(levels,-1)).toThrow();
 });
+
+test('connected wings reuse the staircase and remove solid walls on both sides of a portal', () => {
+  const parts = generate('projects/geometry/steampunk/quayside.json');
+  const rooms = parts.filter(p => p.id.endsWith('-inside'));
+  const count = (id, label) => rooms.find(p=>p.id === id+'-inside').nodes.filter(n => n.label===label).length;
+  expect(count('townhouse','East room')).toBe(2);
+  expect(count('townhouse','Pump cellar')).toBe(1);
+  expect(count('townhouse','Staircase')).toBe(1);
+  expect(count('townhouse','Roof truss')).toBe(1);
+  expect(count('emporium','East room')).toBe(3);
+  expect(count('emporium','Pump cellar')).toBe(0);
+  expect(count('beacon','East room')).toBe(0);
+  expect(expandFamilies(linkFamilies(rooms))).toEqual(rooms);
+});

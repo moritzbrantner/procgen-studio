@@ -7,12 +7,27 @@ export function densityLayer(root) {
   const layer = new THREE.Group();
   const material = new THREE.MeshBasicMaterial({ vertexColors:true, side:THREE.DoubleSide, toneMapped:false });
   const samples = [];
+  const sources = new Map();
+  function syncPositions(changed) {
+    for (const source of changed) {
+      const {geometry, matrix} = sources.get(source);
+      const target = geometry.attributes.position;
+      const point = new THREE.Vector3();
+      for (let i=0;i<target.count;i++) {
+        point.fromBufferAttribute(source.attributes.position,source.index?.getX(i) ?? i).applyMatrix4(matrix);
+        target.setXYZ(i,point.x,point.y,point.z);
+      }
+      target.needsUpdate = true;
+      geometry.computeBoundingSphere();
+    }
+  }
   let collapsed = 0;
   root.updateMatrixWorld(true);
   root.traverse(node => {
     if (!node.isMesh) return;
     const geometry = node.geometry.index ? node.geometry.toNonIndexed() : node.geometry.clone();
     geometry.applyMatrix4(node.matrixWorld);
+    sources.set(node.geometry,{geometry,matrix:node.matrixWorld.clone()});
     const {position,uv} = geometry.attributes;
     const {width,height} = node.material.map.image;
     const colours = new Float32Array(position.count*3);
@@ -29,5 +44,5 @@ export function densityLayer(root) {
   });
   samples.sort((a,b) => a-b);
   layer.visible = false;
-  return { layer, collapsed, median:Math.round(samples[Math.floor(samples.length/2)] ?? 0) };
+  return { layer, syncPositions, collapsed, median:Math.round(samples[Math.floor(samples.length/2)] ?? 0) };
 }

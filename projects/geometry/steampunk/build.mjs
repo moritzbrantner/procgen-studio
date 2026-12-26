@@ -11,7 +11,7 @@ const selected = new Set(process.argv.slice(3));
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-tooling');
 const { finishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
 const family = process.env.STOCK_FAMILY;
-const spec = family ? await Bun.file(family).json() : {};
+const supplied = family ? await Bun.file(family).json() : {};
 function recipe(script) {
   const result = Bun.spawnSync(['python3', '-B', join(import.meta.dir, script), ...(family ? [family] : [])]);
   if (result.exitCode) throw new Error(result.stderr.toString());
@@ -20,13 +20,29 @@ function recipe(script) {
 const linked = process.env.STOCK_LINKS
   ? await Bun.file(process.env.STOCK_LINKS).json()
   : linkFamilies(JSON.parse(recipe('kit.py')));
+if (linked.recipe) {
+  const validated = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'family.py'), '--linked'],
+    { stdin: Buffer.from(JSON.stringify(linked.recipe)) });
+  if (validated.exitCode) throw new Error(validated.stderr.toString());
+}
 if (process.env.STOCK_LINKS && family) {
   recipe('family.py');
   const keys = new Set(linked.assemblies.map(item => item.id.replace(/-inside$/, '')));
-  for (const key of Object.keys(spec.overrides ?? {})) {
+  for (const key of Object.keys(supplied.overrides ?? {})) {
     if (!keys.has(key)) throw new Error('Unknown linked assembly ' + key);
   }
 }
+// A saved wing must keep its size and route on the next linked rebuild.
+// A new paint profile can replace surface settings without changing the layout.
+const previous = linked.recipe ?? {};
+const spec = !family ? previous : !process.env.STOCK_LINKS ? supplied : {
+  version: 1, defaults: supplied.defaults ?? {}, overrides: Object.fromEntries(
+    [...new Set(linked.assemblies.map(item => item.id.replace(/-inside$/, '')))].map(key => {
+      const { layers, weather, ...layout } = { ...previous.defaults, ...previous.overrides?.[key] };
+      return [key, { ...layout, ...supplied.overrides?.[key] }];
+    })),
+};
+if (spec.version) linked.recipe = spec;
 const parts = expandFamilies(linked);
 const project = await openProject({ out: join(output, 'studio'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
 const report = await buildAssemblies({ parts, selected, project, output, assets, spec, finishStock });

@@ -60,6 +60,11 @@ try {
   await page.getByLabel('Walk route').check();
   await page.getByLabel('Collision').check();
   await shot('inside');
+  await page.getByLabel('Storey section').selectOption('0');
+  await shot('section');
+  await page.getByRole('button',{name:'Enter',exact:true}).click();
+  await page.getByRole('button',{name:'Next stop',exact:true}).click();
+  await shot('walk');
   assert.deepEqual(errors,[]);
   console.log('Verified GLB pixels, local profile, level switch, role overlays and walk route');
 } catch(error) {

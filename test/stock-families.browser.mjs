@@ -19,7 +19,7 @@ const linked = linkFamilies(parts);
 const path = join(dir, 'families.json');
 await Bun.write(path, JSON.stringify(linked));
 const pageFile = join(dir, 'studio.html');
-await Bun.write(pageFile, project.author(graphFromList(parts[0], project.catalog)));
+await Bun.write(pageFile, project.author(linked));
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
@@ -27,6 +27,7 @@ page.on('pageerror', e => errors.push(e.message));
 page.setDefaultTimeout(5000);
 try {
   await page.goto(pathToFileURL(pageFile).href);
+  assert.equal(await page.getByLabel('Linked assembly').inputValue(), parts[0].id);
   await page.getByLabel('Workflow file').setInputFiles(path);
   const choose = page.getByLabel('Linked assembly');
   await choose.selectOption('sash');

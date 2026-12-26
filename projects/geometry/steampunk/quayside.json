@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "defaults": { "seed": 71, "weather": 0.34, "layers": { "rain": 0.62, "soot": 0.44, "wear": 0.38, "oxidation": 0.56, "scratches": 0.5, "trim": 0.38 } },
+  "overrides": {
+    "townhouse": { "wing": "loft", "cellar": true, "width": 4.4, "depth": 4.6, "triangles": 9000 },
+    "emporium": { "wing": "rooms", "condition": "abandoned", "weather": 0.86, "triangles": 9000 }
+  }
+}

@@ -1,3 +1,4 @@
+import { roomControls, slidingPanels } from './stock-rooms.mjs';
 import * as THREE from 'three';
 import { referenceLevel, mipBytes } from './stock-metrics.mjs';
 import { densityLayer } from './stock-density.mjs';
@@ -138,6 +139,7 @@ function overlays() {
     wrap.append(input,label);
     $('switches').append(wrap);
   }
+  const helpers = new Map();
   for (const contact of part.contacts) {
     const group = new THREE.Group();
     group.visible = false;
@@ -146,6 +148,7 @@ function overlays() {
       const helper = new THREE.Box3Helper(bounds,colours[contact.role]);
       helper.material.depthTest = false;
       helper.renderOrder = 5;
+      if (box.id) helpers.set(box.id, helper);
       group.add(helper);
     }
     root.add(group);
@@ -158,7 +161,11 @@ function overlays() {
     root.add(line);
     toggle('Walk route', visible => line.visible = visible);
   }
-  const { layer, median, collapsed } = densityLayer(root);
+  const { layer, median, collapsed, syncPositions } = densityLayer(root);
+  if (!$('level').selectedIndex) slidingPanels(part, root, helpers, changed => {
+    syncPositions(changed);
+    stage.render();
+  });
   summary += ' · '+median+' px/m median · '+collapsed+' collapsed';
   const display = root.children.filter(node => node.isMesh || node.type==='Object3D');
   root.add(layer);
@@ -211,6 +218,8 @@ async function load(keepCamera) {
   summary = [triangles.toLocaleString()+' triangles',vertices.toLocaleString()+' vertices',
     used.size+' materials',draws+' primitives'].join('   ·   ');
   $('material').replaceChildren(...materials.map(m => new Option(m.name.replace(/^Stock /,''),m.name)));
+  $('fit').onclick = fit;
+  roomControls(part,stage,fit);
   show(root,{keepCamera});
   overlays();
   repaint();

@@ -33,6 +33,7 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
 <section>
 <div class="row"><h1 id="title"></h1><select id="level" aria-label="Detail level"></select><select id="light" aria-label="Lighting"><option>Daylight</option><option>Overcast</option><option>Lantern</option></select><button id="fit">Fit</button></div>
 <div id="stage"></div>
+<div class="row" id="rooms" hidden></div>
 <label class="row" id="scrub">Reference distance <input id="distance" type="range" min="0" step=".1" value="0" style="flex:1"><output id="metres"></output></label>
 <div class="row" id="switches"></div><footer id="legend" hidden>Texels per metre · Blue under 64 · Green 64–256 · Amber over 256 · Pink collapsed</footer>
 <div id="stats"></div><footer><span id="state" role="status">Loading</span><span>Drag to orbit · Scroll to zoom</span></footer><p id="problem" role="alert"></p>

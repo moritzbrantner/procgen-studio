@@ -155,12 +155,16 @@ function localLink(path: string | undefined) {
   }
 }
 
+type FamilyLibrary = { assemblies: { id: string; name: string; instances: { id: string; definition: string }[] }[]; definitions: Record<string, { revision: number }> };
+
 function StudioEditor({
   initial,
+  linked,
   hosted,
   restoredRunId,
 }: {
   initial: WorkflowFile;
+  linked: FamilyLibrary | undefined;
   hosted: boolean;
   restoredRunId: string | null;
 }) {
@@ -221,7 +225,7 @@ function StudioEditor({
     });
   }
 
-  const [families, setFamilies] = useState<{ assemblies: { id: string; name: string; instances: { id: string; definition: string }[] }[]; definitions: Record<string, { revision: number }> }>();
+  const [families, setFamilies] = useState<FamilyLibrary | undefined>(linked);
   const [trail, setTrail] = useState<string[]>([]);
   const branch = focusBranch(document, trail.at(-1));
   const assembly = families?.assemblies.find(item => item.id === file.documentId);
@@ -581,8 +585,13 @@ try {
     hosted && requestedRun && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(requestedRun)
       ? requestedRun
       : null;
+  const data = optional.familyGraph && JSON.parse(embedded);
+  const linked = Array.isArray(data?.assemblies) ? data : undefined;
+  const initial = linked && optional.familyGraph
+    ? JSON.stringify(optional.familyGraph(expandFamilies(linked)[0]))
+    : embedded;
   root.render(
-    <StudioEditor initial={parseProjectFile(embedded)} hosted={hosted} restoredRunId={restoredRunId} />,
+    <StudioEditor initial={parseProjectFile(initial)} linked={linked} hosted={hosted} restoredRunId={restoredRunId} />,
   );
 } catch (error) {
   root.render(

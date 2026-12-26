@@ -7,7 +7,8 @@ import { openProject } from '../project.mjs';
 
 const root = resolve(import.meta.dir, '../../..');
 const output = resolve(process.argv[2] ?? 'artifacts/stock');
-const generated = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'kit.py')]);
+const family = process.env.STOCK_FAMILY;
+const generated = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'kit.py'), ...(family ? [family] : [])]);
 if (generated.exitCode) throw new Error(generated.stderr.toString());
 const parts = JSON.parse(generated.stdout.toString());
 const games = join(import.meta.dir, '../game-parts');
@@ -15,6 +16,7 @@ for (const name of (await readdir(games)).sort()) {
   if (name.endsWith('.list.json')) parts.push(await Bun.file(join(games, name)).json());
 }
 const library = linkFamilies(parts);
+if (family) library.recipe = await Bun.file(family).json();
 const project = await openProject({ out: join(output, 'project'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
 const graphs = join(output, 'graphs');
 await mkdir(graphs, { recursive: true });
@@ -23,6 +25,7 @@ for (const part of expandFamilies(library)) {
   project.compile(text);
   await writeFile(join(graphs, part.id + '.workflow.json'), text + '\n');
 }
+await writeFile(join(output, 'Assemblies.html'), project.author(library));
 await writeFile(join(output, 'families.json'), JSON.stringify(library, null, 2));
 console.log(
   parts.length,

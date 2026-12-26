@@ -7,7 +7,7 @@ from pathlib import Path
 def settings(path):
     if not path:
         return {}
-    spec = json.loads(Path(path).read_text())
+    spec = path if isinstance(path, dict) else json.loads(Path(path).read_text())
     if spec.get('version') != 1 or spec.keys() - {'version','defaults','overrides'}:
         raise ValueError('Expected family version 1 with defaults and overrides')
     for row in [spec.get('defaults',{}), *spec.get('overrides',{}).values()]:
@@ -24,7 +24,11 @@ def settings(path):
                     if layer not in ('rain', 'soot', 'wear', 'oxidation', 'scratches', 'trim', 'warning') or (
                             type(strength) not in (int, float) or not 0 <= strength <= 1):
                         raise ValueError(f'Invalid finish layer {layer}')
-            elif key == 'interior' and type(value) == bool:
+            elif key in ('interior', 'cellar') and type(value) == bool:
+                continue
+            elif key == 'wing' and value in ('loft','rooms'):
+                continue
+            elif key == 'condition' and value in ('occupied','abandoned'):
                 continue
             elif key == 'style' and value in ('workshop','observatory','merchant'):
                 continue
@@ -34,6 +38,10 @@ def settings(path):
                 continue
             else:
                 raise ValueError('Unknown setting or value: '+key)
+    for key in ('townhouse','emporium','beacon'):
+        values = option(spec,key)
+        if values.get('cellar') and (not values.get('wing') or values.get('interior') is False):
+            raise ValueError('A cellar needs an enterable wing')
     return spec
 
 
@@ -57,6 +65,9 @@ def lit_window(options, default, index):
 
 if __name__ == '__main__':
     import sys
+    if sys.argv[1] == '--linked':
+        settings(json.load(sys.stdin))
+        sys.exit(0)
     spec = settings(sys.argv[1])
     for row in [spec.get('defaults', {}), *spec.get('overrides', {}).values()]:
         if row.keys() - {'weather', 'layers', 'triangles'}:
