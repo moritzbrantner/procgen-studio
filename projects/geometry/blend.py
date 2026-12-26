@@ -20,13 +20,13 @@ def value(socket):
 def assembly(tree):
     nodes, connections = [], []
     for node in tree.nodes:
-        if node.type == 'GROUP_OUTPUT':
+        if node.type in ('GROUP_OUTPUT','FRAME'):
             continue
         if node.type != 'GROUP' or not node.get('studio_id') or node.mute:
             raise ValueError(f"{tree.name}: unsupported or untagged node {node.name}")
         settings = {key(s): value(s) for s in node.inputs if s.type != 'GEOMETRY'}
         nodes.append(dict(id=node['studio_id'], group=node.node_tree['studio_group'], label=node.label,
-                          x=node.location.x, y=-node.location.y, settings=settings))
+                          x=node.location_absolute.x, y=-node.location_absolute.y, settings=settings))
     output = next((node for node in tree.nodes if node.type == 'GROUP_OUTPUT' and node.is_active_output), None)
     if output is None or any(not socket.is_linked for socket in output.inputs if socket.type == 'GEOMETRY'):
         raise ValueError(f"{tree.name}: reconnect the Studio output roles before import")

@@ -38,6 +38,25 @@ def assembly(file):
         output = nodes[edge["sourceNodeId"]].outputs[edge["sourcePortId"].title()]
         socket = nodes[edge["targetNodeId"]].inputs[edge["targetPortId"].replace("_", " ").title()]
         core.link(tree, output, socket)
+    # Show each assembly as a frame. Shared branches stay in the first frame that owns them.
+    framed = set()
+    def frame_branch(node, parent=None):
+        if node.name in framed:
+            return
+        framed.add(node.name)
+        if node.node_tree.get("studio_group") == "Fit Parts":
+            frame = tree.nodes.new("NodeFrame")
+            frame.label = node.label
+            frame.label_size = 24
+            frame.parent = parent
+            parent = frame
+        node.parent = parent
+        for socket in node.inputs:
+            for link in socket.links:
+                frame_branch(link.from_node, parent)
+    for role in roles:
+        if role in nodes:
+            frame_branch(nodes[role])
     result = core.node(tree, "NodeGroupOutput", (max(n.location.x for n in nodes.values()) + 390, -180))
     for role in roles:
         if role in nodes:

@@ -263,3 +263,15 @@ Open a trusted library with **Open workflow or .blend** in the hosted Geometry e
 Replace the closed shell with its matching Interior variant. In Blender the front faces negative Y. In glTF the street is on positive Z. Read each collision box from the variant’s manifest. Using the overall bounds fills the rooms.
 
 **Check** the [walk through each house](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/walk.mjs) with `bun projects/geometry/steampunk/inventory.mjs "$kit"`. It checks the visible doorway separately from the contact geometry and exercises the return journey from the top floor.
+
+## Change a repeated assembly
+
+The [stock family compiler](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-families.mjs) owns reuse across buildings and props. Edit a definition for a shared change or an instance override for a single exception. Keep the expanded workflow for editing individual nodes in Studio. The [family recipe](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md) owns storey layout and contact placement.
+
+**Check** with `bun test ./test/stock-families.test.mjs`. Changing a shared sill should reach two houses while respecting a local sash override. A three-storey variant must regenerate its stair contacts.
+
+## Place a rig, a prop or a plant
+
+The [release importer](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/release-library.py) owns the editable Blender collection and action copies. Use the [placement modifier](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/collection-placement.py) when the same hierarchy should repeat. Original release files remain the reference for runtime wind, skin and contact data. Follow the [build steps](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#use-existing-releases-in-blender).
+
+**Check** that one and three row entries produce proportional mesh counts and restoring a scatter seed restores the same positions. A library that still depends on the test collections must fail the portability check.

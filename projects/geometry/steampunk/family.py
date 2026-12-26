@@ -1,0 +1,45 @@
+"""Versioned authoring settings shared by stock assemblies. All distances in metres."""
+import hashlib
+import json
+from pathlib import Path
+
+
+def settings(path):
+    if not path:
+        return {}
+    spec = json.loads(Path(path).read_text())
+    if spec.get('version') != 1 or spec.keys() - {'version','defaults','overrides'}:
+        raise ValueError('Expected family version 1 with defaults and overrides')
+    for row in [spec.get('defaults',{}), *spec.get('overrides',{}).values()]:
+        ranges = {'width':(4,6), 'depth':(4,6), 'floors':(2,5), 'seed':(0,2147483647),
+                  'weather':(0,1), 'detail':(0,1), 'triangles':(12,50000)}
+        for key, value in row.items():
+            if key in ranges:
+                lo, hi = ranges[key]
+                if type(value) not in (float,int) or not lo <= value <= hi or (
+                        key in ('floors','seed','triangles') and type(value) != int):
+                    raise ValueError(f'Invalid {key}')
+            elif key == 'interior' and type(value) == bool:
+                continue
+            elif key == 'style' and value in ('workshop','observatory','merchant'):
+                continue
+            elif key == 'palette' and value in ('brick','plaster','soot'):
+                continue
+            elif key == 'window' and value in ('smoked','lit','mixed'):
+                continue
+            else:
+                raise ValueError('Unknown setting or value: '+key)
+    return spec
+
+
+def option(spec, key):
+    return {**spec.get('defaults',{}), **spec.get('overrides',{}).get(key,{})}
+
+
+def lit_window(options, default, index):
+    mode = options.get('window')
+    if mode in ('lit','smoked'):
+        return mode == 'lit'
+    if 'seed' not in options:
+        return default
+    return hashlib.sha256(f"{options['seed']}/{index}".encode()).digest()[0] < 128

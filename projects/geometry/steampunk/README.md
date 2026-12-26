@@ -56,3 +56,32 @@ bun test ./test/blend.integration.mjs
 ```
 
 For a single variant, append its ID to the build command. In `kit.py`, use `at` for placement, `row` for linear repeats and `ring` for radial repeats. Reuse a Part object to share one node between branches. Pass the pieces that make contact to `asset` and register the ID under its category in `inventory.mjs`. For example, change the cog diameter and tooth count together in the preset list to keep tooth width proportional. Rebuild dependent assemblies after changing shared recipes. The inventory checks embedded textures, triangle budgets, proxy counts and the pipe rack opening.
+
+## Edit a family
+
+Run from the Studio root with GEOMETRY_ASSET_TOOLING pointing at the companion checkout containing stock-build.ts. Use the pinned Blender executable in ASSET_TOOLING_BLENDER. GAME_PARTS_CACHE can point at a shared producer cache.
+
+```sh
+bun projects/geometry/steampunk/library.mjs /tmp/linked
+STOCK_FAMILY=$PWD/projects/geometry/steampunk/foundry.json heavy --gpu bun projects/geometry/steampunk/build.mjs /tmp/changed sash townhouse-inside
+STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun projects/geometry/steampunk/build.mjs /tmp/edited sash townhouse
+```
+
+The first command compiles the Brasswater recipes and all game-parts lists. In families.json, change a definition's settings and increment its revision to update every instance. Set overrides on an assembly instance to keep a local choice. Keep the definition IDs and port names stable. Studio opens the expanded workflows and Blender uses frames to group related nodes. Save shared edits in the source library. Editing one expanded graph does not write back to the library.
+
+Use foundry.json as an example for changing house dimensions, storeys, finish, window lighting, seed, detail, budget and interior selection. family.py validates the controls. Generate fresh recipes when changing structure. STOCK_LINKS takes precedence over recipe generation. Build to a fresh directory to avoid mixing old and new variants.
+
+Copy library.json beside steam/models and models. Adapt roots and parts to the actual selection. Declare roles, budget overrides and connection points in metres. Run the producer's stock-build.ts with the copied file and a new kit path, then stock-walk.ts on that kit. For a renderer comparison, set WORLDGEN_VIEWER and WORLDGEN_KIT_ROOT and run `bun projects/geometry/steampunk/review.mjs KIT NEW_DIRECTORY`. This runs serialized GPU flights and saves frames and metrics. Edit district.json for another placement pattern or pass a third argument containing an array of seed, world and light settings.
+
+## Use existing releases in Blender
+
+Start with the verified catalog produced by Asset Tooling's collect-library.ts. Use a fresh destination. Install the KTX command line tools for shared PNG textures. Without ktx, Blender 5.3 uses its native texture loader. The first command below acquires the GPU lock per release. Omit the names to include every release containing glTF or GLB files.
+
+```sh
+bun scripts/release-library.mjs /work/verified /work/library greyhaven-marsh-plants climbing-kit villagers
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/collection-placement.py -- "$GEOMETRY_ASSET_TOOLING" /work/library /work/library/Placement.blend
+```
+
+Add the output directory under Preferences → File Paths → Asset Libraries. The libraries store collection assets and actions. Open the Asset Browser to find them by key, release or variant. The opening scene can be empty. Link or append a collection, then use **Place a collection** as a Geometry Nodes modifier on a plane. Assign Asset and optionally Distant. Adjust Count and Pitch for rows, or enable Scatter and set Density and Seed. Use Distant is a manual preview. Collections stay linked during placement. Keep the rig as a whole when using a character.
+
+The modifier build checks three sample collections before saving an independent node group. Only the test needs those libraries. To add a release, include its extracted directory in the verified catalog and select it by name. Imported scenes retain their source key and manifest digest as collection properties. The release importer does not reconstruct the original generators or convert game shader logic. For packed multi-scene levels, use the original scene bindings when selecting levels in an engine.

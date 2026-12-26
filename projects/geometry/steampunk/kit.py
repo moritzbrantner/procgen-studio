@@ -1,6 +1,12 @@
 """Brasswater. Compose short Studio lists from shared fittings, bays and machines in metres."""
 import json
 import math
+import sys
+from family import settings, option, lit_window
+
+spec = settings(sys.argv[1] if len(sys.argv)>1 else None)
+active = option(spec,'sash')
+window_index = 0
 from collections import defaultdict
 
 PI = math.pi
@@ -46,6 +52,11 @@ def fit(name, *pieces):
 
 
 def asset(key, name, model, collision=(), hurt=None, hit=None):
+    if key.removesuffix('-inside') in ('townhouse','emporium','beacon'):
+        scale = (active.get('width',4)/4,active.get('depth',4)/4,1)
+        if scale != (1,1,1):
+            model = model.at(scale=scale)
+            collision = [part.at(scale=scale) for part in collision]
     nodes, edges, known, levels = [], [], {}, defaultdict(int)
 
     def add(part, role=None):
@@ -139,6 +150,9 @@ asset('gears','Transmission plate',gearbox,[gearbox],gearbox)
 
 # Four-metre frontages, three-metre stories, all door and window faces looking towards -Y.
 def sash(lit=True):
+    global window_index
+    lit = lit_window(active, lit, window_index)
+    window_index += 1
     return fit('Sash window',box('Recess',(1.138,.118,1.835),(0,0,.914),IRON),
                box('Panes',(1.025,.046,1.604),(0,-.071,.91),AMBER if lit else GLASS),
                box('Mullion',(.026,.036,1.624),(-.172,-.116,.916),TEAL).row(2,x=.344),
@@ -347,6 +361,14 @@ def interior(key, name, floors, material, storefront, tower, side, crown, drain)
 
 
 def dwelling(key, name, floors, material, storefront=False, tower=False):
+    global active, window_index
+    active = option(spec,key)
+    window_index = 0
+    floors = active.get('floors',floors)
+    if 'style' in active:
+        storefront = active['style']=='merchant'
+        tower = active['style']=='observatory'
+    material = {'brick':BRICK,'plaster':PLASTER,'soot':SMUT}.get(active.get('palette'),material)
     first = shop() if storefront else fit('Front',bay(material),entry().at(-.65,-.157),sash(False).at(1.014,-.153,.413))
     side = upper(material)
     body = fit('Shell',box('Core',(3.9,3.9,3*floors),(0,0,1.5*floors),material,tile=1.42),
@@ -373,8 +395,13 @@ def dwelling(key, name, floors, material, storefront=False, tower=False):
     drain = fit('Rainwater',drum('Downpipe',.113,3*floors,(1.725,-2.267,floors*1.5),COPPER,8),
                 drum('Clamp',.155,.067,(1.725,-2.267,.718),BRASS,8).row(floors*2,z=1.5))
     crown = top.at(z=floors*3)
-    asset(key,name,fit(name,body,crown,drain),[body,crown])
-    interior(key,name,floors,material,storefront,tower,side,crown,drain)
+    if active.get('detail',1) < .5:
+        crown = roof().at(z=floors*3)
+    if active.get('interior') is not True:
+        asset(key,name,fit(name,body,crown,drain),[body,crown])
+    if active.get('interior') is not False:
+        interior(key,name,floors,material,storefront,tower,side,crown,drain)
+    active = option(spec,'sash')
 
 
 dwelling('townhouse','Furnace Row',2,BRICK)
@@ -533,4 +560,7 @@ ridge = fit('Sawtooth roof',box('Eaves',(8.409,4.437,.224),(0,0,6.046),TEAL),
             box('Ridge cap',(.196,4.362,.154),(-3.873,0,7.268),COPPER).row(4,x=2))
 flue = chimney.at(2.612,3.26)
 asset('works','Canal engine works',fit('Works',hall,ridge,flue),[hall,ridge,flue])
+unknown = set(spec.get('overrides',{})) - {'townhouse','emporium','beacon','sash'}
+if unknown:
+    raise ValueError('Unknown family: '+str(unknown))
 print(json.dumps(kit))
