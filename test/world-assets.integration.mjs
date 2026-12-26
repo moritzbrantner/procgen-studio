@@ -95,8 +95,7 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
       }
     }
     const garden = await bake('garden');
-    // The table, the chair, the bench, the sofa and the plant are our own groups. The flower is Infinigen's
-    // generator. All six keep the IDs Worldgen's interior kit reads them by.
+    // All six are our own groups, and all six keep the IDs Worldgen's interior kit reads them by.
     expect(Object.keys(garden).sort()).toEqual(['bench', 'chair', 'flower', 'plant', 'sofa', 'table'].map(item => 'infinigen-' + item));
     expect(Object.keys(garden['infinigen-table'].materials)).toEqual(['Table Top', 'Table Base']);
     // Back is 1 in the saved graph: slats under a rail, as Infinigen's chair had. The rail is Chair Back.
@@ -105,6 +104,7 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     expect(Object.keys(garden['infinigen-bench'].materials)).toEqual(['Bench Seat', 'Bench Slats', 'Bench Back', 'Bench Legs']);
     expect(Object.keys(garden['infinigen-sofa'].materials)).toEqual(['Sofa Body', 'Sofa Seat', 'Sofa Back']);
     expect(Object.keys(garden['infinigen-plant'].materials)).toEqual(['Plant Leaf', 'Plant Stem']);
+    expect(Object.keys(garden['infinigen-flower'].materials)).toEqual(['Flower Petal', 'Flower Centre']);
     expect(await bake('garden')).toEqual(garden);
     // Base 2 is a pedestal: the control for the four legs below.
     const edited = await bake('garden', {
@@ -134,11 +134,22 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     slats(edited['infinigen-chair']);
     slats(garden['infinigen-bench']);
     slats(edited['infinigen-bench']);
-    const panel = await bake('garden', { 'infinigen-chair': { back: 2 }, 'infinigen-bench': { back: 2 } }, ['infinigen-chair', 'infinigen-bench']);
-    expect(Object.keys(panel['infinigen-chair'].materials)).toEqual(['Chair Seat', 'Chair Back', 'Chair Legs']);
-    expect(Object.keys(panel['infinigen-bench'].materials)).toEqual(['Bench Seat', 'Bench Back', 'Bench Legs']);
-    expect(() => slats(panel['infinigen-chair'])).toThrow('no slats');
-    expect(() => slats(panel['infinigen-bench'])).toThrow('no slats');
+    // One bake holds the three controls: the chair and the bench with a panel, and the flower at seed 42.
+    const controls = await bake('garden', { 'infinigen-chair': { back: 2 }, 'infinigen-bench': { back: 2 }, 'infinigen-flower': { seed: 42 } },
+      ['infinigen-chair', 'infinigen-bench', 'infinigen-flower']);
+    expect(Object.keys(controls['infinigen-chair'].materials)).toEqual(['Chair Seat', 'Chair Back', 'Chair Legs']);
+    expect(Object.keys(controls['infinigen-bench'].materials)).toEqual(['Bench Seat', 'Bench Back', 'Bench Legs']);
+    expect(() => slats(controls['infinigen-chair'])).toThrow('no slats');
+    expect(() => slats(controls['infinigen-bench'])).toThrow('no slats');
+    // The flower has Seed 15, which draws a cup about half as high as it is wide, as Infinigen's flower was (0.094 m
+    // high and 0.19 m wide). Worldgen fits each piece to an envelope of its own and would stretch a flat flower many
+    // times in height. The control is seed 42, the seed of the other pieces, which draws a flat flower 0.02 m high.
+    const cupped = flower => {
+      if (flower.height < 0.35 * Math.max(flower.width, flower.depth)) throw new Error('The flower lies flat');
+    };
+    cupped(garden['infinigen-flower']);
+    cupped(edited['infinigen-flower']);
+    expect(() => cupped(controls['infinigen-flower'])).toThrow('lies flat');
     expect(edited['infinigen-plant'].triangles).toBeLessThan(garden['infinigen-plant'].triangles);
     for (const [name, scale] of [['flower', 2], ['sofa', 1.5], ['bench', 0.8]]) {
       const key = 'infinigen-' + name;
