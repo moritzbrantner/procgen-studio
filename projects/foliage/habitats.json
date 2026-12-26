@@ -1,0 +1,16 @@
+[
+  {
+    "name": "Reed margin", "release": "greyhaven-marsh-plants",
+    "models": ["greyhaven-marsh-plants.kit.cattails", "greyhaven-marsh-plants.kit.rushes", "greyhaven-marsh-plants.kit.sedge-tussock"],
+    "low": "lod1", "size": 8, "density": 1.65, "seed": 71,
+    "habitat": {"Water level": 0.02, "Max altitude": 0.37, "Wetness": 0.35, "Sun": 0.28, "Max slope": 24, "Bank reach": 2.8},
+    "growth": {"Maturity": 0.85, "Autumn": 0.32, "Damage": 0.08, "Wind": 0.65, "Root depth": 0.04}
+  },
+  {
+    "name": "Alder bank", "release": "greyhaven-trees",
+    "models": ["greyhaven-trees.kit.alder", "greyhaven-trees.kit.alder-2", "greyhaven-trees.kit.alder-3"],
+    "low": "lod1", "impostor": "impostor", "size": 32, "density": 0.035, "seed": 83,
+    "habitat": {"Water level": 0.04, "Max altitude": 1.9, "Wetness": 0.14, "Sun": 0.28, "Max slope": 20, "Bank reach": 14},
+    "growth": {"Maturity": 0.72, "Autumn": 0.58, "Damage": 0.14, "Wind": 0.5, "Root depth": 0.13}
+  }
+]
