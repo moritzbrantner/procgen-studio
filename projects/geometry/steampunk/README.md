@@ -125,3 +125,16 @@ Search by family, key or contact role. Select a detail level or scrub its refere
 Edit project defaults or switch to Current family for an override. The interior and exterior of each building share one finish. A disabled project slider has a local override. Select a material to inspect colour, normal and packed maps. Save a PNG by clicking it, or export the four masks. **Save profile** downloads the settings. Rebuild with the same linked library to apply them. Review a new runtime package before use. The browser check expects the complete 75-part kit and a boiler exported with the same profile.
 
 Use `STOCK_FAMILY` alone for unlinked geometry recipe settings such as floor count. When combined with `STOCK_LINKS`, only weather, layers and the triangle ceiling are allowed because the linked file already contains the authored geometry.
+
+### Assemble an animated resident
+
+Use the verified release index and the Blender asset libraries generated from that same index. The [resident recipes](residents.json) combine body fit, facial and age controls, layered garments, a hair or headwear choice and a socket attachment. All source names come from the corresponding release. Choose a first garment level when a detailed garment would consume too much of the figure budget. Each piece must also have the next two levels.
+
+```sh
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/character-library.py -- /path/to/releases /path/to/blender projects/geometry/steampunk/residents.json /path/to/new-residents
+```
+
+Open a character and select its controls object. In Object Properties, change the custom properties for height, frame, facial features, age and garment level (0, 1 or 2). The active action plays on the common armature. Use the Action Editor for Idle_Loop, Walk_Loop or Sword_Idle. The hand grip is included on the finger tracks. Choose a matching stance for held items. A walk authored for an empty hand can swing a sword through clothing.
+
+The builder checks covered body regions, fitted joints, per-level triangle costs, control response, garment movement and hand attachment after reopening each file. A cap combined with a hairstyle that the cap excludes must fail. The level control changes garments only. Hit and hurt guides are bone-parented Blender empties, for inspection with overlays enabled. They carry no damage rules. The two example outfits use different coverage, clips and equipment. Garment clearance throughout every clip and game runtime export remain separate checks.
