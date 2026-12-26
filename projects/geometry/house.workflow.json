@@ -1,0 +1,2263 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-25T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "plan",
+        "kind": "geometry-nodes.group.house-plan",
+        "label": "House Plan",
+        "x": 40,
+        "y": 420,
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Which house: its lean, and what every part that reads the plan draws."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along X on the ground, the front with the door. The ridge runs along it."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y on the ground, between the front and the back."
+          },
+          {
+            "id": "ground_height",
+            "label": "Ground Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the ground to the first floor line."
+          },
+          {
+            "id": "floor_height",
+            "label": "Floor Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between floor lines above. Windows and timbers are sized by it."
+          },
+          {
+            "id": "window_spacing",
+            "label": "Window Spacing",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of wall per bay. Every side is split into equal bays about this wide."
+          },
+          {
+            "id": "jetty",
+            "label": "Jetty",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the upper floors stand out over the ground floor."
+          },
+          {
+            "id": "lean",
+            "label": "Lean",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the upper walls may lean in or out, in metres per metre of height. The seed picks a lean up to this."
+          },
+          {
+            "id": "floors",
+            "label": "Floors",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Floors under the roof, with the ground floor."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "A point for every bay, at the middle of its foot, with its wall's line, its rectangle and what was decided for it as fields named house_*. The front is towards -Y (glTF +Z)."
+          },
+          {
+            "id": "eaves",
+            "label": "Eaves",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "curve"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · curve",
+            "description": "The line the roof sits on: the four corners of the walls' top as one closed curve, each with the corner of the ground plan under it (house_foot), the seed and the floor height."
+          },
+          {
+            "id": "outline",
+            "label": "Outline",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "curve"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · curve",
+            "description": "The plan to look at: every bay's rectangle on its wall, a closed curve each. No part reads it."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "seed": 42,
+          "width": 8,
+          "depth": 6,
+          "ground_height": 3,
+          "floor_height": 2.7,
+          "window_spacing": 2,
+          "jetty": 0.25,
+          "lean": 0.03,
+          "floors": 3
+        }
+      },
+      {
+        "id": "door",
+        "kind": "geometry-nodes.group.door",
+        "label": "Door",
+        "x": 420,
+        "y": 40,
+        "inputs": [
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The bays of a plan, as House Plan hands them on."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How wide the door is, as a share of its floor's height. It is no wider than its bay leaves room for."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How high the door's head is, as a share of its floor's height."
+          },
+          {
+            "id": "relief",
+            "label": "Relief",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the frame stands out. 1 is a seventeenth of the floor height for its ridge."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The door in its bay, with the material slots Door and Frame."
+          },
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "The bays, the door's own marked as taken (house_open, house_door) with its opening (house_pane, house_sill, house_head)."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "width": 0.41,
+          "height": 0.86,
+          "relief": 1
+        }
+      },
+      {
+        "id": "window",
+        "kind": "geometry-nodes.group.window",
+        "label": "Window",
+        "x": 420,
+        "y": 250,
+        "inputs": [
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of glass between the frame's uprights. Windows gives every window of a house this width, or less in a narrow bay."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of glass from the sill to the head. Windows makes a few windows of a house shorter or taller."
+          },
+          {
+            "id": "panes_across",
+            "label": "Panes Across",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Panes side by side, with a standing bar between two."
+          },
+          {
+            "id": "panes_down",
+            "label": "Panes Down",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Panes above one another, with a level bar between two."
+          },
+          {
+            "id": "frame",
+            "label": "Frame",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a member of the frame is wide, seen from the front."
+          },
+          {
+            "id": "bar",
+            "label": "Bar",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a glazing bar is wide."
+          },
+          {
+            "id": "relief",
+            "label": "Relief",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the frame and the bars stand out. At 1 the frame's ridge stands five eighths of the frame's width before the wall."
+          },
+          {
+            "id": "reveal",
+            "label": "Reveal",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the glass lies behind the face of its frame."
+          },
+          {
+            "id": "sill",
+            "label": "Sill",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a sill board under the window stands out before the frame. 0 leaves it out."
+          },
+          {
+            "id": "shutters",
+            "label": "Shutters",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Whether a shutter hangs to either side, half as wide as the glass."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The window upright, its glass towards -Y (glTF +Z) and the middle of its sill at the origin, with the material slots Frame, Glass and Shutter. Its corners say how it is made another size (window_fit), its faces what size it is (window_size)."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "width": 0.81,
+          "height": 1.2285,
+          "panes_across": 2,
+          "panes_down": 3,
+          "frame": 0.2538,
+          "bar": 0.0918,
+          "relief": 1,
+          "reveal": 0.07,
+          "sill": 0,
+          "shutters": false
+        }
+      },
+      {
+        "id": "wide-window",
+        "kind": "geometry-nodes.group.window",
+        "label": "Wide Window",
+        "x": 420,
+        "y": 620,
+        "inputs": [
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of glass between the frame's uprights. Windows gives every window of a house this width, or less in a narrow bay."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of glass from the sill to the head. Windows makes a few windows of a house shorter or taller."
+          },
+          {
+            "id": "panes_across",
+            "label": "Panes Across",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Panes side by side, with a standing bar between two."
+          },
+          {
+            "id": "panes_down",
+            "label": "Panes Down",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Panes above one another, with a level bar between two."
+          },
+          {
+            "id": "frame",
+            "label": "Frame",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a member of the frame is wide, seen from the front."
+          },
+          {
+            "id": "bar",
+            "label": "Bar",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a glazing bar is wide."
+          },
+          {
+            "id": "relief",
+            "label": "Relief",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the frame and the bars stand out. At 1 the frame's ridge stands five eighths of the frame's width before the wall."
+          },
+          {
+            "id": "reveal",
+            "label": "Reveal",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the glass lies behind the face of its frame."
+          },
+          {
+            "id": "sill",
+            "label": "Sill",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a sill board under the window stands out before the frame. 0 leaves it out."
+          },
+          {
+            "id": "shutters",
+            "label": "Shutters",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Whether a shutter hangs to either side, half as wide as the glass."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The window upright, its glass towards -Y (glTF +Z) and the middle of its sill at the origin, with the material slots Frame, Glass and Shutter. Its corners say how it is made another size (window_fit), its faces what size it is (window_size)."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "width": 1.809,
+          "height": 1.2285,
+          "panes_across": 4,
+          "panes_down": 3,
+          "frame": 0.2538,
+          "bar": 0.0918,
+          "relief": 1,
+          "reveal": 0.07,
+          "sill": 0,
+          "shutters": false
+        }
+      },
+      {
+        "id": "gable-window",
+        "kind": "geometry-nodes.group.window",
+        "label": "Gable Window",
+        "x": 420,
+        "y": 990,
+        "inputs": [
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of glass between the frame's uprights. Windows gives every window of a house this width, or less in a narrow bay."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of glass from the sill to the head. Windows makes a few windows of a house shorter or taller."
+          },
+          {
+            "id": "panes_across",
+            "label": "Panes Across",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Panes side by side, with a standing bar between two."
+          },
+          {
+            "id": "panes_down",
+            "label": "Panes Down",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Panes above one another, with a level bar between two."
+          },
+          {
+            "id": "frame",
+            "label": "Frame",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a member of the frame is wide, seen from the front."
+          },
+          {
+            "id": "bar",
+            "label": "Bar",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a glazing bar is wide."
+          },
+          {
+            "id": "relief",
+            "label": "Relief",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the frame and the bars stand out. At 1 the frame's ridge stands five eighths of the frame's width before the wall."
+          },
+          {
+            "id": "reveal",
+            "label": "Reveal",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the glass lies behind the face of its frame."
+          },
+          {
+            "id": "sill",
+            "label": "Sill",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres a sill board under the window stands out before the frame. 0 leaves it out."
+          },
+          {
+            "id": "shutters",
+            "label": "Shutters",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Whether a shutter hangs to either side, half as wide as the glass."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The window upright, its glass towards -Y (glTF +Z) and the middle of its sill at the origin, with the material slots Frame, Glass and Shutter. Its corners say how it is made another size (window_fit), its faces what size it is (window_size)."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "width": 0.81,
+          "height": 1.2285,
+          "panes_across": 2,
+          "panes_down": 2,
+          "frame": 0.2538,
+          "bar": 0.0918,
+          "relief": 1,
+          "reveal": 0.07,
+          "sill": 0,
+          "shutters": false
+        }
+      },
+      {
+        "id": "roof",
+        "kind": "geometry-nodes.group.roof",
+        "label": "Roof",
+        "x": 420,
+        "y": 1360,
+        "inputs": [
+          {
+            "id": "eaves",
+            "label": "Eaves",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "curve"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · curve",
+            "optional": true,
+            "description": "The line the roof sits on, as House Plan hands it on. The ridge runs along X."
+          },
+          {
+            "id": "roof_height",
+            "label": "Roof Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the eaves' line to the ridge."
+          },
+          {
+            "id": "roof_variation",
+            "label": "Roof Variation",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the seed may change the roof's height, as a share of it. Its flare changes by three times that."
+          },
+          {
+            "id": "roof_flare",
+            "label": "Roof Flare",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the roof flattens towards its eaves, as a share of its height."
+          },
+          {
+            "id": "overhang",
+            "label": "Overhang",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres the eaves reach out before the wall. The gable ends reach three quarters of that."
+          },
+          {
+            "id": "tile_course",
+            "label": "Tile Course",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres of roof one course of tiles covers. 0 leaves a plain slab."
+          },
+          {
+            "id": "dormers",
+            "label": "Dormers",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Places for a dormer on each side of the roof."
+          },
+          {
+            "id": "chimneys",
+            "label": "Chimneys",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Places for a chimney stack near the ridge."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The roof with its gables, with the material slots Roof and Wall."
+          },
+          {
+            "id": "gable_bays",
+            "label": "Gable Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "The opening left in each gable where the roof has room for one, as a bay that Windows fills."
+          },
+          {
+            "id": "dormer_places",
+            "label": "Dormer Places",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "A point on the roof for the foot of every dormer's front, with the roof above it (house_rise) and the metres from it to the ridge (house_run)."
+          },
+          {
+            "id": "chimney_places",
+            "label": "Chimney Places",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "A point on the roof for every chimney stack, with the ridge's height (house_ridge)."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "roof_height": 3.6,
+          "roof_variation": 0.1,
+          "roof_flare": 0.08,
+          "overhang": 0.6,
+          "tile_course": 0.33,
+          "dormers": 3,
+          "chimneys": 1
+        }
+      },
+      {
+        "id": "windows",
+        "kind": "geometry-nodes.group.windows",
+        "label": "Windows",
+        "x": 800,
+        "y": 420,
+        "inputs": [
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The bays of a plan. Those already taken, as by Door, are left alone."
+          },
+          {
+            "id": "gable_bays",
+            "label": "Gable Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The openings a roof left in its gables, as Roof hands them on. Each gets the gable window, made its size."
+          },
+          {
+            "id": "window",
+            "label": "Window",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The window, as Window makes it. It keeps its width, and its height but for what the seed changes."
+          },
+          {
+            "id": "wide_window",
+            "label": "Wide Window",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The window of the bays that get a wide one. Without it they get the window."
+          },
+          {
+            "id": "gable_window",
+            "label": "Gable Window",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The window of the gables' openings. Without it they get the window."
+          },
+          {
+            "id": "windows",
+            "label": "Windows",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the front's and back's upper bays with a window."
+          },
+          {
+            "id": "gable_windows",
+            "label": "Gable Windows",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the gable sides' upper bays with a window."
+          },
+          {
+            "id": "wide_windows",
+            "label": "Wide Windows",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the upper windows that are wide. The seed gives a house more or fewer, at 0 none and at 1 all."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Every window in its bay, with the windows' material slots."
+          },
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "The bays, those with a window marked as taken (house_open) with their opening (house_pane, house_sill, house_head) and the width of its frame (house_frame)."
+          },
+          {
+            "id": "sills",
+            "label": "Sills",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "The bays and gable openings that got a window here, each a point at the middle of its sill."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "windows": 0.6,
+          "gable_windows": 0.36,
+          "wide_windows": 0.3
+        }
+      },
+      {
+        "id": "walls",
+        "kind": "geometry-nodes.group.walls",
+        "label": "Walls",
+        "x": 1180,
+        "y": 40,
+        "inputs": [
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The bays of a plan, after Door and Windows took theirs: where a bay is marked as taken, the wall is left open."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The walls up to the eaves, with the material slots Ground Wall and Wall."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          }
+        }
+      },
+      {
+        "id": "timber",
+        "kind": "geometry-nodes.group.timber-frame",
+        "label": "Timber Frame",
+        "x": 1180,
+        "y": 180,
+        "inputs": [
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The bays of a plan, after Door and Windows took theirs: the braces keep under a window's sill."
+          },
+          {
+            "id": "relief",
+            "label": "Relief",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the timbers stand out. 1 is a thirty-second of the floor height for a post."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The timbers, with the material slot Trim."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "relief": 1
+        }
+      },
+      {
+        "id": "stones",
+        "kind": "geometry-nodes.group.wall-stones",
+        "label": "Wall Stones",
+        "x": 1180,
+        "y": 350,
+        "inputs": [
+          {
+            "id": "bays",
+            "label": "Bays",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The bays of a plan, after Door and Windows took theirs."
+          },
+          {
+            "id": "stones",
+            "label": "Stones",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Stones to a square metre of blank ground-floor wall."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The stones, with the material slot Stone."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "stones": 1.2
+        }
+      },
+      {
+        "id": "boxes",
+        "kind": "geometry-nodes.group.flower-boxes",
+        "label": "Flower Boxes",
+        "x": 1180,
+        "y": 520,
+        "inputs": [
+          {
+            "id": "sills",
+            "label": "Sills",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The windows' sills, as Windows hands them on. Those of the ground floor and of the gables get no box."
+          },
+          {
+            "id": "flower_boxes",
+            "label": "Flower Boxes",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the upper windows with a flower box under them."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The boxes, with the material slots Planter, Leaves and Flowers."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          },
+          "flower_boxes": 0.45
+        }
+      },
+      {
+        "id": "dormers",
+        "kind": "geometry-nodes.group.dormers",
+        "label": "Dormers",
+        "x": 1180,
+        "y": 1360,
+        "inputs": [
+          {
+            "id": "places",
+            "label": "Places",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The places for dormers, as Roof hands them on."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The dormers, with the material slots Wall, Dormer Roof, Frame and Glass."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          }
+        }
+      },
+      {
+        "id": "chimneys",
+        "kind": "geometry-nodes.group.chimneys",
+        "label": "Chimneys",
+        "x": 1180,
+        "y": 1500,
+        "inputs": [
+          {
+            "id": "places",
+            "label": "Places",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The places for chimneys, as Roof hands them on."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The stacks, with the material slot Chimney."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          }
+        }
+      },
+      {
+        "id": "house",
+        "kind": "geometry-nodes.group.join-parts",
+        "label": "House",
+        "x": 1560,
+        "y": 600,
+        "inputs": [
+          {
+            "id": "part_1",
+            "label": "Part 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_2",
+            "label": "Part 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_3",
+            "label": "Part 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_4",
+            "label": "Part 4",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_5",
+            "label": "Part 5",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_6",
+            "label": "Part 6",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_7",
+            "label": "Part 7",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_8",
+            "label": "Part 8",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_9",
+            "label": "Part 9",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          },
+          {
+            "id": "part_10",
+            "label": "Part 10",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A part's mesh, as a part group of this family hands it on. An unused input adds nothing."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The building, with a material slot per part: Wall, Ground Wall, Frame, Glass, Door, Trim, Stone, Planter, Leaves, Flowers, Roof, Dormer Roof, Chimney, Shutter."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
+            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "plan-bays-door-bays",
+        "sourceNodeId": "plan",
+        "sourcePortId": "bays",
+        "targetNodeId": "door",
+        "targetPortId": "bays"
+      },
+      {
+        "id": "plan-eaves-roof-eaves",
+        "sourceNodeId": "plan",
+        "sourcePortId": "eaves",
+        "targetNodeId": "roof",
+        "targetPortId": "eaves"
+      },
+      {
+        "id": "door-bays-windows-bays",
+        "sourceNodeId": "door",
+        "sourcePortId": "bays",
+        "targetNodeId": "windows",
+        "targetPortId": "bays"
+      },
+      {
+        "id": "roof-gable_bays-windows-gable_bays",
+        "sourceNodeId": "roof",
+        "sourcePortId": "gable_bays",
+        "targetNodeId": "windows",
+        "targetPortId": "gable_bays"
+      },
+      {
+        "id": "window-mesh-windows-window",
+        "sourceNodeId": "window",
+        "sourcePortId": "mesh",
+        "targetNodeId": "windows",
+        "targetPortId": "window"
+      },
+      {
+        "id": "wide-window-mesh-windows-wide_window",
+        "sourceNodeId": "wide-window",
+        "sourcePortId": "mesh",
+        "targetNodeId": "windows",
+        "targetPortId": "wide_window"
+      },
+      {
+        "id": "gable-window-mesh-windows-gable_window",
+        "sourceNodeId": "gable-window",
+        "sourcePortId": "mesh",
+        "targetNodeId": "windows",
+        "targetPortId": "gable_window"
+      },
+      {
+        "id": "windows-bays-walls-bays",
+        "sourceNodeId": "windows",
+        "sourcePortId": "bays",
+        "targetNodeId": "walls",
+        "targetPortId": "bays"
+      },
+      {
+        "id": "windows-bays-timber-bays",
+        "sourceNodeId": "windows",
+        "sourcePortId": "bays",
+        "targetNodeId": "timber",
+        "targetPortId": "bays"
+      },
+      {
+        "id": "windows-bays-stones-bays",
+        "sourceNodeId": "windows",
+        "sourcePortId": "bays",
+        "targetNodeId": "stones",
+        "targetPortId": "bays"
+      },
+      {
+        "id": "windows-sills-boxes-sills",
+        "sourceNodeId": "windows",
+        "sourcePortId": "sills",
+        "targetNodeId": "boxes",
+        "targetPortId": "sills"
+      },
+      {
+        "id": "roof-dormer_places-dormers-places",
+        "sourceNodeId": "roof",
+        "sourcePortId": "dormer_places",
+        "targetNodeId": "dormers",
+        "targetPortId": "places"
+      },
+      {
+        "id": "roof-chimney_places-chimneys-places",
+        "sourceNodeId": "roof",
+        "sourcePortId": "chimney_places",
+        "targetNodeId": "chimneys",
+        "targetPortId": "places"
+      },
+      {
+        "id": "walls-mesh-house-part_1",
+        "sourceNodeId": "walls",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_1"
+      },
+      {
+        "id": "door-mesh-house-part_2",
+        "sourceNodeId": "door",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_2"
+      },
+      {
+        "id": "windows-mesh-house-part_3",
+        "sourceNodeId": "windows",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_3"
+      },
+      {
+        "id": "timber-mesh-house-part_4",
+        "sourceNodeId": "timber",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_4"
+      },
+      {
+        "id": "stones-mesh-house-part_5",
+        "sourceNodeId": "stones",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_5"
+      },
+      {
+        "id": "boxes-mesh-house-part_6",
+        "sourceNodeId": "boxes",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_6"
+      },
+      {
+        "id": "roof-mesh-house-part_7",
+        "sourceNodeId": "roof",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_7"
+      },
+      {
+        "id": "dormers-mesh-house-part_8",
+        "sourceNodeId": "dormers",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_8"
+      },
+      {
+        "id": "chimneys-mesh-house-part_9",
+        "sourceNodeId": "chimneys",
+        "sourcePortId": "mesh",
+        "targetNodeId": "house",
+        "targetPortId": "part_9"
+      }
+    ]
+  },
+  "documentId": "house",
+  "documentName": "House"
+}

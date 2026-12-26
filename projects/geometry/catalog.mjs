@@ -306,6 +306,39 @@ export function reviewGeometryDocument(document, catalog) {
 const sameJson = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
+ * The saved graph of a list: `{ id, name, exportedAt, nodes: [{ id, group, label?, x, y, settings? }], connections:
+ * [["node.output", "node.input"]] }`. Every node is its library group as the palette adds it today, with the list's
+ * settings on top of the group's defaults. A group, setting, node or port the library or the list does not have is an
+ * error that names it, and so is a connection the geometry kinds refuse.
+ */
+export function graphFromList(list, catalog) {
+  const nodes = list.nodes.map(({ id, group, label, x, y, settings = {} }) => {
+    const template = catalog.templates.find(item => item.kind === groupKind(group));
+    if (!template) throw new Error(`${id}: the Geometry Nodes library has no group ${group} that Studio can run`);
+    const known = Object.keys(template.data).filter(key => key !== libraryKey);
+    for (const key of Object.keys(settings)) if (!known.includes(key)) throw new Error(`${id}: ${group} has no setting ${key}; it has ${known.join(', ')}`);
+    return { id, kind: template.kind, label: label ?? template.label, x, y, inputs: structuredClone(template.inputs), outputs: structuredClone(template.outputs),
+      data: { ...structuredClone(template.data), ...settings } };
+  });
+  if (new Set(nodes.map(node => node.id)).size !== nodes.length) throw new Error('The list names two nodes alike');
+  const port = (end, side) => {
+    const at = end.lastIndexOf('.'), id = end.slice(0, at), name = end.slice(at + 1);
+    const node = nodes.find(item => item.id === id);
+    if (!node) throw new Error(`The list has no node ${id} for the connection ${end}`);
+    if (!node[side].some(item => item.id === name)) throw new Error(`${id} has no ${side === 'inputs' ? 'input' : 'output'} ${name}; it has ${node[side].map(item => item.id).join(', ')}`);
+    return [id, name];
+  };
+  const edges = list.connections.map(([from, to]) => {
+    const [sourceNodeId, sourcePortId] = port(from, 'outputs'), [targetNodeId, targetPortId] = port(to, 'inputs');
+    return { id: `${from}-${to}`.replace(/[^A-Za-z0-9_-]+/g, '-'), sourceNodeId, sourcePortId, targetNodeId, targetPortId };
+  });
+  const document = { nodes, edges };
+  const refused = geometryConnectionErrors(document, catalog);
+  if (refused.length) throw new Error(refused.join('\n'));
+  return { format: '@moritzbrantner/workflow-editor/document', version: 1, exportedAt: list.exportedAt, document, documentId: list.id, documentName: list.name };
+}
+
+/**
  * A copy of `document` in which the node `id` is the library group `kind` as the palette would add it today: its
  * current ports, defaults and library record, with the old node's settings (`to.keep`) and then `to.settings` on top.
  * Place, id and label stay unless `to.id` or `to.label` say otherwise. A connection stays on the port with the same ID, or moves to the one `to.ports` names for

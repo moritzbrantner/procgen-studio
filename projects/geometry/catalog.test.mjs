@@ -6,7 +6,7 @@
 import { expect, test } from 'bun:test';
 import {
   catalogNotices, createGeometryCatalog, geometryBadge, geometryCatalogSource, geometryConnectionErrors, geometryKindAccepts, geometryKinds,
-  geometryPortType, groupKind, groupRequest, isGeometryPort, libraryKey, outputStem, replaceGeometryNode, reviewGeometryDocument, socketKey, starterKind,
+  geometryPortType, graphFromList, groupKind, groupRequest, isGeometryPort, libraryKey, outputStem, replaceGeometryNode, reviewGeometryDocument, socketKey, starterKind,
   untypedGeometryType, upgradeGeometryDocument,
 } from './catalog.mjs';
 
@@ -450,4 +450,30 @@ test('a saved node changes over to another group as the palette adds it, with it
   expect(() => replaceGeometryNode(saved.document, catalog, 'missing', streetPath)).toThrow('The graph has no node missing');
   expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', groupKind('French House'))).toThrow('has no group geometry-nodes.group.french-house that Studio can run');
   expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', starterKind)).toThrow('has no group geometry.starter');
+});
+
+test('a list of nodes and connections becomes the graph the palette would build', () => {
+  const list = {
+    id: 'rail', name: 'Rail', exportedAt: '2026-12-25T00:00:00.000Z',
+    nodes: [{ id: 'spiral', group: 'Spiral', x: 10, y: 20, settings: { turns: 3 } }, { id: 'tube', group: 'Curve to Mesh', label: 'Rail', x: 300, y: 20 }],
+    connections: [['spiral.curve', 'tube.curve']],
+  };
+  const file = graphFromList(list, catalog), spiralKind = groupKind('Spiral');
+  expect(file).toMatchObject({ format: '@moritzbrantner/workflow-editor/document', version: 1, exportedAt: list.exportedAt, documentId: 'rail', documentName: 'Rail' });
+  const [spiral, tube] = file.document.nodes;
+  expect(spiral).toEqual({ id: 'spiral', kind: spiralKind, label: 'Spiral', x: 10, y: 20, inputs: template(spiralKind).inputs, outputs: template(spiralKind).outputs,
+    data: { ...template(spiralKind).data, turns: 3 } });
+  expect(template(spiralKind).data.turns).not.toBe(3);
+  expect([tube.label, tube.data]).toEqual(['Rail', template(curveToMesh).data]);
+  expect(file.document.edges).toEqual([{ id: 'spiral-curve-tube-curve', sourceNodeId: 'spiral', sourcePortId: 'curve', targetNodeId: 'tube', targetPortId: 'curve' }]);
+  expect(reviewGeometryDocument(file.document, catalog)).toEqual({ errors: [], notices: [] });
+  // Negative controls: what the library or the list does not have is named, and so is a connection the kinds refuse.
+  const wrong = change => () => { const copy = structuredClone(list); change(copy); return graphFromList(copy, catalog); };
+  expect(wrong(copy => { copy.nodes[0].group = 'Helix'; })).toThrow('spiral: the Geometry Nodes library has no group Helix');
+  expect(wrong(copy => { copy.nodes[0].settings = { twist: 1 }; })).toThrow('spiral: Spiral has no setting twist; it has start_radius');
+  expect(wrong(copy => { copy.connections = [['spiral.mesh', 'tube.curve']]; })).toThrow('spiral has no output mesh; it has curve');
+  expect(wrong(copy => { copy.connections = [['spring.curve', 'tube.curve']]; })).toThrow('The list has no node spring');
+  expect(wrong(copy => { copy.nodes[1].id = 'spiral'; })).toThrow('The list names two nodes alike');
+  expect(wrong(copy => { copy.nodes.push({ id: 'again', group: 'Curve to Mesh', x: 0, y: 0 }); copy.connections.push(['tube.mesh', 'again.curve']); }))
+    .toThrow('Incompatible geometry connection: Rail (tube) → Mesh (geometry · mesh) cannot feed Curve to Mesh (again) → Curve (geometry · curve)');
 });
