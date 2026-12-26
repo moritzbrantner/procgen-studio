@@ -94,14 +94,7 @@ Seconds from committing a value to the new picture, in Chromium with software re
 
 About 0.5 s of each is the browser: the pane waits 0.12 s for further edits, loads the files and draws them without a graphics card here. The producer's own time for a later Town House is 0.1 s. A node that reads a house-sized mesh spends 0.5 to 0.8 s reading it ([asset-tooling#1452](https://github.com/moritzbrantner/asset-tooling/issues/1452)).
 
-The preview needs an Asset Tooling checkout with the preview session ([asset-tooling#1454](https://github.com/moritzbrantner/asset-tooling/pull/1454), `b83ebc1e` or later). With an older one the editor offers no preview. The revision pinned in `producers.json` is older: moving the pin past asset-tooling#1424 also needs Garden's Chair node refreshed, which [#105](https://github.com/moritzbrantner/procgen-studio/pull/105) does. Until the pin moves, pass a newer checkout:
-
-```sh
-ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
-  --asset-tooling /path/to/asset-tooling --out ../artifacts/geometry --port 4786
-```
-
-For the same reason `bun run integration` leaves `preview` out until it is named: `GEOMETRY_ASSET_TOOLING=/path/to/asset-tooling bun run integration preview`.
+The preview needs an Asset Tooling checkout with the preview session ([asset-tooling#1454](https://github.com/moritzbrantner/asset-tooling/pull/1454), `b83ebc1e` or later). The revision pinned in `producers.json` has it. With an older checkout, named with `--asset-tooling`, the editor offers no preview.
 
 There is no switch on the node itself yet: Workflow Editor's workbench gives a project the inspector, the palette entry and the document and selection changes, and no place to draw on a node.
 
@@ -389,7 +382,7 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs studio --project projects/geometry/pro
   --workflow projects/geometry/house.workflow.json --out ../artifacts/house
 ```
 
-The part groups are in Asset Tooling since [moritzbrantner/asset-tooling#1456](https://github.com/moritzbrantner/asset-tooling/pull/1456). Until `producers.json` pins a revision that has them, pass a checkout that does with `--asset-tooling`.
+The part groups are in Asset Tooling since [moritzbrantner/asset-tooling#1456](https://github.com/moritzbrantner/asset-tooling/pull/1456), whose merge `producers.json` pins.
 
 | Node | What it does | What to try |
 | --- | --- | --- |
