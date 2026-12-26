@@ -1,6 +1,6 @@
 # Game parts
 
-The fourteen editable Geometry workflows share seven Blender groups. Each graph makes several independently reusable assemblies. For example, take the ladder and its brackets from Access on the tower, or use the drum's Vessel without its closure. Cut Stock and Turned Stock take local dimensions, taper, orientation and finish. Repeat Part makes a row at a fixed pitch. Fit Parts joins up to twelve pieces. Part Bounds follows the input in assembly space.
+The 21 editable Geometry workflows share seven Blender groups. Each graph makes several independently reusable assemblies. For example, take the ladder and its brackets from Access on the tower, or use the drum's Vessel without its closure. Cut Stock and Turned Stock take local dimensions, taper, orientation and finish. Repeat Part makes a row at a fixed pitch. Fit Parts joins up to twelve pieces. Part Bounds follows the input in assembly space.
 
 | Graph | Display triangles | Collision | Hit | Hurt |
 | --- | ---: | --- | --- | --- |
@@ -18,6 +18,19 @@ The fourteen editable Geometry workflows share seven Blender groups. Each graph 
 | [Railhead block semaphore](railhead-signal.workflow.json) | 388 | Mast | | |
 | [Shade clock](shade-clock.workflow.json) | 492 | Cabinet | | |
 | [Siege wheel](siege-wheel.workflow.json) | 480 | Tyre cylinder | | Hub assembly |
+| [Crusader round shield](crusader-shield.workflow.json) | 476 | Board cylinder | | Board cylinder |
+| [Dustline open container](dustline-container.workflow.json) | 408 | Two walls, floor, roof and rear | | Rear bulkhead |
+| [Household chair](household-chair.workflow.json) | 228 | Seat, legs, stretchers and back | | |
+| [Race Master finish](race-master-finish.workflow.json) | 352 | Pylons and span | | |
+| [Railhead buffer stop](railhead-buffers.workflow.json) | 344 | Trestle, stop and buffers | | |
+| [Shade workshop arch](shade-arch.workflow.json) | 264 | Piers, shoulders and crown | | |
+| [Siege gatehouse](siege-gate.workflow.json) | 440 | Towers, arch and parapet | | Arch ring |
+
+## Leave a path through an assembly
+
+For an open prop, feed one Part Bounds node per solid section into Fit Parts. Give that final node the ID `collision`. In parts.json, `shape: "compound"` means to use each entry in `boxes` at the same local pivot. The outer min/max are for broad-phase queries only. A single enclosing box blocks the opening. The exporter rejects direct display pieces in a compound proxy.
+
+The gantry keeps 15.1 m between its posts and 7.35 m under its span. The container opens towards glTF +Z. The chair seat is 0.46 m high. The gatehouse retains a 2.4 m wide entrance under a conservative flat arch proxy. The shoulder boxes on the workshop arch also include space outside the diagonal edges. The shield uses Wheel Bounds for both blocking and damage reception. Its 0.33 m radius excludes the grip and boss.
 
 ## Circular patterns and wheels
 
@@ -43,11 +56,12 @@ for graph in "$parts"/*.workflow.json; do
   run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs --workflow "$graph" --out ../cache) || exit 1
   bun ../asset-tooling/scripts/finish-stock.ts "$run" "../models/$game" || exit 1
 done
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --python-exit-code 1 -P scripts/stock-thumbnails.py -- ../models
 "$ASSET_TOOLING_BLENDER" -b --python-exit-code 1 -P scripts/stock-blend.py -- ../asset-tooling ../models ../GameParts.blend
 bun test ./test/game-parts.integration.mjs
 ```
 
-In Blender select a display object and open Geometry Nodes. The other objects in its collection are hidden wireframes. Toggle their eye icons to inspect them. They read the same tree. Object locations only space the models for inspection. Use Material Preview to see the packed maps. Studio files remain the rebuild source. Blender edits stay in the blend.
+Each assembly is a collection asset with a rendered thumbnail and a pivot independent of the inspection layout. In the Asset Browser choose Current File or add a folder containing GameParts.blend to your asset libraries. Drag a collection into a scene for reuse. To edit the original, select a display object and open Geometry Nodes. The other objects in its collection are hidden wireframes. Toggle their monitor icons to inspect them. They read the same tree. Object locations only space the models for inspection. Use Material Preview to see the packed maps. Studio files remain the rebuild source. Blender edits stay in the blend.
 
 ## Extend and verify
 

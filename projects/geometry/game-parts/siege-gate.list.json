@@ -1,0 +1,1057 @@
+{
+  "id": "siege-gate",
+  "name": "Stone gatehouse",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "left-pier",
+      "label": "Left Pier",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.9,
+          1.2,
+          2.61
+        ],
+        "centre": [
+          -1.65,
+          0,
+          1.305
+        ],
+        "finish": 4,
+        "tile": 1.85,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-plinth",
+      "label": "Left Plinth",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.9,
+          1.34,
+          0.285
+        ],
+        "centre": [
+          -1.65,
+          0,
+          0.1425
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-impost",
+      "label": "Left Impost",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.9,
+          1.32,
+          0.16
+        ],
+        "centre": [
+          -1.65,
+          0,
+          2.425
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-wallhead",
+      "label": "Left Wallhead",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.7,
+          1.2,
+          1.13
+        ],
+        "centre": [
+          -1.75,
+          0,
+          3.061
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-tower",
+      "label": "Left Tower",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "left-banner",
+      "label": "Left Banner",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.45,
+          0.065,
+          1.31
+        ],
+        "centre": [
+          -1.65,
+          -0.63,
+          1.49
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-stripe",
+      "label": "Left Stripe",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.102,
+          0.074,
+          1.31
+        ],
+        "centre": [
+          -1.65,
+          -0.637,
+          1.49
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-rod",
+      "label": "Left Rod",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.075,
+          0.075,
+          0.674
+        ],
+        "centre": [
+          -1.65,
+          -0.664,
+          2.15
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "left-standard",
+      "label": "Left Standard",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1605,
+      "settings": {}
+    },
+    {
+      "id": "right-pier",
+      "label": "Right Pier",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.9,
+          1.2,
+          2.61
+        ],
+        "centre": [
+          1.65,
+          0,
+          1.305
+        ],
+        "finish": 4,
+        "tile": 1.85,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-plinth",
+      "label": "Right Plinth",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.9,
+          1.34,
+          0.285
+        ],
+        "centre": [
+          1.65,
+          0,
+          0.1425
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-impost",
+      "label": "Right Impost",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.9,
+          1.32,
+          0.16
+        ],
+        "centre": [
+          1.65,
+          0,
+          2.425
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-wallhead",
+      "label": "Right Wallhead",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          0.7,
+          1.2,
+          1.13
+        ],
+        "centre": [
+          1.75,
+          0,
+          3.061
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-tower",
+      "label": "Right Tower",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2775,
+      "settings": {}
+    },
+    {
+      "id": "right-banner",
+      "label": "Right Banner",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          0.45,
+          0.065,
+          1.31
+        ],
+        "centre": [
+          1.65,
+          -0.63,
+          1.49
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-stripe",
+      "label": "Right Stripe",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4725,
+      "settings": {
+        "size": [
+          0.102,
+          0.074,
+          1.31
+        ],
+        "centre": [
+          1.65,
+          -0.637,
+          1.49
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-rod",
+      "label": "Right Rod",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 5115,
+      "settings": {
+        "size": [
+          0.075,
+          0.075,
+          0.674
+        ],
+        "centre": [
+          1.65,
+          -0.664,
+          2.15
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "right-standard",
+      "label": "Right Standard",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 4335,
+      "settings": {}
+    },
+    {
+      "id": "voussoir-0",
+      "label": "Voussoir 0",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 5505,
+      "settings": {
+        "size": [
+          0.402,
+          1.04,
+          0.393
+        ],
+        "centre": [
+          -1.2108610547224676,
+          0,
+          2.8382456632180033
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1.262,
+        "rotation": [
+          0,
+          -0.7948244725728105,
+          0
+        ]
+      }
+    },
+    {
+      "id": "voussoir-1",
+      "label": "Voussoir 1",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 5895,
+      "settings": {
+        "size": [
+          0.402,
+          1.04,
+          0.393
+        ],
+        "centre": [
+          -0.8574660217112444,
+          0,
+          3.113852544353662
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1.262,
+        "rotation": [
+          0,
+          -0.529882981715207,
+          0
+        ]
+      }
+    },
+    {
+      "id": "voussoir-2",
+      "label": "Voussoir 2",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 6285,
+      "settings": {
+        "size": [
+          0.402,
+          1.04,
+          0.393
+        ],
+        "centre": [
+          -0.4442332768400018,
+          0,
+          3.2873054222557236
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1.262,
+        "rotation": [
+          0,
+          -0.2649414908576035,
+          0
+        ]
+      }
+    },
+    {
+      "id": "voussoir-3",
+      "label": "Voussoir 3",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 6675,
+      "settings": {
+        "size": [
+          0.402,
+          1.04,
+          0.5
+        ],
+        "centre": [
+          0.0,
+          0,
+          3.4
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1.3333333333333333,
+        "rotation": [
+          0,
+          0.0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "voussoir-4",
+      "label": "Voussoir 4",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 7065,
+      "settings": {
+        "size": [
+          0.402,
+          1.04,
+          0.393
+        ],
+        "centre": [
+          0.4442332768400018,
+          0,
+          3.2873054222557236
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1.262,
+        "rotation": [
+          0,
+          0.2649414908576035,
+          0
+        ]
+      }
+    },
+    {
+      "id": "voussoir-5",
+      "label": "Voussoir 5",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 7455,
+      "settings": {
+        "size": [
+          0.402,
+          1.04,
+          0.393
+        ],
+        "centre": [
+          0.8574660217112444,
+          0,
+          3.113852544353662
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1.262,
+        "rotation": [
+          0,
+          0.529882981715207,
+          0
+        ]
+      }
+    },
+    {
+      "id": "voussoir-6",
+      "label": "Voussoir 6",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 7845,
+      "settings": {
+        "size": [
+          0.402,
+          1.04,
+          0.393
+        ],
+        "centre": [
+          1.2108610547224676,
+          0,
+          2.8382456632180033
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1.262,
+        "rotation": [
+          0,
+          0.7948244725728105,
+          0
+        ]
+      }
+    },
+    {
+      "id": "arch-ring",
+      "label": "Arch Ring",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 5505,
+      "settings": {}
+    },
+    {
+      "id": "west-fill-0",
+      "label": "West Fill 0",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 8235,
+      "settings": {
+        "size": [
+          0.485,
+          0.97,
+          0.387
+        ],
+        "centre": [
+          -0.3775,
+          0,
+          3.3865
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-fill-1",
+      "label": "West Fill 1",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 8625,
+      "settings": {
+        "size": [
+          0.32999999999999996,
+          0.97,
+          0.5129999999999999
+        ],
+        "centre": [
+          -0.7849999999999999,
+          0,
+          3.3235
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-fill-2",
+      "label": "West Fill 2",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 9015,
+      "settings": {
+        "size": [
+          0.26,
+          0.97,
+          0.71
+        ],
+        "centre": [
+          -1.08,
+          0,
+          3.225
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-fill-3",
+      "label": "West Fill 3",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 9405,
+      "settings": {
+        "size": [
+          0.19999999999999996,
+          0.97,
+          0.94
+        ],
+        "centre": [
+          -1.31,
+          0,
+          3.1100000000000003
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-fill-0",
+      "label": "East Fill 0",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 9795,
+      "settings": {
+        "size": [
+          0.485,
+          0.97,
+          0.387
+        ],
+        "centre": [
+          0.3775,
+          0,
+          3.3865
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-fill-1",
+      "label": "East Fill 1",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 10185,
+      "settings": {
+        "size": [
+          0.32999999999999996,
+          0.97,
+          0.5129999999999999
+        ],
+        "centre": [
+          0.7849999999999999,
+          0,
+          3.3235
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-fill-2",
+      "label": "East Fill 2",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 10575,
+      "settings": {
+        "size": [
+          0.26,
+          0.97,
+          0.71
+        ],
+        "centre": [
+          1.08,
+          0,
+          3.225
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-fill-3",
+      "label": "East Fill 3",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 10965,
+      "settings": {
+        "size": [
+          0.19999999999999996,
+          0.97,
+          0.94
+        ],
+        "centre": [
+          1.31,
+          0,
+          3.1100000000000003
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "spandrels",
+      "label": "Spandrels",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 8235,
+      "settings": {}
+    },
+    {
+      "id": "coping",
+      "label": "Coping",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 11355,
+      "settings": {
+        "size": [
+          4.2,
+          1.31,
+          0.21
+        ],
+        "centre": [
+          0,
+          0,
+          3.655
+        ],
+        "finish": 4,
+        "tile": 1.25,
+        "taper": 1
+      }
+    },
+    {
+      "id": "merlon",
+      "label": "Merlon",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 11745,
+      "settings": {
+        "size": [
+          0.58,
+          1.22,
+          0.5
+        ],
+        "centre": [
+          -1.8,
+          0,
+          4
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "merlon-row",
+      "label": "Merlon Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 11745,
+      "settings": {
+        "count": 4,
+        "pitch": [
+          1.2,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "parapet",
+      "label": "Parapet",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 11355,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 5967,
+      "settings": {}
+    },
+    {
+      "id": "left-tower-box",
+      "label": "Left Tower Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "right-tower-box",
+      "label": "Right Tower Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 390,
+      "settings": {}
+    },
+    {
+      "id": "arch-ring-box",
+      "label": "Arch Ring Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 600,
+      "settings": {}
+    },
+    {
+      "id": "parapet-box",
+      "label": "Parapet Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 810,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Fit Parts",
+      "x": 2030,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "hurt",
+      "label": "Hurt",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1070,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "left-pier.mesh",
+      "left-tower.piece_1"
+    ],
+    [
+      "left-plinth.mesh",
+      "left-tower.piece_2"
+    ],
+    [
+      "left-impost.mesh",
+      "left-tower.piece_3"
+    ],
+    [
+      "left-wallhead.mesh",
+      "left-tower.piece_4"
+    ],
+    [
+      "left-banner.mesh",
+      "left-standard.piece_1"
+    ],
+    [
+      "left-stripe.mesh",
+      "left-standard.piece_2"
+    ],
+    [
+      "left-rod.mesh",
+      "left-standard.piece_3"
+    ],
+    [
+      "right-pier.mesh",
+      "right-tower.piece_1"
+    ],
+    [
+      "right-plinth.mesh",
+      "right-tower.piece_2"
+    ],
+    [
+      "right-impost.mesh",
+      "right-tower.piece_3"
+    ],
+    [
+      "right-wallhead.mesh",
+      "right-tower.piece_4"
+    ],
+    [
+      "right-banner.mesh",
+      "right-standard.piece_1"
+    ],
+    [
+      "right-stripe.mesh",
+      "right-standard.piece_2"
+    ],
+    [
+      "right-rod.mesh",
+      "right-standard.piece_3"
+    ],
+    [
+      "voussoir-0.mesh",
+      "arch-ring.piece_1"
+    ],
+    [
+      "voussoir-1.mesh",
+      "arch-ring.piece_2"
+    ],
+    [
+      "voussoir-2.mesh",
+      "arch-ring.piece_3"
+    ],
+    [
+      "voussoir-3.mesh",
+      "arch-ring.piece_4"
+    ],
+    [
+      "voussoir-4.mesh",
+      "arch-ring.piece_5"
+    ],
+    [
+      "voussoir-5.mesh",
+      "arch-ring.piece_6"
+    ],
+    [
+      "voussoir-6.mesh",
+      "arch-ring.piece_7"
+    ],
+    [
+      "west-fill-0.mesh",
+      "spandrels.piece_1"
+    ],
+    [
+      "west-fill-1.mesh",
+      "spandrels.piece_2"
+    ],
+    [
+      "west-fill-2.mesh",
+      "spandrels.piece_3"
+    ],
+    [
+      "west-fill-3.mesh",
+      "spandrels.piece_4"
+    ],
+    [
+      "east-fill-0.mesh",
+      "spandrels.piece_5"
+    ],
+    [
+      "east-fill-1.mesh",
+      "spandrels.piece_6"
+    ],
+    [
+      "east-fill-2.mesh",
+      "spandrels.piece_7"
+    ],
+    [
+      "east-fill-3.mesh",
+      "spandrels.piece_8"
+    ],
+    [
+      "merlon.mesh",
+      "merlon-row.part"
+    ],
+    [
+      "coping.mesh",
+      "parapet.piece_1"
+    ],
+    [
+      "merlon-row.mesh",
+      "parapet.piece_2"
+    ],
+    [
+      "left-tower.mesh",
+      "display.piece_1"
+    ],
+    [
+      "left-standard.mesh",
+      "display.piece_2"
+    ],
+    [
+      "right-tower.mesh",
+      "display.piece_3"
+    ],
+    [
+      "right-standard.mesh",
+      "display.piece_4"
+    ],
+    [
+      "arch-ring.mesh",
+      "display.piece_5"
+    ],
+    [
+      "spandrels.mesh",
+      "display.piece_6"
+    ],
+    [
+      "parapet.mesh",
+      "display.piece_7"
+    ],
+    [
+      "left-tower.mesh",
+      "left-tower-box.part"
+    ],
+    [
+      "right-tower.mesh",
+      "right-tower-box.part"
+    ],
+    [
+      "arch-ring.mesh",
+      "arch-ring-box.part"
+    ],
+    [
+      "parapet.mesh",
+      "parapet-box.part"
+    ],
+    [
+      "left-tower-box.mesh",
+      "collision.piece_1"
+    ],
+    [
+      "right-tower-box.mesh",
+      "collision.piece_2"
+    ],
+    [
+      "arch-ring-box.mesh",
+      "collision.piece_3"
+    ],
+    [
+      "parapet-box.mesh",
+      "collision.piece_4"
+    ],
+    [
+      "arch-ring.mesh",
+      "hurt.part"
+    ]
+  ]
+}

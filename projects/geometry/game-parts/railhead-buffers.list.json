@@ -1,0 +1,572 @@
+{
+  "id": "railhead-buffers",
+  "name": "Timber buffer stop",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "post",
+      "label": "Post",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.4,
+          0.4,
+          2.9
+        ],
+        "centre": [
+          0,
+          -1.25,
+          1.45
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "post-row",
+      "label": "Post Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 45,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          2.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "shoe",
+      "label": "Shoe",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          3.4,
+          0.52,
+          0.24
+        ],
+        "centre": [
+          0.98,
+          -1.25,
+          0.12
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "shoe-row",
+      "label": "Shoe Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 435,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          2.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "brace",
+      "label": "Brace",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.32,
+          0.32,
+          3.25
+        ],
+        "centre": [
+          1.25,
+          -1.25,
+          1.35
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          -0.7853981633974483,
+          0
+        ]
+      }
+    },
+    {
+      "id": "brace-row",
+      "label": "Brace Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 825,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          2.5,
+          0
+        ]
+      }
+    },
+    {
+      "id": "tie",
+      "label": "Tie",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.35,
+          3.04,
+          0.23
+        ],
+        "centre": [
+          2.39,
+          0,
+          0.31
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "trestle",
+      "label": "Trestle",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "crossbar",
+      "label": "Crossbar",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.4,
+          3.9,
+          0.7
+        ],
+        "centre": [
+          -0.4,
+          0,
+          2.3
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "plate",
+      "label": "Plate",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.06,
+          0.8,
+          0.41
+        ],
+        "centre": [
+          -0.605,
+          0,
+          2.3
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "end-strap",
+      "label": "End Strap",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.43,
+          0.14,
+          0.735
+        ],
+        "centre": [
+          -0.4,
+          -1.765,
+          2.3
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "end-strap-row",
+      "label": "End Strap Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2385,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          3.53,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stop",
+      "label": "Stop",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1605,
+      "settings": {}
+    },
+    {
+      "id": "piston",
+      "label": "Piston",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.37,
+          0.37,
+          0.45
+        ],
+        "centre": [
+          -0.81,
+          -1.125,
+          2.3
+        ],
+        "finish": 5,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "piston-row",
+      "label": "Piston Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2775,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          2.25,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pad",
+      "label": "Pad",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.72,
+          0.72,
+          0.135
+        ],
+        "centre": [
+          -1.09,
+          -1.125,
+          2.3
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pad-row",
+      "label": "Pad Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 3165,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          2.25,
+          0
+        ]
+      }
+    },
+    {
+      "id": "buffers",
+      "label": "Buffers",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2775,
+      "settings": {}
+    },
+    {
+      "id": "lantern",
+      "label": "Lantern",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.34,
+          0.34,
+          0.44
+        ],
+        "centre": [
+          -0.4,
+          0,
+          2.86
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8
+      }
+    },
+    {
+      "id": "lens",
+      "label": "Lens",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          0.192,
+          0.192,
+          0.07
+        ],
+        "centre": [
+          -0.56,
+          0,
+          2.89
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "cowl",
+      "label": "Cowl",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          0.4,
+          0.4,
+          0.136
+        ],
+        "centre": [
+          -0.4,
+          0,
+          3.134
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 0.35,
+        "sides": 8
+      }
+    },
+    {
+      "id": "light",
+      "label": "Light",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3555,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 2262,
+      "settings": {}
+    },
+    {
+      "id": "trestle-box",
+      "label": "Trestle Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "stop-box",
+      "label": "Stop Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 390,
+      "settings": {}
+    },
+    {
+      "id": "buffers-box",
+      "label": "Buffers Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 600,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Fit Parts",
+      "x": 2030,
+      "y": 180,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "post.mesh",
+      "post-row.part"
+    ],
+    [
+      "shoe.mesh",
+      "shoe-row.part"
+    ],
+    [
+      "brace.mesh",
+      "brace-row.part"
+    ],
+    [
+      "post-row.mesh",
+      "trestle.piece_1"
+    ],
+    [
+      "shoe-row.mesh",
+      "trestle.piece_2"
+    ],
+    [
+      "brace-row.mesh",
+      "trestle.piece_3"
+    ],
+    [
+      "tie.mesh",
+      "trestle.piece_4"
+    ],
+    [
+      "end-strap.mesh",
+      "end-strap-row.part"
+    ],
+    [
+      "crossbar.mesh",
+      "stop.piece_1"
+    ],
+    [
+      "plate.mesh",
+      "stop.piece_2"
+    ],
+    [
+      "end-strap-row.mesh",
+      "stop.piece_3"
+    ],
+    [
+      "piston.mesh",
+      "piston-row.part"
+    ],
+    [
+      "pad.mesh",
+      "pad-row.part"
+    ],
+    [
+      "piston-row.mesh",
+      "buffers.piece_1"
+    ],
+    [
+      "pad-row.mesh",
+      "buffers.piece_2"
+    ],
+    [
+      "lantern.mesh",
+      "light.piece_1"
+    ],
+    [
+      "lens.mesh",
+      "light.piece_2"
+    ],
+    [
+      "cowl.mesh",
+      "light.piece_3"
+    ],
+    [
+      "trestle.mesh",
+      "display.piece_1"
+    ],
+    [
+      "stop.mesh",
+      "display.piece_2"
+    ],
+    [
+      "buffers.mesh",
+      "display.piece_3"
+    ],
+    [
+      "light.mesh",
+      "display.piece_4"
+    ],
+    [
+      "trestle.mesh",
+      "trestle-box.part"
+    ],
+    [
+      "stop.mesh",
+      "stop-box.part"
+    ],
+    [
+      "buffers.mesh",
+      "buffers-box.part"
+    ],
+    [
+      "trestle-box.mesh",
+      "collision.piece_1"
+    ],
+    [
+      "stop-box.mesh",
+      "collision.piece_2"
+    ],
+    [
+      "buffers-box.mesh",
+      "collision.piece_3"
+    ]
+  ]
+}

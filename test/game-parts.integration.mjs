@@ -22,7 +22,7 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
       const result = Bun.spawnSync(['bun', join(assets, 'scripts/finish-stock.ts'), dir, target]);
       if (result.exitCode) throw new Error(result.stderr.toString());
       const parts = {};
-      for (const { role, path } of (await read(join(target, 'parts.json'))).files) {
+      for (const { role, path, shape, boxes } of (await read(join(target, 'parts.json'))).files) {
         const bytes = await readFile(join(target, path));
         const triangles = glbTriangles(bytes);
         if (role === 'display') {
@@ -35,16 +35,50 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
             expect(material.normalTexture.index).toBeDefined();
             expect(material.pbrMetallicRoughness.baseColorTexture.index).toBeDefined();
           }
-        } else if (role === 'collision' && game.endsWith('-wheel')) {
+        } else if (shape === 'compound') {
+          expect(triangles.length).toBe(12 * boxes.length);
+          // Match the eight corners of each primitive against the actual exported mesh.
+          const keys = points => [...new Set(points.map(p => p.map(n => Math.round(n * 1e5)).join(',')))].sort();
+          const corners = boxes.flatMap(({ min, max }) => Array.from({ length: 8 }, (_, mask) =>
+            min.map((v, axis) => mask & (1 << axis) ? max[axis] : v)));
+          expect(keys(triangles.flat())).toEqual(keys(corners));
+        } else if (shape === 'cylinder-x') {
           expect(triangles.length).toBe(44);
           const radii = triangles.flat().map(([, y, z]) => Math.hypot(y, z));
           expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(.0001);
         } else expect(triangles.length).toBe(12);
-        parts[role] = { ...bounds(triangles.flat()), triangles: triangles.length };
+        parts[role] = { shape, boxes, ...bounds(triangles.flat()), triangles: triangles.length };
       }
       expect(parts.collision).toBeDefined();
       return parts;
     }
+    const shield = await bake('crusader-shield');
+    expect(shield.hurt.shape).toBe('cylinder-x');
+    expect(shield.collision.max[1]).toBeCloseTo(.33, 4);
+    expect(shield.display.min[0]).toBeLessThan(shield.hurt.min[0]);
+    const chair = await bake('household-chair');
+    expect(chair.display.max[1]).toBeCloseTo(.88, 4);
+    expect(chair.collision.boxes.find(b => b.id === 'seat-frame-box').max[1]).toBeCloseTo(.46, 4);
+    const buffers = await bake('railhead-buffers');
+    expect(buffers.collision.min[0]).toBeCloseTo(-1.1575, 4);
+    // A clear box must fit through the gap, and the same box shifted into a pier must be stopped.
+    function clear(boxes, x, halfWidth, low, high, from = -1, to = 1) {
+      return !boxes.some(({ min, max }) => min[0] < x + halfWidth && max[0] > x - halfWidth &&
+        min[1] < high && max[1] > low && min[2] < to && max[2] > from);
+    }
+    for (const [game, halfWidth, high] of [['siege-gate', 1.199, 2.5], ['shade-arch', .42, 1.55], ['race-master-finish', 7.549, 7.349]]) {
+      const { collision } = await bake(game);
+      expect(clear(collision.boxes, 0, halfWidth, .01, high)).toBeTrue();
+      expect(clear(collision.boxes, .1, halfWidth, .01, high)).toBeFalse();
+      expect(clear([collision], 0, halfWidth, .01, high)).toBeFalse();
+    }
+    const container = await bake('dustline-container');
+    expect(clear(container.collision.boxes, 0, 1, .12, 2.4, -2.7, 4)).toBeTrue();
+    expect(clear(container.collision.boxes, 0, 1, .12, 2.4, -3, 4)).toBeFalse();
+    await expect(bake('shade-arch', graph => {
+      graph.edges.find(edge => edge.targetNodeId === 'collision').sourceNodeId = 'west-pier';
+    })).rejects.toThrow('expects only Part Bounds inputs');
+
     const mace = await bake('crusader-mace');
     expect(mace.hit.max[1]).toBeCloseTo(.72, 4);
     expect(mace.hit.min[1]).toBeGreaterThan(.58);

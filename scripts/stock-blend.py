@@ -34,7 +34,7 @@ def assembly(file):
         output = nodes[edge["sourceNodeId"]].outputs[edge["sourcePortId"].title()]
         socket = nodes[edge["targetNodeId"]].inputs[edge["targetPortId"].replace("_", " ").title()]
         core.link(tree, output, socket)
-    result = core.node(tree, "NodeGroupOutput", (2050, -180))
+    result = core.node(tree, "NodeGroupOutput", (max(n.location.x for n in nodes.values()) + 390, -180))
     for role in roles:
         if role in nodes:
             core.socket(tree, role, "OUTPUT", "NodeSocketGeometry", role.title() + " mesh")
@@ -71,7 +71,7 @@ def attach(collection, tree, entry, offset):
             if abs(expected - actual) > .0001:
                 raise ValueError(f"{name}: {key} axis {axis} is {actual}, expected {expected}")
     if role != "display":
-        obj.hide_set(True)
+        obj.hide_viewport = True
     return obj
 
 
@@ -98,8 +98,18 @@ for file in sorted(graphs.glob("*.workflow.json")):
     bpy.context.scene.collection.children.link(collection)
     display = entries[0]
     offset -= display["min"][0]
+    # Cancel the review arrangement when dragging a collection into another scene.
+    collection.instance_offset = (offset, 0, -display["min"][1])
+    collection.asset_mark()
+    collection.asset_data.description = f"{tree.name} · {display['triangles']} triangles · {folder.name}"
+    for tag in [folder.name, *(entry["role"] for entry in entries)]:
+        collection.asset_data.tags.new(tag)
+    preview = folder / "preview.png"
+    if preview.is_file():
+        with bpy.context.temp_override(id=collection):
+            bpy.ops.ed.lib_id_load_custom_preview(filepath=str(preview))
     for entry in entries:
-        obj = attach(collection, tree, entry, (offset, 0, -display["min"][1]))
+        obj = attach(collection, tree, entry, collection.instance_offset)
         if entry["role"] == "display":
             active = obj
     offset += display["max"][0] + 1
@@ -108,6 +118,8 @@ active.select_set(True)
 bpy.context.view_layer.objects.active = active
 for screen in bpy.data.screens:
     for area in screen.areas:
+        if area.type == "OUTLINER" and area.spaces.active.display_mode == "VIEW_LAYER":
+            area.spaces.active.show_restrict_column_viewport = True
         if area.type == "VIEW_3D":
             view = area.spaces.active
             view.region_3d.view_distance = offset * .89

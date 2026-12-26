@@ -1,0 +1,655 @@
+{
+  "id": "shade-arch",
+  "name": "Workshop arch",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "west-base",
+      "label": "West Base",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.3,
+          0.4,
+          0.166
+        ],
+        "centre": [
+          -1.05,
+          0,
+          0.083
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-shaft",
+      "label": "West Shaft",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.236,
+          0.336,
+          1.42
+        ],
+        "centre": [
+          -1.05,
+          0,
+          0.87
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-neck",
+      "label": "West Neck",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.264,
+          0.367,
+          0.043
+        ],
+        "centre": [
+          -1.05,
+          0,
+          1.022
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-impost",
+      "label": "West Impost",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.3,
+          0.4,
+          0.06
+        ],
+        "centre": [
+          -1.05,
+          0,
+          1.075
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-capital",
+      "label": "West Capital",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.29,
+          0.389,
+          0.072
+        ],
+        "centre": [
+          -1.05,
+          0,
+          1.56
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "west-pier",
+      "label": "West Pier",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "west-corbel",
+      "label": "West Corbel",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.25,
+          0.317,
+          0.7
+        ],
+        "centre": [
+          -0.785,
+          0,
+          1.374
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          0.7853981633974483,
+          0
+        ]
+      }
+    },
+    {
+      "id": "west-boss",
+      "label": "West Boss",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.142,
+          0.142,
+          0.368
+        ],
+        "centre": [
+          -0.66,
+          0,
+          1.477
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "west-shoulder",
+      "label": "West Shoulder",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1995,
+      "settings": {}
+    },
+    {
+      "id": "east-base",
+      "label": "East Base",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.3,
+          0.4,
+          0.166
+        ],
+        "centre": [
+          1.05,
+          0,
+          0.083
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-shaft",
+      "label": "East Shaft",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.236,
+          0.336,
+          1.42
+        ],
+        "centre": [
+          1.05,
+          0,
+          0.87
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-neck",
+      "label": "East Neck",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.264,
+          0.367,
+          0.043
+        ],
+        "centre": [
+          1.05,
+          0,
+          1.022
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-impost",
+      "label": "East Impost",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          0.3,
+          0.4,
+          0.06
+        ],
+        "centre": [
+          1.05,
+          0,
+          1.075
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-capital",
+      "label": "East Capital",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          0.29,
+          0.389,
+          0.072
+        ],
+        "centre": [
+          1.05,
+          0,
+          1.56
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "east-pier",
+      "label": "East Pier",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2775,
+      "settings": {}
+    },
+    {
+      "id": "east-corbel",
+      "label": "East Corbel",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4725,
+      "settings": {
+        "size": [
+          0.25,
+          0.317,
+          0.7
+        ],
+        "centre": [
+          0.785,
+          0,
+          1.374
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          -0.7853981633974483,
+          0
+        ]
+      }
+    },
+    {
+      "id": "east-boss",
+      "label": "East Boss",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 5115,
+      "settings": {
+        "size": [
+          0.142,
+          0.142,
+          0.368
+        ],
+        "centre": [
+          0.66,
+          0,
+          1.477
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "east-shoulder",
+      "label": "East Shoulder",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 4725,
+      "settings": {}
+    },
+    {
+      "id": "lintel",
+      "label": "Lintel",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 5505,
+      "settings": {
+        "size": [
+          2.39,
+          0.38,
+          0.245
+        ],
+        "centre": [
+          0,
+          0,
+          1.716
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "cornice",
+      "label": "Cornice",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 5895,
+      "settings": {
+        "size": [
+          2.4,
+          0.4,
+          0.072
+        ],
+        "centre": [
+          0,
+          0,
+          1.864
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "keystone",
+      "label": "Keystone",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 6285,
+      "settings": {
+        "size": [
+          0.146,
+          0.421,
+          0.261
+        ],
+        "centre": [
+          0,
+          0,
+          1.718
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1.26
+      }
+    },
+    {
+      "id": "inlay",
+      "label": "Inlay",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 6675,
+      "settings": {
+        "size": [
+          2.394,
+          0.389,
+          0.027
+        ],
+        "centre": [
+          0,
+          0,
+          1.798
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "crown",
+      "label": "Crown",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 5505,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 3432,
+      "settings": {}
+    },
+    {
+      "id": "west-pier-box",
+      "label": "West Pier Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "east-pier-box",
+      "label": "East Pier Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 390,
+      "settings": {}
+    },
+    {
+      "id": "west-shoulder-box",
+      "label": "West Shoulder Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 600,
+      "settings": {}
+    },
+    {
+      "id": "east-shoulder-box",
+      "label": "East Shoulder Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 810,
+      "settings": {}
+    },
+    {
+      "id": "crown-box",
+      "label": "Crown Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Fit Parts",
+      "x": 2030,
+      "y": 180,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "west-base.mesh",
+      "west-pier.piece_1"
+    ],
+    [
+      "west-shaft.mesh",
+      "west-pier.piece_2"
+    ],
+    [
+      "west-neck.mesh",
+      "west-pier.piece_3"
+    ],
+    [
+      "west-impost.mesh",
+      "west-pier.piece_4"
+    ],
+    [
+      "west-capital.mesh",
+      "west-pier.piece_5"
+    ],
+    [
+      "west-corbel.mesh",
+      "west-shoulder.piece_1"
+    ],
+    [
+      "west-boss.mesh",
+      "west-shoulder.piece_2"
+    ],
+    [
+      "east-base.mesh",
+      "east-pier.piece_1"
+    ],
+    [
+      "east-shaft.mesh",
+      "east-pier.piece_2"
+    ],
+    [
+      "east-neck.mesh",
+      "east-pier.piece_3"
+    ],
+    [
+      "east-impost.mesh",
+      "east-pier.piece_4"
+    ],
+    [
+      "east-capital.mesh",
+      "east-pier.piece_5"
+    ],
+    [
+      "east-corbel.mesh",
+      "east-shoulder.piece_1"
+    ],
+    [
+      "east-boss.mesh",
+      "east-shoulder.piece_2"
+    ],
+    [
+      "lintel.mesh",
+      "crown.piece_1"
+    ],
+    [
+      "cornice.mesh",
+      "crown.piece_2"
+    ],
+    [
+      "keystone.mesh",
+      "crown.piece_3"
+    ],
+    [
+      "inlay.mesh",
+      "crown.piece_4"
+    ],
+    [
+      "west-pier.mesh",
+      "display.piece_1"
+    ],
+    [
+      "west-shoulder.mesh",
+      "display.piece_2"
+    ],
+    [
+      "east-pier.mesh",
+      "display.piece_3"
+    ],
+    [
+      "east-shoulder.mesh",
+      "display.piece_4"
+    ],
+    [
+      "crown.mesh",
+      "display.piece_5"
+    ],
+    [
+      "west-pier.mesh",
+      "west-pier-box.part"
+    ],
+    [
+      "east-pier.mesh",
+      "east-pier-box.part"
+    ],
+    [
+      "west-shoulder.mesh",
+      "west-shoulder-box.part"
+    ],
+    [
+      "east-shoulder.mesh",
+      "east-shoulder-box.part"
+    ],
+    [
+      "crown.mesh",
+      "crown-box.part"
+    ],
+    [
+      "west-pier-box.mesh",
+      "collision.piece_1"
+    ],
+    [
+      "east-pier-box.mesh",
+      "collision.piece_2"
+    ],
+    [
+      "west-shoulder-box.mesh",
+      "collision.piece_3"
+    ],
+    [
+      "east-shoulder-box.mesh",
+      "collision.piece_4"
+    ],
+    [
+      "crown-box.mesh",
+      "collision.piece_5"
+    ]
+  ]
+}

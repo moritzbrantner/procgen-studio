@@ -1,0 +1,447 @@
+{
+  "id": "crusader-shield",
+  "name": "Sunburst round shield",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "rim",
+      "label": "Rim",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.66,
+          0.66,
+          0.048
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 16,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "boards",
+      "label": "Boards",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.618,
+          0.618,
+          0.052
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 0,
+        "tile": 0.33,
+        "taper": 1,
+        "sides": 16,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "paint",
+      "label": "Paint",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.599,
+          0.599,
+          0.005
+        ],
+        "centre": [
+          -0.027,
+          0,
+          0
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1,
+        "sides": 16,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "board",
+      "label": "Board",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "ray",
+      "label": "Ray",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.055,
+          0.005,
+          0.154
+        ],
+        "centre": [
+          -0.033,
+          0,
+          0.165
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 0.13,
+        "rotation": [
+          0,
+          0,
+          1.5707963267948966
+        ]
+      }
+    },
+    {
+      "id": "ray-ring",
+      "label": "Ray Ring",
+      "group": "Radial Repeat",
+      "x": 430,
+      "y": 1215,
+      "settings": {
+        "count": 8,
+        "axis": 0,
+        "phase": 0
+      }
+    },
+    {
+      "id": "stud",
+      "label": "Stud",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.019,
+          0.019,
+          0.016
+        ],
+        "centre": [
+          -0.036,
+          0,
+          0.272
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 4,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stud-ring",
+      "label": "Stud Ring",
+      "group": "Radial Repeat",
+      "x": 430,
+      "y": 1605,
+      "settings": {
+        "count": 4,
+        "axis": 0,
+        "phase": 0.7853981633974483
+      }
+    },
+    {
+      "id": "sunburst",
+      "label": "Sunburst",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1215,
+      "settings": {}
+    },
+    {
+      "id": "boss-base",
+      "label": "Boss Base",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.207,
+          0.207,
+          0.026
+        ],
+        "centre": [
+          -0.042,
+          0,
+          0
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "boss",
+      "label": "Boss",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.08,
+          0.08,
+          0.063
+        ],
+        "centre": [
+          -0.083,
+          0,
+          0
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 2.1,
+        "sides": 12,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "button",
+      "label": "Button",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.064,
+          0.064,
+          0.012
+        ],
+        "centre": [
+          -0.116,
+          0,
+          0
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "boss-stack",
+      "label": "Boss Stack",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1995,
+      "settings": {}
+    },
+    {
+      "id": "grip-block",
+      "label": "Grip Block",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.066,
+          0.034,
+          0.034
+        ],
+        "centre": [
+          0.057,
+          0,
+          -0.091
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "grip-block-row",
+      "label": "Grip Block Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 3165,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.182
+        ]
+      }
+    },
+    {
+      "id": "grip",
+      "label": "Grip",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.029,
+          0.026,
+          0.186
+        ],
+        "centre": [
+          0.077,
+          0,
+          0
+        ],
+        "finish": 6,
+        "tile": 0.085,
+        "taper": 1
+      }
+    },
+    {
+      "id": "handle",
+      "label": "Handle",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3165,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 1872,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Wheel Bounds",
+      "x": 1640,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "hurt",
+      "label": "Hurt",
+      "group": "Wheel Bounds",
+      "x": 1640,
+      "y": 440,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "rim.mesh",
+      "board.piece_1"
+    ],
+    [
+      "boards.mesh",
+      "board.piece_2"
+    ],
+    [
+      "paint.mesh",
+      "board.piece_3"
+    ],
+    [
+      "ray.mesh",
+      "ray-ring.part"
+    ],
+    [
+      "stud.mesh",
+      "stud-ring.part"
+    ],
+    [
+      "ray-ring.mesh",
+      "sunburst.piece_1"
+    ],
+    [
+      "stud-ring.mesh",
+      "sunburst.piece_2"
+    ],
+    [
+      "boss-base.mesh",
+      "boss-stack.piece_1"
+    ],
+    [
+      "boss.mesh",
+      "boss-stack.piece_2"
+    ],
+    [
+      "button.mesh",
+      "boss-stack.piece_3"
+    ],
+    [
+      "grip-block.mesh",
+      "grip-block-row.part"
+    ],
+    [
+      "grip-block-row.mesh",
+      "handle.piece_1"
+    ],
+    [
+      "grip.mesh",
+      "handle.piece_2"
+    ],
+    [
+      "board.mesh",
+      "display.piece_1"
+    ],
+    [
+      "sunburst.mesh",
+      "display.piece_2"
+    ],
+    [
+      "boss-stack.mesh",
+      "display.piece_3"
+    ],
+    [
+      "handle.mesh",
+      "display.piece_4"
+    ],
+    [
+      "board.mesh",
+      "collision.part"
+    ],
+    [
+      "board.mesh",
+      "hurt.part"
+    ]
+  ]
+}
