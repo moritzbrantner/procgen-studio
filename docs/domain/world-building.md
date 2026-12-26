@@ -275,3 +275,9 @@ The [stock family compiler](https://github.com/moritzbrantner/procgen-studio/blo
 The [release importer](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/release-library.py) owns the editable Blender collection and action copies. Use the [placement modifier](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/collection-placement.py) when the same hierarchy should repeat. Original release files remain the reference for runtime wind, skin and contact data. Follow the [build steps](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#use-existing-releases-in-blender).
 
 **Check** that one and three row entries produce proportional mesh counts and restoring a scatter seed restores the same positions. A library that still depends on the test collections must fail the portability check.
+
+## Vary models without moving the placement points
+
+The [collection modifier](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/collection-placement.py) owns point placement and model selection. Change Variation Seed for a different mix at the same locations. Keep each rig and its clothing together under a single child collection. The [release importer](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/release-library.py) excludes skeleton display shapes.
+
+**Check** with the [variation examples](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#mix-complete-characters-and-plants). Run both a row of residents and a marsh scatter. Restoring the seed should restore all mesh and armature transforms. Passing a library with a visible bone helper must stop the build.

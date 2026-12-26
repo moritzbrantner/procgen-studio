@@ -85,3 +85,15 @@ heavy --gpu "$ASSET_TOOLING_BLENDER" -b -t 4 --factory-startup --disable-autoexe
 Add the output directory under Preferences → File Paths → Asset Libraries. The libraries store collection assets and actions. Open the Asset Browser to find them by key, release or variant. The opening scene can be empty. Link or append a collection, then use **Place a collection** as a Geometry Nodes modifier on a plane. Assign Asset and optionally Distant. Adjust Count and Pitch for rows, or enable Scatter and set Density and Seed. Use Distant is a manual preview. Collections stay linked during placement. Keep the rig as a whole when using a character.
 
 The modifier build checks three sample collections before saving an independent node group. Only the test needs those libraries. To add a release, include its extracted directory in the verified catalog and select it by name. Imported scenes retain their source key and manifest digest as collection properties. The release importer does not reconstruct the original generators or convert game shader logic. For packed multi-scene levels, use the original scene bindings when selecting levels in an engine.
+
+## Mix complete characters and plants
+
+Generate Placement.blend first using the preceding commands. Rebuild any older imported rig library with the current release importer to exclude Blender bone display shapes. Include villagers, greyhaven-marsh-plants and climbing-kit in the library. Then run the following from the Studio root with an existing empty destination.
+
+```sh
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/variation-sets.py -- /work/library/Placement.blend /work/library projects/geometry/steampunk/variation-sets.json /work/examples
+```
+
+Open Canal residents.blend or Marsh border.blend and select the plane. The Geometry Nodes modifier uses the whole child collection at each point. **Mix Children** expects one child collection per model. Keep it off for an individual rig. **Variation Seed** changes the selection, scale and heading. **Seed** moves the scatter points. Size Spread is a fraction of the base scale, and Yaw Spread is in radians. A distant palette must have the same ordering as its near palette. Characters sharing a model inherit the same animation.
+
+Add a preset with a release, a name, at least two model keys, a Variation Seed and placement settings. Use a simple filename for the name. The optional low field names a separate variant shared by those models. The builder checks for split rigs, visible bone helpers, variation, repeatability, alternate detail when present, and unchanged placements on reopening.

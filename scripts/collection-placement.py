@@ -8,6 +8,7 @@ sys.path.insert(0, str(producer / "adapters/blender/geometry_nodes"))
 import core
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
+core.build_blocks()
 tree = core.tree("Place a collection", "Repeat a whole asset along a row or scatter it on a surface.")
 core.socket(tree, "Instances", "OUTPUT", "NodeSocketGeometry", "Linked copies, retaining the source hierarchy.")
 
@@ -28,27 +29,66 @@ seed = control("Seed", "Int", "Repeatable surface distribution.", 71, 0, 2147483
 control("Scale", "Float", "Uniform instance scale.", 1, .001, 100)
 control("Rotation", "Vector", "Local rotation in radians.", (0, 0, 0))
 
-src = core.node(tree, "NodeGroupInput", (-840, 50)).outputs
+control("Mix Children", "Bool", "Pick one whole child collection per point. Keep disabled for individual rigs.", False)
+control("Variation Seed", "Int", "Choose models and transforms independently of the scatter layout.", 17, 0, 2147483647)
+control("Size Spread", "Float", "Fractional variation around Scale.", 0, 0, .9)
+control("Yaw Spread", "Float", "Maximum turn in either direction, in radians.", 0, 0, 3.141593)
+
+src = core.node(tree, "NodeGroupInput", (-900, 50)).outputs
 view = core.node(tree, "GeometryNodeSwitch", (-300, -400), "Choose detail", input_type="GEOMETRY")
 row = core.node(tree, "GeometryNodeMeshLine", (-560, 420), "Regular placement", mode="OFFSET")
 surface = core.node(tree, "GeometryNodeDistributePointsOnFaces", (-560, 100), "Surface scatter")
 points = core.node(tree, "GeometryNodeSwitch", (-270, 250), "Choose layout", input_type="GEOMETRY")
-copies = core.node(tree, "GeometryNodeInstanceOnPoints", (40, 100), "Keep shared instances")
-out = core.node(tree, "NodeGroupOutput", (330, 100))
+copies = core.node(tree, "GeometryNodeInstanceOnPoints", (750, 100), "Keep shared instances")
+out = core.node(tree, "NodeGroupOutput", (1040, 100))
 for i, key in enumerate(("Asset", "Distant")):
     read = core.node(tree, "GeometryNodeCollectionInfo", (-560, -280 - i * 240), key)
     core.link(tree, src[key], read.inputs["Collection"])
+    core.link(tree, src["Mix Children"], read.inputs["Separate Children"])
     core.link(tree, read.outputs[0], view.inputs["True" if i else "False"])
 for name, node, key in [
     ("Count", row, "Count"), ("Pitch", row, "Offset"), ("Surface", surface, "Mesh"),
     ("Seed", surface, "Seed"), ("Density", surface, "Density"), ("Use Distant", view, "Switch"),
-    ("Scatter", points, "Switch"), ("Scale", copies, "Scale"), ("Rotation", copies, "Rotation"),
+    ("Scatter", points, "Switch"), ("Mix Children", copies, "Pick Instance"),
 ]:
     core.link(tree, src[name], node.inputs[key])
 core.link(tree, row.outputs["Mesh"], points.inputs["False"])
 core.link(tree, surface.outputs["Points"], points.inputs["True"])
 core.link(tree, points.outputs[0], copies.inputs["Points"])
 core.link(tree, view.outputs[0], copies.inputs["Instance"])
+# Index, scale and heading are independent fields. Collection children stay intact.
+length = core.node(tree, "GeometryNodeAttributeDomainSize", (0, -180), "Available variants", component="INSTANCES")
+core.link(tree, view.outputs[0], length.inputs["Geometry"])
+for slot, label in enumerate(["Choose model", "Vary scale", "Turn about Z"]):
+    y = -420 - 330 * slot
+    random = core.node(tree, "GeometryNodeGroup", (0, y), label)
+    random.node_tree = bpy.data.node_groups[core.SEEDED_VALUE]
+    random.inputs["Slot"].default_value = slot
+    core.link(tree, src["Variation Seed"], random.inputs["Seed"])
+    value = random.outputs["Value"]
+    if slot == 0:
+        core.link(tree, length.outputs["Instance Count"], random.inputs["Max"])
+        index = core.node(tree, "FunctionNodeFloatToInt", (320, y), rounding_mode="FLOOR")
+        core.link(tree, value, index.inputs[0])
+        core.link(tree, index.outputs[0], copies.inputs["Instance Index"])
+        continue
+    random.inputs["Min"].default_value = -1
+    spread = core.node(tree, "ShaderNodeMath", (210, y), operation="MULTIPLY_ADD" if slot == 1 else "MULTIPLY")
+    core.link(tree, value, spread.inputs[0])
+    core.link(tree, src["Size Spread" if slot == 1 else "Yaw Spread"], spread.inputs[1])
+    if slot == 1:
+        spread.inputs[2].default_value = 1
+        size = core.node(tree, "ShaderNodeMath", (430, y), operation="MULTIPLY")
+        core.link(tree, src["Scale"], size.inputs[0])
+        core.link(tree, spread.outputs[0], size.inputs[1])
+        core.link(tree, size.outputs[0], copies.inputs["Scale"])
+    else:
+        axis = core.node(tree, "ShaderNodeCombineXYZ", (410, y))
+        core.link(tree, spread.outputs[0], axis.inputs["Z"])
+        heading = core.node(tree, "ShaderNodeVectorMath", (600, y), operation="ADD")
+        core.link(tree, src["Rotation"], heading.inputs[0])
+        core.link(tree, axis.outputs[0], heading.inputs[1])
+        core.link(tree, heading.outputs[0], copies.inputs["Rotation"])
 core.link(tree, copies.outputs["Instances"], out.inputs["Instances"])
 tree.asset_mark()
 

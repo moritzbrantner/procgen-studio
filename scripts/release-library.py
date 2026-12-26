@@ -79,7 +79,7 @@ for asset in bundle["assets"]:
     previous = set(bpy.data.objects)
     actions = set(bpy.data.actions)
     before = set(bpy.data.images)
-    result = bpy.ops.import_scene.gltf(filepath=str(editable_scene(path)), import_pack_images=False)
+    result = bpy.ops.import_scene.gltf(filepath=str(editable_scene(path)), import_pack_images=False, disable_bone_shape=True)
     # glTF uses relative paths inside each scene folder. Match identical bytes
     # only when Blender also interprets the channels in the same colour space.
     for image in set(bpy.data.images) - before:
@@ -101,6 +101,9 @@ for asset in bundle["assets"]:
         raise ValueError("Missing rig " + name)
     if asset.get("animations") and not clips:
         raise ValueError("Missing animation " + name)
+    if any(bone.custom_shape in objects for obj in objects if obj.type == "ARMATURE"
+           for bone in obj.pose.bones):
+        raise ValueError("Rig display geometry entered " + name)
     collection = bpy.data.collections.new(name)
     for obj in sorted(objects, key=lambda o: o.name):
         for parent in list(obj.users_collection):

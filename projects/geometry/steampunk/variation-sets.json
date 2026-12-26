@@ -1,0 +1,15 @@
+[
+  {
+    "name": "Canal residents",
+    "release": "villagers",
+    "models": ["villager.elder", "villager.farmhand", "villager.innkeeper"],
+    "settings": {"Count": 8, "Pitch": [1.35, 0, 0], "Variation Seed": 33, "Size Spread": 0.06, "Yaw Spread": 0.44}
+  },
+  {
+    "name": "Marsh border",
+    "release": "greyhaven-marsh-plants",
+    "models": ["greyhaven-marsh-plants.kit.cattails", "greyhaven-marsh-plants.kit.rushes", "greyhaven-marsh-plants.kit.sedge-tussock"],
+    "low": "lod1",
+    "settings": {"Scatter": true, "Seed": 71, "Density": 0.64, "Variation Seed": 84, "Size Spread": 0.32, "Yaw Spread": 3.14}
+  }
+]
