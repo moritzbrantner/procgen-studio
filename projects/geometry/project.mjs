@@ -369,7 +369,7 @@ export async function openProject(values, studio) {
 
   return {
     out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, supportsCancellation: true,
-    blend, author, compile, bake, completed, publish, metrics, catalog, notices: catalogNotices(catalog),
+    blend, author, compile, bake, completed, publish, metrics, catalog, geometrySources: producer.sources, notices: catalogNotices(catalog),
     ...(previewer ? { preview: previewer.preview, previews, previewViewer: buildGeometryPreviewViewer, closePreview: previewer.close } : {}),
   };
 }

@@ -4,20 +4,8 @@ import { createHash } from 'node:crypto';
 import { readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-function incomingEdges(nodes, connections) {
-  const edges = new Map(nodes.map(({ id }) => [id, []]));
-  if (edges.size !== nodes.length) throw new Error('Duplicate instance');
-  const occupied = new Set();
-  for (const [from, to] of connections) {
-    const source = from.slice(0, from.lastIndexOf('.'));
-    const target = to.slice(0, to.lastIndexOf('.'));
-    if (!edges.has(source) || !edges.has(target)) throw new Error('Unknown wire endpoint ' + from + ' → ' + to);
-    if (occupied.has(to)) throw new Error('Duplicate wire ' + to);
-    occupied.add(to);
-    edges.get(target).push([from, to]);
-  }
-  return edges;
-}
+import { incomingEdges } from './family-document.mjs';
+export { expandFamilies } from './family-document.mjs';
 
 export function linkFamilies(lists) {
   const definitions = Object.create(null);
@@ -48,31 +36,6 @@ export function linkFamilies(lists) {
     return { ...header, instances, connections };
   });
   return { version: 1, definitions, assemblies };
-}
-
-export function expandFamilies(library) {
-  if (library.version !== 1) throw new Error('Unsupported assembly library');
-  return library.assemblies.map(({ instances, connections, ...header }) => {
-    const incoming = incomingEdges(instances, connections);
-    const links = new Map(instances.map((n) => [n.id, n.definition]));
-    const nodes = instances.map(({ id, x, y, definition, overrides }) => {
-      const branch = library.definitions[definition];
-      if (!branch || !Number.isSafeInteger(branch.revision) || branch.revision < 1)
-        throw new Error('Missing definition for ' + id);
-      const wired = incoming.get(id);
-      if (
-        wired.length !== Object.keys(branch.inputs).length ||
-        wired.some(([from, to]) => {
-          const input = branch.inputs[to.slice(id.length + 1)];
-          const dot = from.lastIndexOf('.');
-          return !input || input.definition !== links.get(from.slice(0, dot)) || input.output !== from.slice(dot + 1);
-        })
-      )
-        throw new Error('Branch wiring changed for ' + id);
-      return { id, x, y, group: branch.group, label: branch.label, settings: { ...branch.settings, ...overrides } };
-    });
-    return { ...header, nodes, connections };
-  });
 }
 
 if (import.meta.main) {

@@ -97,3 +97,15 @@ heavy --gpu "$ASSET_TOOLING_BLENDER" -b -t 4 --factory-startup --disable-autoexe
 Open Canal residents.blend or Marsh border.blend and select the plane. The Geometry Nodes modifier uses the whole child collection at each point. **Mix Children** expects one child collection per model. Keep it off for an individual rig. **Variation Seed** changes the selection, scale and heading. **Seed** moves the scatter points. Size Spread is a fraction of the base scale, and Yaw Spread is in radians. A distant palette must have the same ordering as its near palette. Characters sharing a model inherit the same animation.
 
 Add a preset with a release, a name, at least two model keys, a Variation Seed and placement settings. Use a simple filename for the name. The optional low field names a separate variant shared by those models. The builder checks for split rigs, visible bone helpers, variation, repeatability, alternate detail when present, and unchanged placements on reopening.
+
+### Edit linked components in Studio
+
+Open the generated `families.json` in the Geometry editor. Select an assembly and a node, then use **Focus** to work on its input branch. The breadcrumb returns to each parent. Open the revision summary to find every assembly using the definition. Changing assemblies keeps edits as local overrides. Use **Apply shared edits** before switching to advance the definition for all inheriting instances. **Save library** downloads the linked file. **Save workflow** exports just the whole current assembly, including any rewiring. Linked editing supports settings and layout changes. Save structural changes as a workflow.
+
+```sh
+STOCK_LINKS=/path/to/families.json bun projects/geometry/steampunk/build.mjs /path/to/output
+heavy --gpu bun test/stock-build.integration.mjs
+heavy --gpu bun test/stock-families.browser.mjs
+```
+
+Use a dedicated build folder. Reuse it for later changes and read `stock-report.json` after each run. The report covers the requested keys only. Moving nodes refreshes the workflow, changing an inherited input regenerates affected assemblies, and changing a finish can use a verified Studio run. The disposable `.stock` index stores hashes of every delivered file. Remove it to force a fresh assembly pass. The producer's per-node cache and independent verification still apply. The browser check needs Playwright Chromium and accepts PLAYWRIGHT_MODULE and FAMILY_SCREENSHOTS.

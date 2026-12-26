@@ -17,6 +17,11 @@
       .r077-actions .r077-run:hover:not(:disabled) { background: #d1f6c6; }
       .r077-actions button:disabled { opacity: .6; cursor: default; }
       .r077-status { min-height: 2.85rem; padding: .45rem 1.25rem; color: #304337; }
+      .r077-branches { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
+      .r077-branches:empty { display: none; }
+      .r077-branches button, .r077-branches select { max-width: 20rem; font: inherit; color: inherit; border: 1px solid #aebfb0; border-radius: .4rem; padding: .3rem .6rem; background: #fff; cursor: pointer; }
+      .r077-branches button:disabled { background: transparent; opacity: .7; cursor: default; }
+      .r077-branches details { flex: 0 1 auto; }
       .r077-status p { margin: 0; overflow-wrap: anywhere; }
       .r077-status [role=alert] { color: #922f25; }
       .r077-status details { flex: 1 1 100%; }

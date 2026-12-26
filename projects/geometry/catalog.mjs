@@ -484,8 +484,9 @@ export function groupRequest(group, node, inputs = {}, blenderVersion) {
 /** The catalog as the browser editor's module source (see src/author.mjs `catalogSource`). */
 export function geometryCatalogSource(catalog, catalogModule) {
   const embedded = JSON.stringify({ library: catalog.library, templates: catalog.templates, groups: catalog.groups, unsupported: catalog.unsupported });
-  return `import { catalogNotices, geometryConnectionErrors, groupKindPrefix, reviewGeometryDocument, upgradeGeometryDocument } from ${JSON.stringify(catalogModule)};
+  return `import { graphFromList, catalogNotices, geometryConnectionErrors, groupKindPrefix, reviewGeometryDocument, upgradeGeometryDocument } from ${JSON.stringify(catalogModule)};
 const catalog = ${embedded};
+export const familyGraph = list => graphFromList(list, catalog);
 export const nodeTemplates = catalog.templates;
 export const nodeKinds = nodeTemplates.map(template => template.kind);
 // A saved group node whose group left the library still opens, so its drift can be reported with its values.

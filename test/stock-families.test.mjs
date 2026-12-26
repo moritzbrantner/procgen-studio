@@ -48,3 +48,27 @@ test('ambiguous instances and dangling or repeated ports are rejected before exp
   part.nodes.push(part.nodes[0]);
   expect(() => linkFamilies([part])).toThrow('Duplicate instance');
 });
+
+test('nested edits retain hidden consumers, distinguish overrides and reject ambiguous library state', async () => {
+  const { focusBranch, mergeBranch, editFamily, dependents } = await import('../projects/geometry/family-document.mjs');
+  const source = linkFamilies(generate());
+  const sash = source.assemblies.find(a => a.id === 'sash');
+  const sill = sash.instances.find(n => source.definitions[n.definition].label === 'Sill');
+  const base = { nodes: sash.instances.map(n => ({ id: n.id, kind: n.definition, data: source.definitions[n.definition].settings })),
+    edges: sash.connections.map(([a,b], i) => ({ id: String(i), sourceNodeId: a.split('.')[0], targetNodeId: b.split('.')[0] })) };
+  const branch = focusBranch(base, sill.id);
+  expect(branch.nodes.map(n => n.id)).toEqual([sill.id]);
+  const edited = mergeBranch(base, branch, { ...branch, nodes: [{ ...branch.nodes[0], data: { ...branch.nodes[0].data, tile: 2 } }] });
+  expect(edited.edges).toEqual(base.edges);
+  expect(dependents(source, sill.definition)).toContain('beacon');
+  const local = editFamily(source, 'sash', base, edited, 'local');
+  expect(local.definitions[sill.definition]).toEqual(source.definitions[sill.definition]);
+  const shared = editFamily(source, 'sash', base, edited, 'shared');
+  expect(shared.definitions[sill.definition].revision).toBe(2);
+  expect(shared.definitions[sill.definition].settings.tile).toBe(2);
+  expect(source.definitions[sill.definition].revision).toBe(1);
+  const broken = structuredClone(source);
+  broken.assemblies[0].id = '../escape';
+  expect(() => expandFamilies(broken)).toThrow('assembly');
+  expect(() => mergeBranch(base, branch, { ...branch, nodes: [] })).toThrow();
+});

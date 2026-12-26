@@ -266,9 +266,9 @@ Replace the closed shell with its matching Interior variant. In Blender the fron
 
 ## Change a repeated assembly
 
-The [stock family compiler](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-families.mjs) owns reuse across buildings and props. Edit a definition for a shared change or an instance override for a single exception. Keep the expanded workflow for editing individual nodes in Studio. The [family recipe](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md) owns storey layout and contact placement.
+The [stock family compiler](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-families.mjs) owns reuse across buildings and props. Open families.json in the Geometry editor. [Focus a branch](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/family-document.mjs) to keep downstream consumers intact. Inspect the revision and its users before applying a shared change. Save the library for local exceptions. The [build adapter](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-build.mjs) keys reuse on effective settings and verified outputs so a protected override can keep its mesh. The [family recipe](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md) owns storey layout and contact placement.
 
-**Check** with `bun test ./test/stock-families.test.mjs`. Changing a shared sill should reach two houses while respecting a local sash override. A three-storey variant must regenerate its stair contacts.
+**Check** with `bun test ./test/stock-families.test.mjs`. Changing a shared sill should reach two houses while respecting a local sash override. A three-storey variant must regenerate its stair contacts. Run `heavy --gpu bun test/stock-build.integration.mjs` to check a damaged export and a surface-only change on a second asset family.
 
 ## Place a rig, a prop or a plant
 
