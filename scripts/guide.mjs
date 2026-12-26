@@ -27,7 +27,7 @@ export function parseGuide(markdown) {
 
 export function checkPaths(topics, workspace) {
   const paths = new Set(topics.flatMap(topic => topic.paths));
-  const missing = [...paths].filter(path => !existsSync(join(workspace, path)));
+  const missing = [...paths].filter(path => !existsSync(join(workspace, path.split('#', 1)[0])));
   if (missing.length) throw new Error(`Missing guide sources:\n${missing.join('\n')}`);
   return paths.size;
 }

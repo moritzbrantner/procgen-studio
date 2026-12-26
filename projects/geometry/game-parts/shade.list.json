@@ -1,0 +1,247 @@
+{
+  "id": "shade",
+  "name": "Pendant reflector",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "shade",
+      "label": "Shade",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 40,
+      "settings": {
+        "size": [
+          0.35,
+          0.35,
+          0.08
+        ],
+        "centre": [
+          0,
+          0,
+          0.072
+        ],
+        "finish": 2,
+        "tile": 0.24,
+        "taper": 0.39,
+        "sides": 16
+      }
+    },
+    {
+      "id": "rolled-rim",
+      "label": "Rolled Rim",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 420,
+      "settings": {
+        "size": [
+          0.356,
+          0.356,
+          0.012
+        ],
+        "centre": [
+          0,
+          0,
+          0.031
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 16
+      }
+    },
+    {
+      "id": "crown",
+      "label": "Crown",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 800,
+      "settings": {
+        "size": [
+          0.14,
+          0.14,
+          0.037
+        ],
+        "centre": [
+          0,
+          0,
+          0.13
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 0.48,
+        "sides": 16
+      }
+    },
+    {
+      "id": "socket",
+      "label": "Socket",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1180,
+      "settings": {
+        "size": [
+          0.058,
+          0.058,
+          0.06
+        ],
+        "centre": [
+          0,
+          0,
+          0.168
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10
+      }
+    },
+    {
+      "id": "collar",
+      "label": "Collar",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1560,
+      "settings": {
+        "size": [
+          0.064,
+          0.064,
+          0.013
+        ],
+        "centre": [
+          0,
+          0,
+          0.186
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10
+      }
+    },
+    {
+      "id": "bulb",
+      "label": "Bulb",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1940,
+      "settings": {
+        "size": [
+          0.07,
+          0.07,
+          0.07
+        ],
+        "centre": [
+          0,
+          0,
+          -0.003
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 0.81,
+        "sides": 12
+      }
+    },
+    {
+      "id": "tip",
+      "label": "Tip",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2320,
+      "settings": {
+        "size": [
+          0.07,
+          0.07,
+          0.023
+        ],
+        "centre": [
+          0,
+          0,
+          -0.0495
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 0.34,
+        "sides": 12,
+        "rotation": [
+          3.141592653589793,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "reflector",
+      "label": "Reflector",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 80,
+      "settings": {}
+    },
+    {
+      "id": "light",
+      "label": "Light",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1250,
+      "y": 220,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 180,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "shade.mesh",
+      "reflector.piece_1"
+    ],
+    [
+      "rolled-rim.mesh",
+      "reflector.piece_2"
+    ],
+    [
+      "crown.mesh",
+      "reflector.piece_3"
+    ],
+    [
+      "bulb.mesh",
+      "light.piece_1"
+    ],
+    [
+      "tip.mesh",
+      "light.piece_2"
+    ],
+    [
+      "socket.mesh",
+      "display.piece_1"
+    ],
+    [
+      "collar.mesh",
+      "display.piece_2"
+    ],
+    [
+      "reflector.mesh",
+      "display.piece_3"
+    ],
+    [
+      "light.mesh",
+      "display.piece_4"
+    ],
+    [
+      "reflector.mesh",
+      "collision.part"
+    ]
+  ]
+}

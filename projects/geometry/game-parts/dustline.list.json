@@ -1,0 +1,265 @@
+{
+  "id": "dustline",
+  "name": "Fuel drum",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "shell",
+      "label": "Shell",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 40,
+      "settings": {
+        "size": [
+          0.59,
+          0.59,
+          0.9
+        ],
+        "centre": [
+          0,
+          0,
+          0.45
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12
+      }
+    },
+    {
+      "id": "rim",
+      "label": "Rim",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 420,
+      "settings": {
+        "size": [
+          0.62,
+          0.62,
+          0.035
+        ],
+        "centre": [
+          0,
+          0,
+          0.018
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12
+      }
+    },
+    {
+      "id": "rim-row",
+      "label": "Rim Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 420,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.864
+        ]
+      }
+    },
+    {
+      "id": "rib",
+      "label": "Rib",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 800,
+      "settings": {
+        "size": [
+          0.619,
+          0.619,
+          0.032
+        ],
+        "centre": [
+          0,
+          0,
+          0.3
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12
+      }
+    },
+    {
+      "id": "rib-row",
+      "label": "Rib Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 800,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.3
+        ]
+      }
+    },
+    {
+      "id": "lid",
+      "label": "Lid",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1180,
+      "settings": {
+        "size": [
+          0.55,
+          0.55,
+          0.014
+        ],
+        "centre": [
+          0,
+          0,
+          0.901
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12
+      }
+    },
+    {
+      "id": "bung",
+      "label": "Bung",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1560,
+      "settings": {
+        "size": [
+          0.085,
+          0.085,
+          0.025
+        ],
+        "centre": [
+          0.18,
+          0,
+          0.919
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8
+      }
+    },
+    {
+      "id": "label",
+      "label": "Label",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1940,
+      "settings": {
+        "size": [
+          0.594,
+          0.594,
+          0.13
+        ],
+        "centre": [
+          0,
+          0,
+          0.45
+        ],
+        "finish": 7,
+        "tile": 0.36,
+        "taper": 1,
+        "sides": 12
+      }
+    },
+    {
+      "id": "vessel",
+      "label": "Vessel",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 80,
+      "settings": {}
+    },
+    {
+      "id": "closure",
+      "label": "Closure",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1250,
+      "y": 220,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "hurt",
+      "label": "Hurt",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 420,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "rim.mesh",
+      "rim-row.part"
+    ],
+    [
+      "rib.mesh",
+      "rib-row.part"
+    ],
+    [
+      "shell.mesh",
+      "vessel.piece_1"
+    ],
+    [
+      "rim-row.mesh",
+      "vessel.piece_2"
+    ],
+    [
+      "rib-row.mesh",
+      "vessel.piece_3"
+    ],
+    [
+      "lid.mesh",
+      "closure.piece_1"
+    ],
+    [
+      "bung.mesh",
+      "closure.piece_2"
+    ],
+    [
+      "label.mesh",
+      "display.piece_1"
+    ],
+    [
+      "vessel.mesh",
+      "display.piece_2"
+    ],
+    [
+      "closure.mesh",
+      "display.piece_3"
+    ],
+    [
+      "vessel.mesh",
+      "collision.part"
+    ],
+    [
+      "shell.mesh",
+      "hurt.part"
+    ]
+  ]
+}

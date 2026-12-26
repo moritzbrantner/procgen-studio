@@ -245,3 +245,9 @@ curl -fsSL "https://moritzbrantner.github.io/worldgen/kits/$kit/manifest.json" |
 ```
 
 If they differ, identify which build each represents. If they match, check the scene path named by the error and its referenced buffers. A manifest match alone cannot prove every file loaded.
+
+## Reuse a prop assembly and its contact geometry
+
+Open the [stock graphs](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/game-parts/README.md) with the [Blender stock family](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/geometry_nodes/stock.py). Join the pieces that make contact before deriving their bounds. Connect decorative pieces only to the display branch when they should not affect the box.
+
+**Check** with `bun test ./test/game-parts.integration.mjs` using the local producer. Fewer shelves should cost fewer triangles while leaving the case's footprint alone. A sword guard connected to Hit instead of the blade misses the tip.

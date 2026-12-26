@@ -1,0 +1,318 @@
+{
+  "id": "crusader",
+  "name": "Arming sword",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "grip",
+      "label": "Grip",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 40,
+      "settings": {
+        "size": [
+          0.034,
+          0.028,
+          0.157
+        ],
+        "centre": [
+          0,
+          0,
+          -0.015
+        ],
+        "finish": 6,
+        "tile": 0.075,
+        "taper": 0.89,
+        "sides": 10
+      }
+    },
+    {
+      "id": "pommel",
+      "label": "Pommel",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 420,
+      "settings": {
+        "size": [
+          0.06,
+          0.06,
+          0.035
+        ],
+        "centre": [
+          0,
+          0,
+          -0.11
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 0.8,
+        "sides": 10
+      }
+    },
+    {
+      "id": "ferrule",
+      "label": "Ferrule",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 800,
+      "settings": {
+        "size": [
+          0.04,
+          0.04,
+          0.011
+        ],
+        "centre": [
+          0,
+          0,
+          -0.086
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10
+      }
+    },
+    {
+      "id": "ferrule-row",
+      "label": "Ferrule Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 800,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.14
+        ]
+      }
+    },
+    {
+      "id": "guard",
+      "label": "Guard",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1180,
+      "settings": {
+        "size": [
+          0.19,
+          0.025,
+          0.02
+        ],
+        "centre": [
+          0,
+          0,
+          0.066
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "quillon",
+      "label": "Quillon",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1560,
+      "settings": {
+        "size": [
+          0.021,
+          0.031,
+          0.029
+        ],
+        "centre": [
+          -0.087,
+          0,
+          0.066
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8
+      }
+    },
+    {
+      "id": "quillon-row",
+      "label": "Quillon Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1560,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0.174,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "blade",
+      "label": "Blade",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1940,
+      "settings": {
+        "size": [
+          0.055,
+          0.009,
+          0.665
+        ],
+        "centre": [
+          0,
+          0,
+          0.4085
+        ],
+        "finish": 5,
+        "tile": 0.36,
+        "taper": 0.65,
+        "sides": 4
+      }
+    },
+    {
+      "id": "point",
+      "label": "Point",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2320,
+      "settings": {
+        "size": [
+          0.03575,
+          0.00585,
+          0.119
+        ],
+        "centre": [
+          0,
+          0,
+          0.8005
+        ],
+        "finish": 5,
+        "tile": 0.36,
+        "taper": 0.01,
+        "sides": 4
+      }
+    },
+    {
+      "id": "fuller",
+      "label": "Fuller",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2700,
+      "settings": {
+        "size": [
+          0.009,
+          0.0095,
+          0.49
+        ],
+        "centre": [
+          0,
+          0,
+          0.321
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 0.55,
+        "sides": 4
+      }
+    },
+    {
+      "id": "cutting-edge",
+      "label": "Cutting Edge",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 80,
+      "settings": {}
+    },
+    {
+      "id": "hilt",
+      "label": "Hilt",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1250,
+      "y": 220,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "hit",
+      "label": "Hit",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 420,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "ferrule.mesh",
+      "ferrule-row.part"
+    ],
+    [
+      "quillon.mesh",
+      "quillon-row.part"
+    ],
+    [
+      "blade.mesh",
+      "cutting-edge.piece_1"
+    ],
+    [
+      "point.mesh",
+      "cutting-edge.piece_2"
+    ],
+    [
+      "fuller.mesh",
+      "cutting-edge.piece_3"
+    ],
+    [
+      "guard.mesh",
+      "hilt.piece_1"
+    ],
+    [
+      "quillon-row.mesh",
+      "hilt.piece_2"
+    ],
+    [
+      "grip.mesh",
+      "hilt.piece_3"
+    ],
+    [
+      "pommel.mesh",
+      "hilt.piece_4"
+    ],
+    [
+      "ferrule-row.mesh",
+      "hilt.piece_5"
+    ],
+    [
+      "cutting-edge.mesh",
+      "display.piece_1"
+    ],
+    [
+      "hilt.mesh",
+      "display.piece_2"
+    ],
+    [
+      "guard.mesh",
+      "collision.part"
+    ],
+    [
+      "cutting-edge.mesh",
+      "hit.part"
+    ]
+  ]
+}
