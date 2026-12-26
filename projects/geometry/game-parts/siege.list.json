@@ -1,0 +1,307 @@
+{
+  "id": "siege",
+  "name": "Banded ram beam",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "shaft",
+      "label": "Shaft",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 40,
+      "settings": {
+        "size": [
+          0.41,
+          0.41,
+          5.85
+        ],
+        "centre": [
+          0,
+          0.375,
+          0
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1.146,
+        "sides": 12,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "band",
+      "label": "Band",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 420,
+      "settings": {
+        "size": [
+          0.51,
+          0.51,
+          0.12
+        ],
+        "centre": [
+          0,
+          3.02,
+          0
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "band-row",
+      "label": "Band Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 420,
+      "settings": {
+        "count": 4,
+        "pitch": [
+          0,
+          -1.78,
+          0
+        ]
+      }
+    },
+    {
+      "id": "handle",
+      "label": "Handle",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 800,
+      "settings": {
+        "size": [
+          0.064,
+          0.064,
+          1.24
+        ],
+        "centre": [
+          0,
+          2.75,
+          0
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1,
+        "sides": 6,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "handle-row",
+      "label": "Handle Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 800,
+      "settings": {
+        "count": 6,
+        "pitch": [
+          0,
+          -0.74,
+          0
+        ]
+      }
+    },
+    {
+      "id": "socket",
+      "label": "Socket",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1180,
+      "settings": {
+        "size": [
+          0.524,
+          0.524,
+          0.5
+        ],
+        "centre": [
+          0,
+          -2.7,
+          0
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1.05,
+        "sides": 12,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "brow",
+      "label": "Brow",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1560,
+      "settings": {
+        "size": [
+          0.56,
+          0.56,
+          0.14
+        ],
+        "centre": [
+          0,
+          -2.9,
+          0
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "nose",
+      "label": "Nose",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1940,
+      "settings": {
+        "size": [
+          0.55,
+          0.55,
+          0.35
+        ],
+        "centre": [
+          0,
+          -3.125,
+          0
+        ],
+        "finish": 5,
+        "tile": 1,
+        "taper": 0.55,
+        "sides": 12,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "head",
+      "label": "Head",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 80,
+      "settings": {}
+    },
+    {
+      "id": "trunk",
+      "label": "Trunk",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1250,
+      "y": 220,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "hit",
+      "label": "Hit",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 420,
+      "settings": {}
+    },
+    {
+      "id": "hurt",
+      "label": "Hurt",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 660,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "band.mesh",
+      "band-row.part"
+    ],
+    [
+      "handle.mesh",
+      "handle-row.part"
+    ],
+    [
+      "socket.mesh",
+      "head.piece_1"
+    ],
+    [
+      "brow.mesh",
+      "head.piece_2"
+    ],
+    [
+      "nose.mesh",
+      "head.piece_3"
+    ],
+    [
+      "shaft.mesh",
+      "trunk.piece_1"
+    ],
+    [
+      "band-row.mesh",
+      "trunk.piece_2"
+    ],
+    [
+      "handle-row.mesh",
+      "display.piece_1"
+    ],
+    [
+      "head.mesh",
+      "display.piece_2"
+    ],
+    [
+      "trunk.mesh",
+      "display.piece_3"
+    ],
+    [
+      "trunk.mesh",
+      "collision.part"
+    ],
+    [
+      "nose.mesh",
+      "hit.part"
+    ],
+    [
+      "shaft.mesh",
+      "hurt.part"
+    ]
+  ]
+}

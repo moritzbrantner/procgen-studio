@@ -1,0 +1,373 @@
+{
+  "id": "crusader-mace",
+  "name": "Flanged mace",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "haft",
+      "label": "Haft",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.032,
+          0.032,
+          0.8
+        ],
+        "centre": [
+          0,
+          0,
+          0.27
+        ],
+        "finish": 0,
+        "tile": 0.22,
+        "taper": 0.88,
+        "sides": 10
+      }
+    },
+    {
+      "id": "grip",
+      "label": "Grip",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.041,
+          0.041,
+          0.19
+        ],
+        "centre": [
+          0,
+          0,
+          -0.013
+        ],
+        "finish": 6,
+        "tile": 0.11,
+        "taper": 0.89,
+        "sides": 10
+      }
+    },
+    {
+      "id": "grip-band",
+      "label": "Grip Band",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.044,
+          0.044,
+          0.014
+        ],
+        "centre": [
+          0,
+          0,
+          -0.111
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10
+      }
+    },
+    {
+      "id": "grip-band-row",
+      "label": "Grip Band Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 825,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.196
+        ]
+      }
+    },
+    {
+      "id": "pommel",
+      "label": "Pommel",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.053,
+          0.053,
+          0.025
+        ],
+        "centre": [
+          0,
+          0,
+          -0.1275
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 0.78,
+        "sides": 10
+      }
+    },
+    {
+      "id": "handle",
+      "label": "Handle",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "neck",
+      "label": "Neck",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.035,
+          0.035,
+          0.16
+        ],
+        "centre": [
+          0,
+          0,
+          0.511
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1.22,
+        "sides": 10
+      }
+    },
+    {
+      "id": "ferrule",
+      "label": "Ferrule",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.046,
+          0.046,
+          0.017
+        ],
+        "centre": [
+          0,
+          0,
+          0.437
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10
+      }
+    },
+    {
+      "id": "ferrule-row",
+      "label": "Ferrule Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1995,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.146
+        ]
+      }
+    },
+    {
+      "id": "socket",
+      "label": "Socket",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1605,
+      "settings": {}
+    },
+    {
+      "id": "core",
+      "label": "Core",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.05,
+          0.05,
+          0.115
+        ],
+        "centre": [
+          0,
+          0,
+          0.6485
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10
+      }
+    },
+    {
+      "id": "flange",
+      "label": "Flange",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.031,
+          0.008,
+          0.105
+        ],
+        "centre": [
+          0.029,
+          0,
+          0.652
+        ],
+        "finish": 5,
+        "tile": 1,
+        "taper": 0.87
+      }
+    },
+    {
+      "id": "flange-ring",
+      "label": "Flange Ring",
+      "group": "Radial Repeat",
+      "x": 430,
+      "y": 2775,
+      "settings": {
+        "count": 8,
+        "axis": 2,
+        "phase": 0
+      }
+    },
+    {
+      "id": "crown",
+      "label": "Crown",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.062,
+          0.062,
+          0.016
+        ],
+        "centre": [
+          0,
+          0,
+          0.712
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 0.54,
+        "sides": 10
+      }
+    },
+    {
+      "id": "head",
+      "label": "Head",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2385,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 1527,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1527,
+      "settings": {}
+    },
+    {
+      "id": "hit",
+      "label": "Hit",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1767,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "grip-band.mesh",
+      "grip-band-row.part"
+    ],
+    [
+      "haft.mesh",
+      "handle.piece_1"
+    ],
+    [
+      "grip.mesh",
+      "handle.piece_2"
+    ],
+    [
+      "grip-band-row.mesh",
+      "handle.piece_3"
+    ],
+    [
+      "pommel.mesh",
+      "handle.piece_4"
+    ],
+    [
+      "ferrule.mesh",
+      "ferrule-row.part"
+    ],
+    [
+      "neck.mesh",
+      "socket.piece_1"
+    ],
+    [
+      "ferrule-row.mesh",
+      "socket.piece_2"
+    ],
+    [
+      "flange.mesh",
+      "flange-ring.part"
+    ],
+    [
+      "core.mesh",
+      "head.piece_1"
+    ],
+    [
+      "flange-ring.mesh",
+      "head.piece_2"
+    ],
+    [
+      "crown.mesh",
+      "head.piece_3"
+    ],
+    [
+      "handle.mesh",
+      "display.piece_1"
+    ],
+    [
+      "socket.mesh",
+      "display.piece_2"
+    ],
+    [
+      "head.mesh",
+      "display.piece_3"
+    ],
+    [
+      "handle.mesh",
+      "collision.part"
+    ],
+    [
+      "head.mesh",
+      "hit.part"
+    ]
+  ]
+}

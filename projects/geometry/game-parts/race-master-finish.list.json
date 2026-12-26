@@ -1,0 +1,579 @@
+{
+  "id": "race-master-finish",
+  "name": "Finish gantry",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "left-pillar",
+      "label": "Left Pillar",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.75,
+          1.2,
+          7.36
+        ],
+        "centre": [
+          -7.925,
+          0,
+          3.68
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-boot",
+      "label": "Left Boot",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.75,
+          1.32,
+          2.1
+        ],
+        "centre": [
+          -7.925,
+          0,
+          1.05
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-lamp",
+      "label": "Left Lamp",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.33,
+          0.115,
+          3.79
+        ],
+        "centre": [
+          -7.925,
+          -0.613,
+          4.52
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-band",
+      "label": "Left Band",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.75,
+          1.21,
+          0.2
+        ],
+        "centre": [
+          -7.925,
+          0,
+          6.99
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-pylon",
+      "label": "Left Pylon",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "right-pillar",
+      "label": "Right Pillar",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.75,
+          1.2,
+          7.36
+        ],
+        "centre": [
+          7.925,
+          0,
+          3.68
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-boot",
+      "label": "Right Boot",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.75,
+          1.32,
+          2.1
+        ],
+        "centre": [
+          7.925,
+          0,
+          1.05
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-lamp",
+      "label": "Right Lamp",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.33,
+          0.115,
+          3.79
+        ],
+        "centre": [
+          7.925,
+          -0.613,
+          4.52
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-band",
+      "label": "Right Band",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.75,
+          1.21,
+          0.2
+        ],
+        "centre": [
+          7.925,
+          0,
+          6.99
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-pylon",
+      "label": "Right Pylon",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1605,
+      "settings": {}
+    },
+    {
+      "id": "span",
+      "label": "Span",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          16.6,
+          1.22,
+          1.25
+        ],
+        "centre": [
+          0,
+          0,
+          7.975
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "fascia",
+      "label": "Fascia",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          11.2,
+          1.29,
+          1.68
+        ],
+        "centre": [
+          0,
+          0,
+          8.19
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "lower-check",
+      "label": "Lower Check",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          0.8,
+          0.064,
+          0.825
+        ],
+        "centre": [
+          -5.2,
+          -0.662,
+          7.774
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "lower-check-row",
+      "label": "Lower Check Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 3945,
+      "settings": {
+        "count": 7,
+        "pitch": [
+          1.6,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "upper-check",
+      "label": "Upper Check",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          0.8,
+          0.064,
+          0.825
+        ],
+        "centre": [
+          -4.4,
+          -0.662,
+          8.602
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "upper-check-row",
+      "label": "Upper Check Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 4335,
+      "settings": {
+        "count": 7,
+        "pitch": [
+          1.6,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "chequerboard",
+      "label": "Chequerboard",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3165,
+      "settings": {}
+    },
+    {
+      "id": "mast",
+      "label": "Mast",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 4725,
+      "settings": {
+        "size": [
+          0.121,
+          0.121,
+          2.16
+        ],
+        "centre": [
+          -7.91,
+          0,
+          9.655
+        ],
+        "finish": 5,
+        "tile": 1,
+        "taper": 1,
+        "sides": 6
+      }
+    },
+    {
+      "id": "mast-row",
+      "label": "Mast Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 4725,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          15.82,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "red-flag",
+      "label": "Red Flag",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 5115,
+      "settings": {
+        "size": [
+          1.58,
+          0.075,
+          0.94
+        ],
+        "centre": [
+          -7.12,
+          0,
+          10.177
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          0.087,
+          0
+        ]
+      }
+    },
+    {
+      "id": "teal-flag",
+      "label": "Teal Flag",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 5505,
+      "settings": {
+        "size": [
+          1.58,
+          0.075,
+          0.94
+        ],
+        "centre": [
+          8.7,
+          0,
+          10.177
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          0.087,
+          0
+        ]
+      }
+    },
+    {
+      "id": "flags",
+      "label": "Flags",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 4725,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 2847,
+      "settings": {}
+    },
+    {
+      "id": "left-pylon-box",
+      "label": "Left Pylon Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "right-pylon-box",
+      "label": "Right Pylon Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 390,
+      "settings": {}
+    },
+    {
+      "id": "chequerboard-box",
+      "label": "Chequerboard Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 600,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Fit Parts",
+      "x": 2030,
+      "y": 180,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "left-pillar.mesh",
+      "left-pylon.piece_1"
+    ],
+    [
+      "left-boot.mesh",
+      "left-pylon.piece_2"
+    ],
+    [
+      "left-lamp.mesh",
+      "left-pylon.piece_3"
+    ],
+    [
+      "left-band.mesh",
+      "left-pylon.piece_4"
+    ],
+    [
+      "right-pillar.mesh",
+      "right-pylon.piece_1"
+    ],
+    [
+      "right-boot.mesh",
+      "right-pylon.piece_2"
+    ],
+    [
+      "right-lamp.mesh",
+      "right-pylon.piece_3"
+    ],
+    [
+      "right-band.mesh",
+      "right-pylon.piece_4"
+    ],
+    [
+      "lower-check.mesh",
+      "lower-check-row.part"
+    ],
+    [
+      "upper-check.mesh",
+      "upper-check-row.part"
+    ],
+    [
+      "span.mesh",
+      "chequerboard.piece_1"
+    ],
+    [
+      "fascia.mesh",
+      "chequerboard.piece_2"
+    ],
+    [
+      "lower-check-row.mesh",
+      "chequerboard.piece_3"
+    ],
+    [
+      "upper-check-row.mesh",
+      "chequerboard.piece_4"
+    ],
+    [
+      "mast.mesh",
+      "mast-row.part"
+    ],
+    [
+      "mast-row.mesh",
+      "flags.piece_1"
+    ],
+    [
+      "red-flag.mesh",
+      "flags.piece_2"
+    ],
+    [
+      "teal-flag.mesh",
+      "flags.piece_3"
+    ],
+    [
+      "left-pylon.mesh",
+      "display.piece_1"
+    ],
+    [
+      "right-pylon.mesh",
+      "display.piece_2"
+    ],
+    [
+      "chequerboard.mesh",
+      "display.piece_3"
+    ],
+    [
+      "flags.mesh",
+      "display.piece_4"
+    ],
+    [
+      "left-pylon.mesh",
+      "left-pylon-box.part"
+    ],
+    [
+      "right-pylon.mesh",
+      "right-pylon-box.part"
+    ],
+    [
+      "chequerboard.mesh",
+      "chequerboard-box.part"
+    ],
+    [
+      "left-pylon-box.mesh",
+      "collision.piece_1"
+    ],
+    [
+      "right-pylon-box.mesh",
+      "collision.piece_2"
+    ],
+    [
+      "chequerboard-box.mesh",
+      "collision.piece_3"
+    ]
+  ]
+}

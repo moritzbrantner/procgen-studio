@@ -3,11 +3,12 @@ import { createHash } from 'node:crypto';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { createBlendExchange } from './blend.mjs';
 import { buildAuthor } from '../../src/author.mjs';
 import { openProducers } from '../../src/producers.mjs';
 import {
   createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupKindPrefix, groupRequest, isFileSocket, libraryKey,
-  outputStem, reviewGeometryDocument, socketKey, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
+  outputStem, reviewGeometryDocument, socketKey, starterEntry, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix,
 } from './catalog.mjs';
 import { createGeometryPreview } from './preview.mjs';
 import { buildGeometryPreviewViewer } from './preview-viewer.mjs';
@@ -22,7 +23,7 @@ export const options = {
   lods: { type: 'boolean' },
   collision: { type: 'string' },
 };
-const maxDocumentBytes = 256 * 1024;
+const maxDocumentBytes = 4 * 1024 * 1024;
 const receiptName = 'workflow.receipt.json';
 const receiptSchema = 'geometry-workflow-run-v1';
 const manifestSchema = 'procgen-studio.geometry-run.v1';
@@ -66,8 +67,13 @@ export async function openProject(values, studio) {
   const catalog = createGeometryCatalog(listing);
   const templates = new Map(catalog.templates.map(template => [template.kind, template]));
   const groups = new Map(catalog.groups.map(group => [group.kind, group]));
+  const blend = process.env.ASSET_TOOLING_BLENDER && createBlendExchange({ out, assets, catalog, bake, compile });
+  function starter(value) {
+    const entry = starterEntry(value);
+    return entry?.hash ? { ...entry, directory: join(out, 'imports') } : entry;
+  }
   const author = await buildAuthor({ editor, catalogSource: geometryCatalogSource(catalog, join(import.meta.dir, 'catalog.mjs')), project: {
-    title: 'Geometry', catalogName: 'Geometry', graphLabel: 'Geometry Nodes workflow graph', saveName: 'geometry.workflow.json',
+    maxDocumentBytes: String(maxDocumentBytes), ...(blend ? { blend: 'Export .blend' } : {}), title: 'Geometry', catalogName: 'Geometry', graphLabel: 'Geometry Nodes workflow graph', saveName: 'geometry.workflow.json',
     hostedHint: 'Add groups from Nodes and connect their geometry. A connected value overrides the matching inspector setting.',
     offlineHint: 'A connected value overrides the matching inspector setting. Save the graph to run it in the local Studio.',
     viewerAction: 'Inspect geometry', nodeViewerAction: 'Inspect the selected node in 3D',
@@ -78,7 +84,7 @@ export async function openProject(values, studio) {
 
   /** The editor's document from a saved file's text: restored, and typed from the library as the editor types it. */
   function restore(text) {
-    if (Buffer.byteLength(text) > maxDocumentBytes) throw new Error('Workflow exceeds 256 KiB');
+    if (Buffer.byteLength(text) > maxDocumentBytes) throw new Error('Geometry workflow exceeds 4 MiB');
     const file = persistence.parseWorkflowEditorDocumentFile(text);
     const restored = persistence.restoreWorkflowEditorDocumentFile(file).document;
     if (restored.triggers?.length) throw new Error('Geometry workflows run on demand');
@@ -98,7 +104,7 @@ export async function openProject(values, studio) {
     }
     const data = isObject(node.data) ? node.data : {};
     if (node.kind === starterKind) {
-      if (!isDeepStrictEqual(Object.keys(data), ['geometry']) || !starterGeometry.some(entry => entry.value === data.geometry)) {
+      if (!isDeepStrictEqual(Object.keys(data), ['geometry']) || !starter(data.geometry)) {
         throw new Error(`${name(node)}: choose starter geometry: ${starterGeometry.map(entry => entry.value).join(', ')}`);
       }
     } else if (node.kind.startsWith(valueKindPrefix)) {
@@ -210,17 +216,18 @@ export async function openProject(values, studio) {
       }
       runner.registerExecutor(starterKind, async ({ node: { id: nodeId } }) => {
         const node = saved.get(nodeId);
-        const entry = starterGeometry.find(item => item.value === node.data.geometry);
+        const entry = starter(node.data.geometry);
         const base = stem(nodeId);
-        const copy = async (name, as) => { await copyFile(join(fixtures, name), join(stage, 'outputs', as)); return fileRef(stage, join('outputs', as)); };
+        const copy = async (name, as) => { await copyFile(join(entry.directory ?? fixtures, name), join(stage, 'outputs', as)); return fileRef(stage, join('outputs', as)); };
         const glb = await copy(entry.glb, `${base}.geometry.glb`);
+        if (entry.hash && entry.hash !== glb.sha256) throw new Error('Imported mesh hash mismatch');
         const sidecar = entry.sidecar ? await copy(entry.sidecar, `${base}.geometry.geometry.json`) : null;
         const sidecarDocument = sidecar ? producer.parseSidecar(JSON.parse(await readFile(join(stage, sidecar.path), 'utf8'))) : null;
         if (sidecarDocument && (sidecarDocument.glb.sha256 !== glb.sha256 || sidecarDocument.glb.byteLength !== glb.byteLength)) {
           throw new Error(`Starter geometry ${entry.value}: its sidecar does not pin its GLB`);
         }
         const description = sidecarDocument ? describeGeometry(sidecarDocument) : 'mesh (GLB)';
-        records.set(nodeId, { id: nodeId, label: node.label, kind: node.kind, starter: { value: entry.value, label: entry.label, source: relative(studio, join(fixtures, entry.glb)) },
+        records.set(nodeId, { id: nodeId, label: node.label, kind: node.kind, starter: { value: entry.value, label: entry.label, source: relative(studio, join(entry.directory ?? fixtures, entry.glb)) },
           outputs: [{ socket: 'Geometry', key: 'geometry', glb, sidecar, description }] });
         notify(`Starter geometry (${node.label === 'Starter geometry' ? nodeId : node.label}): ${entry.label} → ${description}`);
         return { outputs: { geometry: { kind: 'geometry', node: nodeId, socket: 'Geometry', glb: glb.path,
@@ -357,12 +364,12 @@ export async function openProject(values, studio) {
   const previews = join(out, 'previews');
   const previewer = producer.preview && createGeometryPreview({
     producer, groups, templates, listed: new Map(listing.groups.map(group => [group.name, group])), blenderVersion: catalog.blenderVersion,
-    restore, checkNode, root: previews, cache, fixtures,
+    restore, checkNode, root: previews, cache, fixtures, resolveStarter: starter,
   });
 
   return {
     out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, supportsCancellation: true,
-    author, compile, bake, completed, publish, metrics, catalog, notices: catalogNotices(catalog),
+    blend, author, compile, bake, completed, publish, metrics, catalog, notices: catalogNotices(catalog),
     ...(previewer ? { preview: previewer.preview, previews, previewViewer: buildGeometryPreviewViewer, closePreview: previewer.close } : {}),
   };
 }

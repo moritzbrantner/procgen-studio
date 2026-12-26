@@ -1,0 +1,3198 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "tyre",
+        "kind": "geometry-nodes.group.turned-stock",
+        "label": "Tyre",
+        "x": 40,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "size",
+            "label": "Size",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Full local dimensions in metres before taper."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Centre in metres."
+          },
+          {
+            "id": "rotation",
+            "label": "Rotation",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "XYZ Euler angles in radians."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Top width and depth as a share of the base."
+          },
+          {
+            "id": "finish",
+            "label": "Finish",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 Oak, 1 Iron, 2 Brass, 3 Enamel, 4 Stone, 5 Steel, 6 Leather, 7 Warning, 8 Ivory, 9 Teal"
+          },
+          {
+            "id": "tile",
+            "label": "Tile",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per texture repeat."
+          },
+          {
+            "id": "sides",
+            "label": "Sides",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Facets around the shaft."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A tapered round or elliptical shaft."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          },
+          "size": [
+            1.296,
+            1.296,
+            0.48
+          ],
+          "centre": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "taper": 1,
+          "finish": 1,
+          "tile": 1,
+          "sides": 16
+        }
+      },
+      {
+        "id": "tread",
+        "kind": "geometry-nodes.group.cut-stock",
+        "label": "Tread",
+        "x": 40,
+        "y": 435,
+        "inputs": [
+          {
+            "id": "size",
+            "label": "Size",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Full local dimensions in metres before taper."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Centre in metres."
+          },
+          {
+            "id": "rotation",
+            "label": "Rotation",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "XYZ Euler angles in radians."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Top width and depth as a share of the base."
+          },
+          {
+            "id": "finish",
+            "label": "Finish",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 Oak, 1 Iron, 2 Brass, 3 Enamel, 4 Stone, 5 Steel, 6 Leather, 7 Warning, 8 Ivory, 9 Teal"
+          },
+          {
+            "id": "tile",
+            "label": "Tile",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per texture repeat."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A rectangular or tapered board."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          },
+          "size": [
+            0.44,
+            0.162,
+            0.09
+          ],
+          "centre": [
+            0,
+            0,
+            0.65
+          ],
+          "rotation": [
+            0,
+            0,
+            0.12
+          ],
+          "taper": 1,
+          "finish": 1,
+          "tile": 1
+        }
+      },
+      {
+        "id": "tread-ring",
+        "kind": "geometry-nodes.group.radial-repeat",
+        "label": "Tread Ring",
+        "x": 430,
+        "y": 435,
+        "inputs": [
+          {
+            "id": "part",
+            "label": "Part",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh already at its intended distance from the axis."
+          },
+          {
+            "id": "count",
+            "label": "Count",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Number of copies around the full circle."
+          },
+          {
+            "id": "axis",
+            "label": "Axis",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Rotation axis in Blender coordinates: 0 X, 1 Y, 2 Z."
+          },
+          {
+            "id": "phase",
+            "label": "Phase",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Angle of the first copy in radians."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "All copies realized into one mesh."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "9ba801209428c0e3b1b07307f13b4e68349ba88130143e8832b5cece813b82c7"
+          },
+          "count": 16,
+          "axis": 0,
+          "phase": 0
+        }
+      },
+      {
+        "id": "casing",
+        "kind": "geometry-nodes.group.fit-parts",
+        "label": "Casing",
+        "x": 820,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "piece_1",
+            "label": "Piece 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_2",
+            "label": "Piece 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_3",
+            "label": "Piece 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_4",
+            "label": "Piece 4",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_5",
+            "label": "Piece 5",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_6",
+            "label": "Piece 6",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_7",
+            "label": "Piece 7",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_8",
+            "label": "Piece 8",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_9",
+            "label": "Piece 9",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_10",
+            "label": "Piece 10",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_11",
+            "label": "Piece 11",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_12",
+            "label": "Piece 12",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Join fitted pieces without changing their placement or materials."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          }
+        }
+      },
+      {
+        "id": "rim",
+        "kind": "geometry-nodes.group.turned-stock",
+        "label": "Rim",
+        "x": 40,
+        "y": 825,
+        "inputs": [
+          {
+            "id": "size",
+            "label": "Size",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Full local dimensions in metres before taper."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Centre in metres."
+          },
+          {
+            "id": "rotation",
+            "label": "Rotation",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "XYZ Euler angles in radians."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Top width and depth as a share of the base."
+          },
+          {
+            "id": "finish",
+            "label": "Finish",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 Oak, 1 Iron, 2 Brass, 3 Enamel, 4 Stone, 5 Steel, 6 Leather, 7 Warning, 8 Ivory, 9 Teal"
+          },
+          {
+            "id": "tile",
+            "label": "Tile",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per texture repeat."
+          },
+          {
+            "id": "sides",
+            "label": "Sides",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Facets around the shaft."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A tapered round or elliptical shaft."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          },
+          "size": [
+            0.93,
+            0.93,
+            0.49
+          ],
+          "centre": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "taper": 1,
+          "finish": 3,
+          "tile": 1,
+          "sides": 12
+        }
+      },
+      {
+        "id": "dish",
+        "kind": "geometry-nodes.group.turned-stock",
+        "label": "Dish",
+        "x": 40,
+        "y": 1215,
+        "inputs": [
+          {
+            "id": "size",
+            "label": "Size",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Full local dimensions in metres before taper."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Centre in metres."
+          },
+          {
+            "id": "rotation",
+            "label": "Rotation",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "XYZ Euler angles in radians."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Top width and depth as a share of the base."
+          },
+          {
+            "id": "finish",
+            "label": "Finish",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 Oak, 1 Iron, 2 Brass, 3 Enamel, 4 Stone, 5 Steel, 6 Leather, 7 Warning, 8 Ivory, 9 Teal"
+          },
+          {
+            "id": "tile",
+            "label": "Tile",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per texture repeat."
+          },
+          {
+            "id": "sides",
+            "label": "Sides",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Facets around the shaft."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A tapered round or elliptical shaft."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          },
+          "size": [
+            0.742,
+            0.742,
+            0.51
+          ],
+          "centre": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "taper": 1,
+          "finish": 1,
+          "tile": 1,
+          "sides": 10
+        }
+      },
+      {
+        "id": "hub",
+        "kind": "geometry-nodes.group.turned-stock",
+        "label": "Hub",
+        "x": 40,
+        "y": 1605,
+        "inputs": [
+          {
+            "id": "size",
+            "label": "Size",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Full local dimensions in metres before taper."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Centre in metres."
+          },
+          {
+            "id": "rotation",
+            "label": "Rotation",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "XYZ Euler angles in radians."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Top width and depth as a share of the base."
+          },
+          {
+            "id": "finish",
+            "label": "Finish",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 Oak, 1 Iron, 2 Brass, 3 Enamel, 4 Stone, 5 Steel, 6 Leather, 7 Warning, 8 Ivory, 9 Teal"
+          },
+          {
+            "id": "tile",
+            "label": "Tile",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per texture repeat."
+          },
+          {
+            "id": "sides",
+            "label": "Sides",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Facets around the shaft."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A tapered round or elliptical shaft."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          },
+          "size": [
+            0.37,
+            0.37,
+            0.61
+          ],
+          "centre": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "taper": 1,
+          "finish": 3,
+          "tile": 1,
+          "sides": 10
+        }
+      },
+      {
+        "id": "hub-cap",
+        "kind": "geometry-nodes.group.turned-stock",
+        "label": "Hub Cap",
+        "x": 40,
+        "y": 1995,
+        "inputs": [
+          {
+            "id": "size",
+            "label": "Size",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Full local dimensions in metres before taper."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Centre in metres."
+          },
+          {
+            "id": "rotation",
+            "label": "Rotation",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "XYZ Euler angles in radians."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Top width and depth as a share of the base."
+          },
+          {
+            "id": "finish",
+            "label": "Finish",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 Oak, 1 Iron, 2 Brass, 3 Enamel, 4 Stone, 5 Steel, 6 Leather, 7 Warning, 8 Ivory, 9 Teal"
+          },
+          {
+            "id": "tile",
+            "label": "Tile",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per texture repeat."
+          },
+          {
+            "id": "sides",
+            "label": "Sides",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Facets around the shaft."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A tapered round or elliptical shaft."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          },
+          "size": [
+            0.23,
+            0.23,
+            0.635
+          ],
+          "centre": [
+            0,
+            0,
+            0
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "taper": 1,
+          "finish": 5,
+          "tile": 1,
+          "sides": 8
+        }
+      },
+      {
+        "id": "hub-stack",
+        "kind": "geometry-nodes.group.fit-parts",
+        "label": "Hub Stack",
+        "x": 820,
+        "y": 825,
+        "inputs": [
+          {
+            "id": "piece_1",
+            "label": "Piece 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_2",
+            "label": "Piece 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_3",
+            "label": "Piece 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_4",
+            "label": "Piece 4",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_5",
+            "label": "Piece 5",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_6",
+            "label": "Piece 6",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_7",
+            "label": "Piece 7",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_8",
+            "label": "Piece 8",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_9",
+            "label": "Piece 9",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_10",
+            "label": "Piece 10",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_11",
+            "label": "Piece 11",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_12",
+            "label": "Piece 12",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Join fitted pieces without changing their placement or materials."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          }
+        }
+      },
+      {
+        "id": "lug",
+        "kind": "geometry-nodes.group.turned-stock",
+        "label": "Lug",
+        "x": 40,
+        "y": 2385,
+        "inputs": [
+          {
+            "id": "size",
+            "label": "Size",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Full local dimensions in metres before taper."
+          },
+          {
+            "id": "centre",
+            "label": "Centre",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "Centre in metres."
+          },
+          {
+            "id": "rotation",
+            "label": "Rotation",
+            "type": {
+              "kind": "array",
+              "element": {
+                "kind": "number"
+              }
+            },
+            "badge": "vector",
+            "optional": true,
+            "description": "XYZ Euler angles in radians."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Top width and depth as a share of the base."
+          },
+          {
+            "id": "finish",
+            "label": "Finish",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 Oak, 1 Iron, 2 Brass, 3 Enamel, 4 Stone, 5 Steel, 6 Leather, 7 Warning, 8 Ivory, 9 Teal"
+          },
+          {
+            "id": "tile",
+            "label": "Tile",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per texture repeat."
+          },
+          {
+            "id": "sides",
+            "label": "Sides",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Facets around the shaft."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A tapered round or elliptical shaft."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          },
+          "size": [
+            0.067,
+            0.067,
+            0.577
+          ],
+          "centre": [
+            0,
+            0,
+            0.266
+          ],
+          "rotation": [
+            0,
+            1.5707963267948966,
+            0
+          ],
+          "taper": 1,
+          "finish": 2,
+          "tile": 1,
+          "sides": 4
+        }
+      },
+      {
+        "id": "lug-ring",
+        "kind": "geometry-nodes.group.radial-repeat",
+        "label": "Lug Ring",
+        "x": 430,
+        "y": 2385,
+        "inputs": [
+          {
+            "id": "part",
+            "label": "Part",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh already at its intended distance from the axis."
+          },
+          {
+            "id": "count",
+            "label": "Count",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Number of copies around the full circle."
+          },
+          {
+            "id": "axis",
+            "label": "Axis",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Rotation axis in Blender coordinates: 0 X, 1 Y, 2 Z."
+          },
+          {
+            "id": "phase",
+            "label": "Phase",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Angle of the first copy in radians."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "All copies realized into one mesh."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "9ba801209428c0e3b1b07307f13b4e68349ba88130143e8832b5cece813b82c7"
+          },
+          "count": 6,
+          "axis": 0,
+          "phase": 0
+        }
+      },
+      {
+        "id": "lug-pattern",
+        "kind": "geometry-nodes.group.fit-parts",
+        "label": "Lug Pattern",
+        "x": 820,
+        "y": 2385,
+        "inputs": [
+          {
+            "id": "piece_1",
+            "label": "Piece 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_2",
+            "label": "Piece 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_3",
+            "label": "Piece 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_4",
+            "label": "Piece 4",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_5",
+            "label": "Piece 5",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_6",
+            "label": "Piece 6",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_7",
+            "label": "Piece 7",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_8",
+            "label": "Piece 8",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_9",
+            "label": "Piece 9",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_10",
+            "label": "Piece 10",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_11",
+            "label": "Piece 11",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_12",
+            "label": "Piece 12",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Join fitted pieces without changing their placement or materials."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          }
+        }
+      },
+      {
+        "id": "display",
+        "kind": "geometry-nodes.group.fit-parts",
+        "label": "Display",
+        "x": 1230,
+        "y": 1137,
+        "inputs": [
+          {
+            "id": "piece_1",
+            "label": "Piece 1",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_2",
+            "label": "Piece 2",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_3",
+            "label": "Piece 3",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_4",
+            "label": "Piece 4",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_5",
+            "label": "Piece 5",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_6",
+            "label": "Piece 6",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_7",
+            "label": "Piece 7",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_8",
+            "label": "Piece 8",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_9",
+            "label": "Piece 9",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_10",
+            "label": "Piece 10",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_11",
+            "label": "Piece 11",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          },
+          {
+            "id": "piece_12",
+            "label": "Piece 12",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Join fitted pieces without changing their placement or materials."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          }
+        }
+      },
+      {
+        "id": "collision",
+        "kind": "geometry-nodes.group.wheel-bounds",
+        "label": "Collision",
+        "x": 1640,
+        "y": 1137,
+        "inputs": [
+          {
+            "id": "part",
+            "label": "Part",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Tyre or casing, excluding projecting axle parts."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Cylinder centred on the casing and as wide as the tread."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "9ba801209428c0e3b1b07307f13b4e68349ba88130143e8832b5cece813b82c7"
+          }
+        }
+      },
+      {
+        "id": "hurt",
+        "kind": "geometry-nodes.group.part-bounds",
+        "label": "Hurt",
+        "x": 1640,
+        "y": 1377,
+        "inputs": [
+          {
+            "id": "part",
+            "label": "Part",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Mesh in assembly coordinates."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "A separate axis-aligned box following the connected part."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "a5cd06efee9136a51bcf758bade4d6de87a1d9c7ad29b6171d7a29c13d2d8ab9",
+            "digest": "ea091a73f77d1618f9ca80440ff0b01437e0d03c907b53c6f333185ae1a6585e"
+          }
+        }
+      }
+    ],
+    "edges": [
+      {
+        "id": "tread-mesh-tread-ring-part",
+        "sourceNodeId": "tread",
+        "sourcePortId": "mesh",
+        "targetNodeId": "tread-ring",
+        "targetPortId": "part"
+      },
+      {
+        "id": "tyre-mesh-casing-piece_1",
+        "sourceNodeId": "tyre",
+        "sourcePortId": "mesh",
+        "targetNodeId": "casing",
+        "targetPortId": "piece_1"
+      },
+      {
+        "id": "tread-ring-mesh-casing-piece_2",
+        "sourceNodeId": "tread-ring",
+        "sourcePortId": "mesh",
+        "targetNodeId": "casing",
+        "targetPortId": "piece_2"
+      },
+      {
+        "id": "rim-mesh-hub-stack-piece_1",
+        "sourceNodeId": "rim",
+        "sourcePortId": "mesh",
+        "targetNodeId": "hub-stack",
+        "targetPortId": "piece_1"
+      },
+      {
+        "id": "dish-mesh-hub-stack-piece_2",
+        "sourceNodeId": "dish",
+        "sourcePortId": "mesh",
+        "targetNodeId": "hub-stack",
+        "targetPortId": "piece_2"
+      },
+      {
+        "id": "hub-mesh-hub-stack-piece_3",
+        "sourceNodeId": "hub",
+        "sourcePortId": "mesh",
+        "targetNodeId": "hub-stack",
+        "targetPortId": "piece_3"
+      },
+      {
+        "id": "hub-cap-mesh-hub-stack-piece_4",
+        "sourceNodeId": "hub-cap",
+        "sourcePortId": "mesh",
+        "targetNodeId": "hub-stack",
+        "targetPortId": "piece_4"
+      },
+      {
+        "id": "lug-mesh-lug-ring-part",
+        "sourceNodeId": "lug",
+        "sourcePortId": "mesh",
+        "targetNodeId": "lug-ring",
+        "targetPortId": "part"
+      },
+      {
+        "id": "lug-ring-mesh-lug-pattern-piece_1",
+        "sourceNodeId": "lug-ring",
+        "sourcePortId": "mesh",
+        "targetNodeId": "lug-pattern",
+        "targetPortId": "piece_1"
+      },
+      {
+        "id": "casing-mesh-display-piece_1",
+        "sourceNodeId": "casing",
+        "sourcePortId": "mesh",
+        "targetNodeId": "display",
+        "targetPortId": "piece_1"
+      },
+      {
+        "id": "hub-stack-mesh-display-piece_2",
+        "sourceNodeId": "hub-stack",
+        "sourcePortId": "mesh",
+        "targetNodeId": "display",
+        "targetPortId": "piece_2"
+      },
+      {
+        "id": "lug-pattern-mesh-display-piece_3",
+        "sourceNodeId": "lug-pattern",
+        "sourcePortId": "mesh",
+        "targetNodeId": "display",
+        "targetPortId": "piece_3"
+      },
+      {
+        "id": "casing-mesh-collision-part",
+        "sourceNodeId": "casing",
+        "sourcePortId": "mesh",
+        "targetNodeId": "collision",
+        "targetPortId": "part"
+      },
+      {
+        "id": "rim-mesh-hurt-part",
+        "sourceNodeId": "rim",
+        "sourcePortId": "mesh",
+        "targetNodeId": "hurt",
+        "targetPortId": "part"
+      }
+    ]
+  },
+  "documentId": "dustline-wheel",
+  "documentName": "Off-road wheel"
+}

@@ -38,7 +38,7 @@ const optional = catalog as {
 const knownKind = (kind: string | undefined) =>
   typeof kind === "string" && (optional.knownKind ? optional.knownKind(kind) : nodeKinds.some((known) => known === kind));
 const reviewProjectFile = (file: WorkflowFile) => optional.reviewDocument?.(file.document) ?? [];
-const maxWorkflowBytes = 256 * 1024;
+const maxWorkflowBytes = Number(project.maxDocumentBytes ?? 256 * 1024);
 const messageFor = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 function parseProjectFile(text: string): WorkflowFile {
@@ -54,10 +54,14 @@ function parseProjectFile(text: string): WorkflowFile {
 
 function saveFile(file: WorkflowFile) {
   const blob = new Blob([JSON.stringify(file, null, 2) + "\n"], { type: "application/json" });
+  download(blob, project.saveName);
+}
+
+function download(blob: Blob, name: string) {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = project.saveName;
+  link.download = name;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
@@ -215,24 +219,60 @@ function StudioEditor({
     });
   }
 
+  const [library, setLibrary] = useState<WorkflowFile[]>([]);
+  const [exchanging, setExchanging] = useState(false);
+  const allowBlend = hosted && project.blend;
+
+  function loadFile(restored: WorkflowFile, message: string) {
+    restoreRef.current?.abort();
+    setFile(restored);
+    setDocument(restored.document);
+    setRevision((value) => value + 1);
+    setReview(reviewProjectFile(restored));
+    setMessage(message);
+    setOutcome(undefined);
+    setSelectedNode(undefined);
+    setError(undefined);
+  }
+
+  async function exchange(input?: File) {
+    setExchanging(true);
+    setError(undefined);
+    setMessage(input ? "Reading Blender file…" : "Building Blender file…");
+    try {
+      const response = await fetch(input ? "/api/blend/import" : "/api/blend/export", {
+        method: "POST",
+        headers: { "Content-Type": input ? "application/octet-stream" : "application/json" },
+        body: input ?? JSON.stringify(saved()),
+      });
+      if (!response.ok) throw new Error((await response.json()).error);
+      if (input) {
+        const { files, mode } = await response.json();
+        const choices = files.map((item: unknown) => parseProjectFile(JSON.stringify(item)));
+        setLibrary(choices);
+        loadFile(choices[0], mode === "mesh" ? "Imported evaluated geometry only. Keep the local imports folder." :
+          `Opened ${choices.length} editable Blender assemblies. Save edits before switching.`);
+      } else {
+        download(await response.blob(), (file.documentId || "workflow") + ".blend");
+        setMessage(response.headers.get("X-Blender-Mode") === "procedural" ? "Exported editable Geometry Nodes." : "Exported evaluated meshes.");
+      }
+    } catch (reason) {
+      setError(messageFor(reason));
+      setMessage("Blender exchange failed.");
+    } finally {
+      setExchanging(false);
+    }
+  }
+
   async function open(event: ChangeEvent<HTMLInputElement>) {
     const selected = event.currentTarget.files?.[0];
     event.currentTarget.value = "";
-    if (!selected) {
-      return;
-    }
+    if (!selected) return;
+    if (allowBlend && /\.blend$/i.test(selected.name)) return exchange(selected);
     try {
-      if (selected.size > maxWorkflowBytes) {
-        throw new RangeError("Choose a workflow file under 256 KiB.");
-      }
-      const restored = parseProjectFile(await selected.text());
-      restoreRef.current?.abort();
-      setFile(restored);
-      setDocument(restored.document);
-      setRevision((value) => value + 1);
-      setReview(reviewProjectFile(restored));
-      setMessage(`Opened ${selected.name}.`);
-      setError(undefined);
+      if (selected.size > maxWorkflowBytes) throw new RangeError(`Choose a workflow under ${maxWorkflowBytes / 1024} KiB.`);
+      loadFile(parseProjectFile(await selected.text()), `Opened ${selected.name}.`);
+      setLibrary([]);
     } catch (reason) {
       setError(messageFor(reason));
     }
@@ -327,14 +367,25 @@ function StudioEditor({
           <input
             ref={inputRef}
             type="file"
-            accept=".json,application/json"
+            accept={allowBlend ? ".json,.blend" : ".json,application/json"}
             aria-label="Workflow file"
             hidden
             onChange={(event) => void open(event)}
           />
-          <button type="button" onClick={() => inputRef.current?.click()}>
-            Open workflow
+          <button type="button" disabled={exchanging || running} onClick={() => inputRef.current?.click()}>
+            {allowBlend ? "Open workflow or .blend" : "Open workflow"}
           </button>
+          {library.length > 1 && <select aria-label="Blender assembly" disabled={exchanging || running} value={file.documentId}
+            onChange={(event) => {
+              const next = library.find((entry) => entry.documentId === event.target.value);
+              if (next && (document === file.document || window.confirm("Discard changes and switch assembly?"))) {
+                loadFile(next, `Opened ${next.documentName}.`);
+              }
+            }}>
+            {library.map((entry) => <option key={entry.documentId} value={entry.documentId}>{entry.documentName}</option>)}
+          </select>}
+          {allowBlend && <button type="button" disabled={exchanging || running || variationsBusy}
+            onClick={() => void exchange()}>{project.blend}</button>}
           <button type="button" onClick={save}>
             Save workflow
           </button>
@@ -342,7 +393,7 @@ function StudioEditor({
             <button
               className="r077-run"
               type="button"
-              disabled={running || variationsBusy}
+              disabled={running || variationsBusy || exchanging}
               onClick={() => void bake()}
             >
               {running ? project.buildingAction : project.buildAction}

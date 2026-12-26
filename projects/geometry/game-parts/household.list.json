@@ -1,0 +1,266 @@
+{
+  "id": "household",
+  "name": "Open bookcase",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "back",
+      "label": "Back",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 40,
+      "settings": {
+        "size": [
+          0.94,
+          0.035,
+          1.82
+        ],
+        "centre": [
+          0,
+          0.21,
+          0.952
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "stile",
+      "label": "Stile",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 420,
+      "settings": {
+        "size": [
+          0.045,
+          0.46,
+          1.86
+        ],
+        "centre": [
+          -0.465,
+          0,
+          0.93
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "stile-row",
+      "label": "Stile Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 420,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0.93,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "shelf",
+      "label": "Shelf",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 800,
+      "settings": {
+        "size": [
+          0.9,
+          0.44,
+          0.038
+        ],
+        "centre": [
+          0,
+          0,
+          0.11
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "shelf-row",
+      "label": "Shelf Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 800,
+      "settings": {
+        "count": 6,
+        "pitch": [
+          0,
+          0,
+          0.343
+        ]
+      }
+    },
+    {
+      "id": "plinth",
+      "label": "Plinth",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1180,
+      "settings": {
+        "size": [
+          0.95,
+          0.435,
+          0.097
+        ],
+        "centre": [
+          0,
+          0,
+          0.0485
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "cornice",
+      "label": "Cornice",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1560,
+      "settings": {
+        "size": [
+          1,
+          0.5,
+          0.055
+        ],
+        "centre": [
+          0,
+          0,
+          1.8725
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "trim",
+      "label": "Trim",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1940,
+      "settings": {
+        "size": [
+          0.9,
+          0.016,
+          0.018
+        ],
+        "centre": [
+          0,
+          -0.224,
+          0.11
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "trim-row",
+      "label": "Trim Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1940,
+      "settings": {
+        "count": 6,
+        "pitch": [
+          0,
+          0,
+          0.343
+        ]
+      }
+    },
+    {
+      "id": "case",
+      "label": "Case",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 80,
+      "settings": {}
+    },
+    {
+      "id": "fittings",
+      "label": "Fittings",
+      "group": "Fit Parts",
+      "x": 840,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1250,
+      "y": 220,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1670,
+      "y": 180,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "stile.mesh",
+      "stile-row.part"
+    ],
+    [
+      "shelf.mesh",
+      "shelf-row.part"
+    ],
+    [
+      "trim.mesh",
+      "trim-row.part"
+    ],
+    [
+      "back.mesh",
+      "case.piece_1"
+    ],
+    [
+      "stile-row.mesh",
+      "case.piece_2"
+    ],
+    [
+      "plinth.mesh",
+      "case.piece_3"
+    ],
+    [
+      "cornice.mesh",
+      "case.piece_4"
+    ],
+    [
+      "shelf-row.mesh",
+      "fittings.piece_1"
+    ],
+    [
+      "trim-row.mesh",
+      "fittings.piece_2"
+    ],
+    [
+      "case.mesh",
+      "display.piece_1"
+    ],
+    [
+      "fittings.mesh",
+      "display.piece_2"
+    ],
+    [
+      "display.mesh",
+      "collision.part"
+    ]
+  ]
+}

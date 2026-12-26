@@ -1,0 +1,489 @@
+{
+  "id": "household-table",
+  "name": "Oak dining table",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "slab",
+      "label": "Slab",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          1.5,
+          1,
+          0.047
+        ],
+        "centre": [
+          0,
+          0,
+          0.7265
+        ],
+        "finish": 0,
+        "tile": 0.69,
+        "taper": 1
+      }
+    },
+    {
+      "id": "lip",
+      "label": "Lip",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          1.475,
+          0.975,
+          0.013
+        ],
+        "centre": [
+          0,
+          0,
+          0.697
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "top",
+      "label": "Top",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "long-apron",
+      "label": "Long Apron",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          1.29,
+          0.038,
+          0.105
+        ],
+        "centre": [
+          0,
+          -0.407,
+          0.64
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "long-apron-row",
+      "label": "Long Apron Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 825,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.814,
+          0
+        ]
+      }
+    },
+    {
+      "id": "end-apron",
+      "label": "End Apron",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.038,
+          0.815,
+          0.105
+        ],
+        "centre": [
+          -0.66,
+          0,
+          0.64
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "end-apron-row",
+      "label": "End Apron Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1215,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          1.32,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "frame",
+      "label": "Frame",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 825,
+      "settings": {}
+    },
+    {
+      "id": "left-leg",
+      "label": "Left Leg",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.049,
+          0.049,
+          0.686
+        ],
+        "centre": [
+          -0.66,
+          -0.407,
+          0.35
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1.65
+      }
+    },
+    {
+      "id": "left-leg-row",
+      "label": "Left Leg Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1605,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.814,
+          0
+        ]
+      }
+    },
+    {
+      "id": "left-foot",
+      "label": "Left Foot",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.056,
+          0.056,
+          0.055
+        ],
+        "centre": [
+          -0.66,
+          -0.407,
+          0.0275
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-foot-row",
+      "label": "Left Foot Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1995,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.814,
+          0
+        ]
+      }
+    },
+    {
+      "id": "left-cap",
+      "label": "Left Cap",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.088,
+          0.088,
+          0.036
+        ],
+        "centre": [
+          -0.66,
+          -0.407,
+          0.584
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-cap-row",
+      "label": "Left Cap Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2385,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.814,
+          0
+        ]
+      }
+    },
+    {
+      "id": "left-trestle",
+      "label": "Left Trestle",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1605,
+      "settings": {}
+    },
+    {
+      "id": "right-leg",
+      "label": "Right Leg",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.049,
+          0.049,
+          0.686
+        ],
+        "centre": [
+          0.66,
+          -0.407,
+          0.35
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1.65
+      }
+    },
+    {
+      "id": "right-leg-row",
+      "label": "Right Leg Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2775,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.814,
+          0
+        ]
+      }
+    },
+    {
+      "id": "right-foot",
+      "label": "Right Foot",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.056,
+          0.056,
+          0.055
+        ],
+        "centre": [
+          0.66,
+          -0.407,
+          0.0275
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-foot-row",
+      "label": "Right Foot Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 3165,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.814,
+          0
+        ]
+      }
+    },
+    {
+      "id": "right-cap",
+      "label": "Right Cap",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.088,
+          0.088,
+          0.036
+        ],
+        "centre": [
+          0.66,
+          -0.407,
+          0.584
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-cap-row",
+      "label": "Right Cap Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 3555,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.814,
+          0
+        ]
+      }
+    },
+    {
+      "id": "right-trestle",
+      "label": "Right Trestle",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2775,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 1722,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1722,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "slab.mesh",
+      "top.piece_1"
+    ],
+    [
+      "lip.mesh",
+      "top.piece_2"
+    ],
+    [
+      "long-apron.mesh",
+      "long-apron-row.part"
+    ],
+    [
+      "end-apron.mesh",
+      "end-apron-row.part"
+    ],
+    [
+      "long-apron-row.mesh",
+      "frame.piece_1"
+    ],
+    [
+      "end-apron-row.mesh",
+      "frame.piece_2"
+    ],
+    [
+      "left-leg.mesh",
+      "left-leg-row.part"
+    ],
+    [
+      "left-foot.mesh",
+      "left-foot-row.part"
+    ],
+    [
+      "left-cap.mesh",
+      "left-cap-row.part"
+    ],
+    [
+      "left-leg-row.mesh",
+      "left-trestle.piece_1"
+    ],
+    [
+      "left-foot-row.mesh",
+      "left-trestle.piece_2"
+    ],
+    [
+      "left-cap-row.mesh",
+      "left-trestle.piece_3"
+    ],
+    [
+      "right-leg.mesh",
+      "right-leg-row.part"
+    ],
+    [
+      "right-foot.mesh",
+      "right-foot-row.part"
+    ],
+    [
+      "right-cap.mesh",
+      "right-cap-row.part"
+    ],
+    [
+      "right-leg-row.mesh",
+      "right-trestle.piece_1"
+    ],
+    [
+      "right-foot-row.mesh",
+      "right-trestle.piece_2"
+    ],
+    [
+      "right-cap-row.mesh",
+      "right-trestle.piece_3"
+    ],
+    [
+      "top.mesh",
+      "display.piece_1"
+    ],
+    [
+      "frame.mesh",
+      "display.piece_2"
+    ],
+    [
+      "left-trestle.mesh",
+      "display.piece_3"
+    ],
+    [
+      "right-trestle.mesh",
+      "display.piece_4"
+    ],
+    [
+      "display.mesh",
+      "collision.part"
+    ]
+  ]
+}

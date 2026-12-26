@@ -1,0 +1,648 @@
+{
+  "id": "dustline-container",
+  "name": "Open freight container",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "left-sheet",
+      "label": "Left Sheet",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.095,
+          5.86,
+          2.52
+        ],
+        "centre": [
+          -1.16,
+          0,
+          1.29
+        ],
+        "finish": 9,
+        "tile": 1.15,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-post",
+      "label": "Left Post",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.164,
+          0.164,
+          2.59
+        ],
+        "centre": [
+          -1.16,
+          -2.93,
+          1.295
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-post-row",
+      "label": "Left Post Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 435,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          5.86,
+          0
+        ]
+      }
+    },
+    {
+      "id": "left-rib",
+      "label": "Left Rib",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.141,
+          0.089,
+          2.42
+        ],
+        "centre": [
+          -1.16,
+          -2.49,
+          1.29
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-rib-row",
+      "label": "Left Rib Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 825,
+      "settings": {
+        "count": 9,
+        "pitch": [
+          0,
+          0.62,
+          0
+        ]
+      }
+    },
+    {
+      "id": "left-rail",
+      "label": "Left Rail",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.157,
+          5.85,
+          0.108
+        ],
+        "centre": [
+          -1.16,
+          0,
+          0.07
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-rail-row",
+      "label": "Left Rail Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1215,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          2.445
+        ]
+      }
+    },
+    {
+      "id": "left-wall",
+      "label": "Left Wall",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "right-sheet",
+      "label": "Right Sheet",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.095,
+          5.86,
+          2.52
+        ],
+        "centre": [
+          1.16,
+          0,
+          1.29
+        ],
+        "finish": 9,
+        "tile": 1.15,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-post",
+      "label": "Right Post",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.164,
+          0.164,
+          2.59
+        ],
+        "centre": [
+          1.16,
+          -2.93,
+          1.295
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-post-row",
+      "label": "Right Post Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1995,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          5.86,
+          0
+        ]
+      }
+    },
+    {
+      "id": "right-rib",
+      "label": "Right Rib",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.141,
+          0.089,
+          2.42
+        ],
+        "centre": [
+          1.16,
+          -2.49,
+          1.29
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-rib-row",
+      "label": "Right Rib Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2385,
+      "settings": {
+        "count": 9,
+        "pitch": [
+          0,
+          0.62,
+          0
+        ]
+      }
+    },
+    {
+      "id": "right-rail",
+      "label": "Right Rail",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.157,
+          5.85,
+          0.108
+        ],
+        "centre": [
+          1.16,
+          0,
+          0.07
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-rail-row",
+      "label": "Right Rail Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2775,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          2.445
+        ]
+      }
+    },
+    {
+      "id": "right-wall",
+      "label": "Right Wall",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1605,
+      "settings": {}
+    },
+    {
+      "id": "floor",
+      "label": "Floor",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          2.255,
+          5.99,
+          0.117
+        ],
+        "centre": [
+          0,
+          0,
+          0.0585
+        ],
+        "finish": 0,
+        "tile": 1.5,
+        "taper": 1
+      }
+    },
+    {
+      "id": "deck",
+      "label": "Deck",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3165,
+      "settings": {}
+    },
+    {
+      "id": "roof",
+      "label": "Roof",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          2.321,
+          5.98,
+          0.11
+        ],
+        "centre": [
+          0,
+          0,
+          2.527
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "sill",
+      "label": "Sill",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          2.27,
+          0.16,
+          0.17
+        ],
+        "centre": [
+          0,
+          -2.956,
+          2.512
+        ],
+        "finish": 7,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "canopy",
+      "label": "Canopy",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3555,
+      "settings": {}
+    },
+    {
+      "id": "rear",
+      "label": "Rear",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          2.243,
+          0.104,
+          2.408
+        ],
+        "centre": [
+          0,
+          2.919,
+          1.29
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "lock",
+      "label": "Lock",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4725,
+      "settings": {
+        "size": [
+          0.055,
+          0.17,
+          2.22
+        ],
+        "centre": [
+          -0.365,
+          2.848,
+          1.295
+        ],
+        "finish": 5,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "lock-row",
+      "label": "Lock Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 4725,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0.73,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "bulkhead",
+      "label": "Bulkhead",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 4335,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 2457,
+      "settings": {}
+    },
+    {
+      "id": "left-wall-box",
+      "label": "Left Wall Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "right-wall-box",
+      "label": "Right Wall Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 390,
+      "settings": {}
+    },
+    {
+      "id": "deck-box",
+      "label": "Deck Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 600,
+      "settings": {}
+    },
+    {
+      "id": "canopy-box",
+      "label": "Canopy Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 810,
+      "settings": {}
+    },
+    {
+      "id": "bulkhead-box",
+      "label": "Bulkhead Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Fit Parts",
+      "x": 2030,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "hurt",
+      "label": "Hurt",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1280,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "left-post.mesh",
+      "left-post-row.part"
+    ],
+    [
+      "left-rib.mesh",
+      "left-rib-row.part"
+    ],
+    [
+      "left-rail.mesh",
+      "left-rail-row.part"
+    ],
+    [
+      "left-sheet.mesh",
+      "left-wall.piece_1"
+    ],
+    [
+      "left-post-row.mesh",
+      "left-wall.piece_2"
+    ],
+    [
+      "left-rib-row.mesh",
+      "left-wall.piece_3"
+    ],
+    [
+      "left-rail-row.mesh",
+      "left-wall.piece_4"
+    ],
+    [
+      "right-post.mesh",
+      "right-post-row.part"
+    ],
+    [
+      "right-rib.mesh",
+      "right-rib-row.part"
+    ],
+    [
+      "right-rail.mesh",
+      "right-rail-row.part"
+    ],
+    [
+      "right-sheet.mesh",
+      "right-wall.piece_1"
+    ],
+    [
+      "right-post-row.mesh",
+      "right-wall.piece_2"
+    ],
+    [
+      "right-rib-row.mesh",
+      "right-wall.piece_3"
+    ],
+    [
+      "right-rail-row.mesh",
+      "right-wall.piece_4"
+    ],
+    [
+      "floor.mesh",
+      "deck.piece_1"
+    ],
+    [
+      "roof.mesh",
+      "canopy.piece_1"
+    ],
+    [
+      "sill.mesh",
+      "canopy.piece_2"
+    ],
+    [
+      "lock.mesh",
+      "lock-row.part"
+    ],
+    [
+      "rear.mesh",
+      "bulkhead.piece_1"
+    ],
+    [
+      "lock-row.mesh",
+      "bulkhead.piece_2"
+    ],
+    [
+      "left-wall.mesh",
+      "display.piece_1"
+    ],
+    [
+      "right-wall.mesh",
+      "display.piece_2"
+    ],
+    [
+      "deck.mesh",
+      "display.piece_3"
+    ],
+    [
+      "canopy.mesh",
+      "display.piece_4"
+    ],
+    [
+      "bulkhead.mesh",
+      "display.piece_5"
+    ],
+    [
+      "left-wall.mesh",
+      "left-wall-box.part"
+    ],
+    [
+      "right-wall.mesh",
+      "right-wall-box.part"
+    ],
+    [
+      "deck.mesh",
+      "deck-box.part"
+    ],
+    [
+      "canopy.mesh",
+      "canopy-box.part"
+    ],
+    [
+      "bulkhead.mesh",
+      "bulkhead-box.part"
+    ],
+    [
+      "left-wall-box.mesh",
+      "collision.piece_1"
+    ],
+    [
+      "right-wall-box.mesh",
+      "collision.piece_2"
+    ],
+    [
+      "deck-box.mesh",
+      "collision.piece_3"
+    ],
+    [
+      "canopy-box.mesh",
+      "collision.piece_4"
+    ],
+    [
+      "bulkhead-box.mesh",
+      "collision.piece_5"
+    ],
+    [
+      "bulkhead.mesh",
+      "hurt.part"
+    ]
+  ]
+}

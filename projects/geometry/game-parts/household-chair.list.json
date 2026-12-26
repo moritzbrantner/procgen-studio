@@ -1,0 +1,596 @@
+{
+  "id": "household-chair",
+  "name": "Spindle chair",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "seat",
+      "label": "Seat",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.463,
+          0.451,
+          0.047
+        ],
+        "centre": [
+          0,
+          -0.019,
+          0.4365
+        ],
+        "finish": 0,
+        "tile": 0.54,
+        "taper": 1
+      }
+    },
+    {
+      "id": "apron",
+      "label": "Apron",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.416,
+          0.388,
+          0.058
+        ],
+        "centre": [
+          0,
+          -0.012,
+          0.386
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "seat-frame",
+      "label": "Seat Frame",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "left-leg",
+      "label": "Left Leg",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.032,
+          0.032,
+          0.409
+        ],
+        "centre": [
+          -0.189,
+          -0.192,
+          0.21
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1.38
+      }
+    },
+    {
+      "id": "left-post",
+      "label": "Left Post",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.042,
+          0.042,
+          0.842
+        ],
+        "centre": [
+          -0.189,
+          0.183,
+          0.424
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-stretcher",
+      "label": "Left Stretcher",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.025,
+          0.377,
+          0.025
+        ],
+        "centre": [
+          -0.189,
+          -0.005,
+          0.168
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-shoe",
+      "label": "Left Shoe",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.042,
+          0.044,
+          0.036
+        ],
+        "centre": [
+          -0.189,
+          -0.192,
+          0.018
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "left-shoe-row",
+      "label": "Left Shoe Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1995,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.375,
+          0
+        ]
+      }
+    },
+    {
+      "id": "left-frame",
+      "label": "Left Frame",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 825,
+      "settings": {}
+    },
+    {
+      "id": "right-leg",
+      "label": "Right Leg",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.032,
+          0.032,
+          0.409
+        ],
+        "centre": [
+          0.189,
+          -0.192,
+          0.21
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1.38
+      }
+    },
+    {
+      "id": "right-post",
+      "label": "Right Post",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.042,
+          0.042,
+          0.842
+        ],
+        "centre": [
+          0.189,
+          0.183,
+          0.424
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-stretcher",
+      "label": "Right Stretcher",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.025,
+          0.377,
+          0.025
+        ],
+        "centre": [
+          0.189,
+          -0.005,
+          0.168
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-shoe",
+      "label": "Right Shoe",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.042,
+          0.044,
+          0.036
+        ],
+        "centre": [
+          0.189,
+          -0.192,
+          0.018
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "right-shoe-row",
+      "label": "Right Shoe Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 3555,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.375,
+          0
+        ]
+      }
+    },
+    {
+      "id": "right-frame",
+      "label": "Right Frame",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2385,
+      "settings": {}
+    },
+    {
+      "id": "crest",
+      "label": "Crest",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          0.435,
+          0.057,
+          0.066
+        ],
+        "centre": [
+          0,
+          0.183,
+          0.847
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "spindle",
+      "label": "Spindle",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          0.028,
+          0.026,
+          0.38
+        ],
+        "centre": [
+          -0.126,
+          0.183,
+          0.637
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "spindle-row",
+      "label": "Spindle Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 4335,
+      "settings": {
+        "count": 5,
+        "pitch": [
+          0.063,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "inlay",
+      "label": "Inlay",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4725,
+      "settings": {
+        "size": [
+          0.321,
+          0.006,
+          0.009
+        ],
+        "centre": [
+          0,
+          0.153,
+          0.847
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "back",
+      "label": "Back",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3945,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 2457,
+      "settings": {}
+    },
+    {
+      "id": "seat-frame-box",
+      "label": "Seat Frame Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 180,
+      "settings": {}
+    },
+    {
+      "id": "left-leg-box",
+      "label": "Left Leg Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 390,
+      "settings": {}
+    },
+    {
+      "id": "left-post-box",
+      "label": "Left Post Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 600,
+      "settings": {}
+    },
+    {
+      "id": "left-stretcher-box",
+      "label": "Left Stretcher Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 810,
+      "settings": {}
+    },
+    {
+      "id": "right-leg-box",
+      "label": "Right Leg Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1020,
+      "settings": {}
+    },
+    {
+      "id": "right-post-box",
+      "label": "Right Post Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1230,
+      "settings": {}
+    },
+    {
+      "id": "right-stretcher-box",
+      "label": "Right Stretcher Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1440,
+      "settings": {}
+    },
+    {
+      "id": "back-box",
+      "label": "Back Box",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1650,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Fit Parts",
+      "x": 2030,
+      "y": 180,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "seat.mesh",
+      "seat-frame.piece_1"
+    ],
+    [
+      "apron.mesh",
+      "seat-frame.piece_2"
+    ],
+    [
+      "left-shoe.mesh",
+      "left-shoe-row.part"
+    ],
+    [
+      "left-leg.mesh",
+      "left-frame.piece_1"
+    ],
+    [
+      "left-post.mesh",
+      "left-frame.piece_2"
+    ],
+    [
+      "left-stretcher.mesh",
+      "left-frame.piece_3"
+    ],
+    [
+      "left-shoe-row.mesh",
+      "left-frame.piece_4"
+    ],
+    [
+      "right-shoe.mesh",
+      "right-shoe-row.part"
+    ],
+    [
+      "right-leg.mesh",
+      "right-frame.piece_1"
+    ],
+    [
+      "right-post.mesh",
+      "right-frame.piece_2"
+    ],
+    [
+      "right-stretcher.mesh",
+      "right-frame.piece_3"
+    ],
+    [
+      "right-shoe-row.mesh",
+      "right-frame.piece_4"
+    ],
+    [
+      "spindle.mesh",
+      "spindle-row.part"
+    ],
+    [
+      "crest.mesh",
+      "back.piece_1"
+    ],
+    [
+      "spindle-row.mesh",
+      "back.piece_2"
+    ],
+    [
+      "inlay.mesh",
+      "back.piece_3"
+    ],
+    [
+      "seat-frame.mesh",
+      "display.piece_1"
+    ],
+    [
+      "left-frame.mesh",
+      "display.piece_2"
+    ],
+    [
+      "right-frame.mesh",
+      "display.piece_3"
+    ],
+    [
+      "back.mesh",
+      "display.piece_4"
+    ],
+    [
+      "seat-frame.mesh",
+      "seat-frame-box.part"
+    ],
+    [
+      "left-leg.mesh",
+      "left-leg-box.part"
+    ],
+    [
+      "left-post.mesh",
+      "left-post-box.part"
+    ],
+    [
+      "left-stretcher.mesh",
+      "left-stretcher-box.part"
+    ],
+    [
+      "right-leg.mesh",
+      "right-leg-box.part"
+    ],
+    [
+      "right-post.mesh",
+      "right-post-box.part"
+    ],
+    [
+      "right-stretcher.mesh",
+      "right-stretcher-box.part"
+    ],
+    [
+      "back.mesh",
+      "back-box.part"
+    ],
+    [
+      "seat-frame-box.mesh",
+      "collision.piece_1"
+    ],
+    [
+      "left-leg-box.mesh",
+      "collision.piece_2"
+    ],
+    [
+      "left-post-box.mesh",
+      "collision.piece_3"
+    ],
+    [
+      "left-stretcher-box.mesh",
+      "collision.piece_4"
+    ],
+    [
+      "right-leg-box.mesh",
+      "collision.piece_5"
+    ],
+    [
+      "right-post-box.mesh",
+      "collision.piece_6"
+    ],
+    [
+      "right-stretcher-box.mesh",
+      "collision.piece_7"
+    ],
+    [
+      "back-box.mesh",
+      "collision.piece_8"
+    ]
+  ]
+}

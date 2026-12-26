@@ -33,6 +33,7 @@ test('each topic has a linkable disclosure and the local workflows exist', async
 });
 
 test('missing files, duplicate links and topics without checks fail visibly', () => {
+  expect(checkPaths([{ paths: ['README.md#setup'] }], root)).toBe(1);
   expect(() => checkPaths([{ paths: ['missing.workflow.json'] }], root)).toThrow('missing.workflow.json');
   const topic = '## Example\n**Check** [kit](https://github.com/moritzbrantner/worldgen/blob/main/README.md)\n';
   expect(() => parseGuide(topic + topic)).toThrow('duplicate');

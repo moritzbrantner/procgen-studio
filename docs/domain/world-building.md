@@ -245,3 +245,21 @@ curl -fsSL "https://moritzbrantner.github.io/worldgen/kits/$kit/manifest.json" |
 ```
 
 If they differ, identify which build each represents. If they match, check the scene path named by the error and its referenced buffers. A manifest match alone cannot prove every file loaded.
+
+## Reuse a prop assembly and its contact geometry
+
+Open the [stock graphs](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/game-parts/README.md) with the [Blender stock family](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/geometry_nodes/stock.py). Join the pieces that make contact before deriving their bounds. Connect decorative pieces only to the display branch when they should not affect the box.
+
+**Check** with `bun test ./test/game-parts.integration.mjs` using the local producer. Fewer shelves should cost fewer triangles while leaving the case's footprint alone. A wider tyre should expand Wheel Bounds without moving the hub target. Use [Radial Repeat](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/geometry_nodes/radial.py) for treads, dial marks and flanges. A sword guard connected to Hit instead of the blade misses the tip. If a gate stops traffic, check whether the consumer uses each box in the [compound proxy](https://github.com/moritzbrantner/asset-tooling/blob/main/scripts/finish-stock.ts). The outer bounds cover the passage. The integration test checks the central opening and a path through a pier.
+
+## Move procedural parts between Blender and Studio
+
+Open a trusted library with **Open workflow or .blend** in the hosted Geometry editor. The [Blender bridge](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/blend.py) reads exposed sockets and wires in tagged Studio assemblies. A plain scene supplies evaluated mesh geometry. Keep its imports directory with the workflow. For an editable example, use the [Brasswater kit](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md).
+
+**Check** with `bun test ./test/blend.integration.mjs` using the local stock producer and Blender. Changing a tooth array from ten to thirteen in Blender should change the Studio count. An ordinary translated cube should keep its position and twelve triangles on a second import.
+
+## Keep a house entrance and staircase open
+
+Replace the closed shell with its matching Interior variant. In Blender the front faces negative Y. In glTF the street is on positive Z. Read each collision box from the variant’s manifest. Using the overall bounds fills the rooms.
+
+**Check** the [walk through each house](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/walk.mjs) with `bun projects/geometry/steampunk/inventory.mjs "$kit"`. It checks the visible doorway separately from the contact geometry and exercises the return journey from the top floor.

@@ -1,0 +1,529 @@
+{
+  "id": "shade-clock",
+  "name": "Pendulum clock",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "case",
+      "label": "Case",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.29,
+          0.25,
+          0.86
+        ],
+        "centre": [
+          0,
+          0,
+          -0.23
+        ],
+        "finish": 0,
+        "tile": 0.48,
+        "taper": 1
+      }
+    },
+    {
+      "id": "skirt",
+      "label": "Skirt",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.36,
+          0.32,
+          0.07
+        ],
+        "centre": [
+          0,
+          0,
+          -0.685
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "moulding",
+      "label": "Moulding",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.335,
+          0.29,
+          0.025
+        ],
+        "centre": [
+          0,
+          0,
+          -0.638
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "moulding-row",
+      "label": "Moulding Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 825,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.845
+        ]
+      }
+    },
+    {
+      "id": "cornice",
+      "label": "Cornice",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.36,
+          0.32,
+          0.05
+        ],
+        "centre": [
+          0,
+          0,
+          0.243
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 0.86
+      }
+    },
+    {
+      "id": "pilaster",
+      "label": "Pilaster",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.023,
+          0.022,
+          0.81
+        ],
+        "centre": [
+          -0.13,
+          -0.127,
+          -0.218
+        ],
+        "finish": 9,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "pilaster-row",
+      "label": "Pilaster Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1605,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0.26,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "cabinet",
+      "label": "Cabinet",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "bezel",
+      "label": "Bezel",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.242,
+          0.242,
+          0.032
+        ],
+        "centre": [
+          0,
+          -0.135,
+          0
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 18,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "dial",
+      "label": "Dial",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.212,
+          0.212,
+          0.012
+        ],
+        "centre": [
+          0,
+          -0.155,
+          0
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1,
+        "sides": 18,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hour",
+      "label": "Hour",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.008,
+          0.006,
+          0.02
+        ],
+        "centre": [
+          0,
+          -0.164,
+          0.087
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "hour-ring",
+      "label": "Hour Ring",
+      "group": "Radial Repeat",
+      "x": 430,
+      "y": 2775,
+      "settings": {
+        "count": 12,
+        "axis": 1,
+        "phase": 0
+      }
+    },
+    {
+      "id": "clock-face",
+      "label": "Clock Face",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1995,
+      "settings": {}
+    },
+    {
+      "id": "minute",
+      "label": "Minute",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.005,
+          0.005,
+          0.089
+        ],
+        "centre": [
+          0.034,
+          -0.169,
+          0.02
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          1.04,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hour-hand",
+      "label": "Hour Hand",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.009,
+          0.005,
+          0.065
+        ],
+        "centre": [
+          -0.023,
+          -0.174,
+          0.014
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          -1.03,
+          0
+        ]
+      }
+    },
+    {
+      "id": "spindle",
+      "label": "Spindle",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          0.024,
+          0.024,
+          0.021
+        ],
+        "centre": [
+          0,
+          -0.171,
+          0
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hands",
+      "label": "Hands",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3165,
+      "settings": {}
+    },
+    {
+      "id": "recess",
+      "label": "Recess",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          0.187,
+          0.018,
+          0.35
+        ],
+        "centre": [
+          0,
+          -0.128,
+          -0.389
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "rod",
+      "label": "Rod",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 4725,
+      "settings": {
+        "size": [
+          0.01,
+          0.012,
+          0.22
+        ],
+        "centre": [
+          0,
+          -0.144,
+          -0.338
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "bob",
+      "label": "Bob",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 5115,
+      "settings": {
+        "size": [
+          0.128,
+          0.128,
+          0.021
+        ],
+        "centre": [
+          0,
+          -0.153,
+          -0.471
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 14,
+        "rotation": [
+          1.5707963267948966,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pendulum",
+      "label": "Pendulum",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 4335,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 2502,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 2502,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "moulding.mesh",
+      "moulding-row.part"
+    ],
+    [
+      "pilaster.mesh",
+      "pilaster-row.part"
+    ],
+    [
+      "case.mesh",
+      "cabinet.piece_1"
+    ],
+    [
+      "skirt.mesh",
+      "cabinet.piece_2"
+    ],
+    [
+      "moulding-row.mesh",
+      "cabinet.piece_3"
+    ],
+    [
+      "cornice.mesh",
+      "cabinet.piece_4"
+    ],
+    [
+      "pilaster-row.mesh",
+      "cabinet.piece_5"
+    ],
+    [
+      "hour.mesh",
+      "hour-ring.part"
+    ],
+    [
+      "bezel.mesh",
+      "clock-face.piece_1"
+    ],
+    [
+      "dial.mesh",
+      "clock-face.piece_2"
+    ],
+    [
+      "hour-ring.mesh",
+      "clock-face.piece_3"
+    ],
+    [
+      "minute.mesh",
+      "hands.piece_1"
+    ],
+    [
+      "hour-hand.mesh",
+      "hands.piece_2"
+    ],
+    [
+      "spindle.mesh",
+      "hands.piece_3"
+    ],
+    [
+      "recess.mesh",
+      "pendulum.piece_1"
+    ],
+    [
+      "rod.mesh",
+      "pendulum.piece_2"
+    ],
+    [
+      "bob.mesh",
+      "pendulum.piece_3"
+    ],
+    [
+      "cabinet.mesh",
+      "display.piece_1"
+    ],
+    [
+      "clock-face.mesh",
+      "display.piece_2"
+    ],
+    [
+      "hands.mesh",
+      "display.piece_3"
+    ],
+    [
+      "pendulum.mesh",
+      "display.piece_4"
+    ],
+    [
+      "cabinet.mesh",
+      "collision.part"
+    ]
+  ]
+}

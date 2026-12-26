@@ -79,6 +79,13 @@ export const starterGeometry = [
   { value: 'cutter-block', label: 'Cutter block (mesh, 2.3 × 1.6 × 2 m)', kind: 'mesh', glb: 'cutter-block.glb' },
 ];
 
+export function starterEntry(value) {
+  if (typeof value === 'string' && /^blend-[a-f0-9]{64}$/.test(value)) {
+    return { value, label: 'Imported Blender mesh', kind: 'mesh', glb: value + '.glb', hash: value.slice(6) };
+  }
+  return starterGeometry.find(item => item.value === value);
+}
+
 const valueNodes = [
   { type: 'FLOAT', label: 'Number', defaultValue: 0 },
   { type: 'INT', label: 'Integer', defaultValue: 0 },
@@ -433,7 +440,7 @@ export function geometryConnectionErrors(document, catalog, accepts = geometryKi
     const source = nodes.get(edge.sourceNodeId), target = nodes.get(edge.targetNodeId);
     const input = socketKind(target, 'inputs', edge.targetPortId);
     if (!input) continue;
-    const starter = source?.kind === starterKind ? starterGeometry.find(entry => entry.value === source.data?.geometry) : undefined;
+    const starter = source?.kind === starterKind ? starterEntry(source.data?.geometry) : undefined;
     const output = starter ? starter.kind : socketKind(source, 'outputs', edge.sourcePortId);
     if (!output || accepts(input, output)) continue;
     const from = starter ? `${source.label ?? source.kind} (${source.id}) → Geometry (${starter.label}: ${output})`

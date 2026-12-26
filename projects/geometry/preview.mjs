@@ -56,13 +56,13 @@ export function phaseText(phase, label) {
  * listing by group name. `restore(text)` gives the editor's document; `checkNode(node)` refuses a node a run refuses.
  * `root` is the directory the previews are kept in, emptied when the first preview is asked for.
  */
-export function createGeometryPreview({ producer, groups, templates, listed, blenderVersion, restore, checkNode, root, cache, fixtures }) {
+export function createGeometryPreview({ producer, groups, templates, listed, blenderVersion, restore, checkNode, root, cache, fixtures, resolveStarter = value => starterGeometry.find(item => item.value === value) }) {
   let session, emptied;
   /** Finished previews by key, least recently used first. */
   const memo = new Map();
 
   async function starter(node) {
-    const entry = starterGeometry.find(item => item.value === node.data?.geometry);
+    const entry = resolveStarter(node.data?.geometry);
     if (!entry) throw new Error(`${name(node)}: choose starter geometry`);
     const key = 'starter-' + entry.value;
     let record = memo.get(key);
@@ -70,8 +70,9 @@ export function createGeometryPreview({ producer, groups, templates, listed, ble
       const directory = join(root, key);
       await mkdir(directory, { recursive: true });
       const files = [entry.glb, ...(entry.sidecar ? [entry.sidecar] : [])];
-      await Promise.all(files.map(file => copyFile(join(fixtures, file), join(directory, file))));
+      await Promise.all(files.map(file => copyFile(join(entry.directory ?? fixtures, file), join(directory, file))));
       const prints = await Promise.all(files.map(async file => digest(await readFile(join(directory, file)))));
+      if (entry.hash && entry.hash !== prints[0]) throw new Error('Imported mesh hash mismatch');
       const sidecar = entry.sidecar ? producer.parseSidecar(JSON.parse(await readFile(join(directory, entry.sidecar), 'utf8'))) : null;
       record = { key, ran: 'starter', group: null, outputs: [{ socket: 'Geometry', port: 'geometry', material: false, file: entry.glb, sidecarFile: entry.sidecar ?? null,
         prints, description: sidecar ? describeGeometry(sidecar) : 'mesh (GLB)' }] };
