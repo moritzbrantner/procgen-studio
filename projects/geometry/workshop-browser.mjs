@@ -1,3 +1,4 @@
+import { motionPanel } from './stock-motion.mjs';
 import { roomControls, slidingPanels } from './stock-rooms.mjs';
 import * as THREE from 'three';
 import { referenceLevel, mipBytes } from './stock-metrics.mjs';
@@ -6,7 +7,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGeometryStage, dispose } from './draw.mjs';
 
 const $ = id => document.getElementById(id);
-const { parts, districts, models, blobs, spec, worker } = JSON.parse($('library').textContent);
+const { parts, districts, motion, models, blobs, spec, worker } = JSON.parse($('library').textContent);
 const workerURL = URL.createObjectURL(new Blob([worker], { type:'text/javascript' }));
 const { show, stage, fit } = createGeometryStage($('stage'), 'Assembly preview');
 stage.scene.background.set('#343c3c');
@@ -17,7 +18,7 @@ const local = () => profile.overrides?.[family()] ?? {};
 const options = () => ({ ...profile.defaults, ...local(), layers: {...profile.defaults?.layers, ...local().layers} });
 const title = text => text.replace(/(^|[-_])([a-z])/g, (_, space, letter) => (space ? ' ' : '') + letter.toUpperCase());
 const problem = error => { $('problem').textContent = error.message; $('state').textContent = 'Preview failed'; };
-let summary;
+let summary, stopMotion;
 let profile = structuredClone(spec), part, root, materials, paint, atlas, generation = 0, job, timer;
 function download(file, blob) {
   const link = document.createElement('a');
@@ -179,10 +180,10 @@ function overlays() {
 }
 function entries() {
   const query = $('query').value.toLowerCase();
-  const matches = parts.filter(p => [p.key,title(p.key),p.options.family,...p.contacts.map(c=>c.role)]
+  const matches = [...motion,...parts].filter(p => [p.key,title(p.key),p.options.family,...p.contacts.map(c=>c.role)]
     .join(' ').toLowerCase().includes(query));
   $('results').replaceChildren();
-  $('count').textContent = matches.length + ' assemblies';
+  $('count').textContent = matches.length + (motion.length ? ' assets' : ' assemblies');
   for (const item of matches) {
     const button = document.createElement('button');
     button.textContent = title(item.key);
@@ -192,6 +193,8 @@ function entries() {
   }
 }
 async function load(keepCamera) {
+  stopMotion?.();
+  stopMotion = undefined;
   const revision = ++generation;
   cancelPaint();
   paint = materials = undefined;
@@ -200,10 +203,15 @@ async function load(keepCamera) {
   $('switches').replaceChildren();
   maps();
   const level = part.levels[$('level').selectedIndex];
-  const model = structuredClone(models[level.path]);
-  for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
-  for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
-  const { scene } = await new GLTFLoader().parseAsync(model,'');
+  let model;
+  if (part.kind) {
+    model = Uint8Array.fromBase64(blobs[level.sha256]).buffer;
+  } else {
+    model = structuredClone(models[level.path]);
+    for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
+    for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
+  }
+  const { scene,animations } = await new GLTFLoader().parseAsync(model,'');
   if (revision !== generation) return dispose(scene);
   root = scene;
   const used = new Set();
@@ -235,6 +243,13 @@ async function load(keepCamera) {
   roomControls(part,stage,home);
   show(root,{keepCamera:true});
   if (!keepCamera) home();
+  if (part.kind) {
+    if (level.triangles!==triangles) throw new Error('Triangle count changed during import');
+    stopMotion = motionPanel($('itinerary'),part,root,animations,stage.render);
+    $('stats').textContent = summary;
+    $('state').textContent = 'Ready · '+part.key+' · '+level.variant;
+    return;
+  }
   overlays();
   if (part.stops) {
     $('stats').textContent = summary;
@@ -243,8 +258,10 @@ async function load(keepCamera) {
 }
 function choose(next) {
   part = next;
-  $('profile').hidden = $('level').hidden = $('reset').hidden = $('save').hidden = Boolean(part.stops);
-  $('itinerary').hidden = !part.stops;
+  $('level').hidden = Boolean(part.stops);
+  $('legend').hidden = true;
+  $('profile').hidden = $('reset').hidden = $('save').hidden = Boolean(part.stops || part.kind);
+  $('itinerary').hidden = !(part.stops || part.kind);
   $('rooms').replaceChildren();
   $('itinerary').replaceChildren();
   for (const button of $('districts').querySelectorAll('button'))
@@ -252,16 +269,17 @@ function choose(next) {
   $('title').textContent = title(part.key);
   $('level').replaceChildren(...part.levels.map((l,i) => new Option('LOD '+i,l.variant)));
   for (const button of $('results').children) button.setAttribute('aria-pressed',String(button.textContent === title(part.key)));
-  $('scrub').hidden = part.levels.length === 1;
+  $('scrub').hidden = !part.chain;
   $('distance').max = (part.chain?.levels.at(-2)?.referenceMaxDistance ?? 1)*1.3;
   $('distance').value = 0;
   $('metres').textContent = '0 m';
-  if (!part.stops) controls();
+  if (!part.stops && !part.kind) controls();
   load(false).catch(problem);
 }
 $('query').oninput = entries;
 $('fit').onclick = fit;
 $('level').onchange = () => {
+  if (part.kind) return load(true).catch(problem);
   const index = $('level').selectedIndex;
   $('distance').value = index ? Math.ceil(part.chain.levels[index-1].referenceMaxDistance*10)/10 : 0;
   $('metres').textContent = $('distance').value+' m';

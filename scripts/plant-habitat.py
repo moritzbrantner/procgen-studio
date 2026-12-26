@@ -147,7 +147,7 @@ def plant(obj, tree, seed, billboard):
     weights = []
     for v in mesh.vertices:
         z = max(0, v.co.z/height)
-        if wind:
+        if wind and not billboard:
             branch, leaf, phase, _ = wind.data[v.index].color_srgb
             weights.append((branch, leaf, phase))
         else:
@@ -337,6 +337,8 @@ def verify(row):
     for mode in ("Reduced", "Impostors"):
         assign(mode, True)
         low = snapshot()
+        if snapshot(19)[2] == low[2]:
+            raise ValueError("Wind is static at " + mode)
         if low[0] != baseline[0] or not 0 < low[1] < baseline[1]:
             raise ValueError("Plant detail changed layout or did not reduce geometry")
         assign(mode, False)

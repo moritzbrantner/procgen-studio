@@ -172,3 +172,18 @@ heavy --gpu bun test/stock-district.browser.mjs /work/Workshop.html
 ```
 
 The Worldgen review stages two copies of the block around its adaptive focus. The terrain, lighting and camera differ from the Blender scene. Static blocks use full-detail meshes. Each batch trades per-object culling for fewer draws. Check both frame times and submitted triangles before choosing a cell size.
+
+## Export animated characters and wind inputs
+
+Put the generated Blender files under /work/models/residents and /work/models/habitats. Use a fresh destination. The first step exports every displayed level, leaving the original Blender files intact. The second checks GLB hashes and glTF conformance before embedding the assets in the offline Workshop.
+
+```sh
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/stock-runtime.py -- /work/models /work/motion
+STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html
+heavy --gpu bun test/stock-motion.browser.mjs /work/Workshop.html
+```
+
+The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and three motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
+
+The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The Y-up shader in [stock-motion.mjs](../stock-motion.mjs) demonstrates the three scalar vertex attributes _BEND, _FLUTTER and _GUST_PHASE. Other renderers need to read them to animate wind. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.

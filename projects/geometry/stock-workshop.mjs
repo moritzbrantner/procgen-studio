@@ -1,5 +1,6 @@
 // Bundle a portable inspector for a checked runtime kit. Keep each shared buffer
 // and image once, even when different families and distance levels use it.
+import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -20,6 +21,28 @@ async function checked({path, sha256, byteLength}, folder) {
   if (bytes.length !== byteLength || createHash('sha256').update(bytes).digest('hex') !== sha256)
     throw new Error('Stale stock resource ' + path);
   return bytes;
+}
+const motion = [];
+const runtime = process.env.STOCK_RUNTIME;
+if (runtime) {
+  const { validateBytes } = createRequire(join(assets,'package.json'))('gltf-validator');
+  const index = await Bun.file(join(runtime,'index.json')).json();
+  if (index.version!==1 || index.up!=='Y' || index.units!=='m') throw new Error('Expected Y-up runtime models');
+  for (const {name,kind,levels} of index.models) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/.test(name) || !['resident','habitat'].includes(kind))
+      throw new Error('Invalid runtime model');
+    for (const [i,level] of levels.entries()) {
+      level.variant = 'lod'+i;
+      const bytes = await checked({...level, byteLength:level.bytes},join(runtime,name));
+      const report = await validateBytes(new Uint8Array(bytes));
+      if (report.issues.numErrors || report.issues.numWarnings) {
+        const issues = report.issues.messages.filter(item => item.severity<2).map(item => item.message);
+        throw new Error(name+' '+level.variant+' failed validation. '+issues.join(', '));
+      }
+      blobs[level.sha256] = bytes.toString('base64');
+    }
+    motion.push({ key:name, kind, levels, contacts:[], options:{family:kind} });
+  }
 }
 const districts = [];
 for (const folder of blocks) {
@@ -67,7 +90,7 @@ async function bundle(entry) {
 }
 const worker = await bundle('stock-paint.mjs');
 const client = await bundle('workshop-browser.mjs');
-const data = JSON.stringify({ parts, districts, models, blobs, spec, worker }).replaceAll('<','\\u003c');
+const data = JSON.stringify({ parts, districts, motion, models, blobs, spec, worker }).replaceAll('<','\\u003c');
 const page = await Bun.file(join(import.meta.dir,'workshop.html')).text();
 await writeFile(output,page.replace('<!-- workshop -->', () =>
   '<script id="library" type="application/json">'+data+'</script><script>'+client.replaceAll('</script','<\\/script')+'</script>'));
