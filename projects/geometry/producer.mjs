@@ -3,7 +3,7 @@
 // module only resolves the export and records which checkout ran.
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkoutRevision } from '../../src/producers.mjs';
 
@@ -20,7 +20,26 @@ export async function loadProducer(assets) {
   for (const name of ['listGeometryNodeGroups', 'runGeometryNodeGroup', 'normalizeGeometryNodeValues', 'parseGeometrySidecar']) {
     if (typeof module[name] !== 'function') throw new Error(`${operation} in ${assets} has no ${name}`);
   }
+  // The preview session (asset-tooling#1454) is a module beside the operations: its export is not listed yet, because
+  // an edit of the producer's package.json republishes every kit (asset-tooling#1453). A checkout from before it has none.
+  const previewEntry = typeof exports['./operations/geometry-preview'] === 'string' ? exports['./operations/geometry-preview']
+    : join(dirname(entry), 'geometry-preview.ts');
+  const previews = existsSync(join(assets, previewEntry)) ? await import(pathToFileURL(join(assets, previewEntry)).href) : undefined;
   return {
+    /**
+     * Opens the producer's preview session: Blenders that keep a family's node trees built, so a changed value is
+     * answered from them. Its `run` takes `run`'s request and writes the same files, with no receipt and no cache
+     * entry. Undefined when the checkout has no preview.
+     */
+    preview: typeof previews?.openGeometryPreview === 'function' ? options => previews.openGeometryPreview(options) : undefined,
+    /**
+     * What the library is made of right now, read from the checkout: the runner's and the interchange's digests and
+     * each family's. A preview kept for one of them is not shown for another.
+     */
+    sources: async () => {
+      const { runner, interchange, digests } = await module.geometryNodesSources();
+      return { runner: runner.sha256, interchange: interchange.sha256, families: digests.families };
+    },
     list: options => (module.listGeometryOperations ?? module.listGeometryNodeGroups)(options),
     run: (request, options) => module.runGeometryNodeGroup(request, options),
     /**

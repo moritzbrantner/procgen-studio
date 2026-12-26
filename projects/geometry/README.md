@@ -61,6 +61,50 @@ The producer's generation cache is kept in `out/.geometry-cache` (or `--producer
 - `geometry.json`: each node's request as sent (values and geometry by file), its cache status and key, its outputs with their digests and summaries, the library identity, the Blender version, the Asset Tooling checkout and revision, and any library notices.
 - `explore.html`, `workflow.json`, `workflow.html` and `workflow.receipt.json`. The receipt holds the SHA-256 of every file, and the run is verified when it is restored.
 
+## Preview a node while you edit
+
+Choose **Show preview**, then select a node. The pane beside the graph shows what the node makes: meshes shaded, curves as lines and points as dots, as the run's inspector draws them. Under the picture it names the node, says what its group does, lists the output (vertices, triangles, points, curves) and says what ran and how long it took.
+
+![A Town House in the preview pane with Windows at 0.2: few windows](review/preview-windows-0.2.png)
+
+![The same house from the same camera with Windows at 1: a window in every bay](review/preview-windows-1.png)
+
+- **It follows your edits.** Commit a value on the node or in the inspector, tick a checkbox, choose from a menu or change a wire, and the picture is made again. Only the previewed node and the nodes it reads from are computed. A node whose values and input files are unchanged is not computed again, so a change to the last node of a chain runs one node and a change to the first runs them all.
+- **Pin** keeps the node in view while you select and edit another. Pin the last node of a chain, change the first, and you see the result downstream.
+- **The camera stays** where you put it between updates. **Fit** frames the geometry again.
+- **The first preview of a group builds its nodes**, and the pane says so: `Building Town House's nodes, about 32 s the first time`. The number is what the last build took on your machine. After that a change takes a moment, until Studio is restarted or the library's files are edited.
+- **A node that cannot be made** says why, with the producer's message, and the picture stays on the last geometry that worked.
+- **Closed, the pane computes nothing.**
+
+A preview is not a run. It is kept under `out/previews/`, outside `out/runs/`, without receipts, and the producer adds nothing to its cache for it. It has no run ID, so it cannot be restored, downloaded with a receipt or published. **Run workflow** is unchanged and makes the verified output. For the same graph, a preview's files have the bytes of the run's (see [Tests](#tests)).
+
+A mesh operation or a world asset has no nodes to keep. In a preview it runs as an ordinary step, through the producer's cache, and the pane says so.
+
+Seconds from committing a value to the new picture, in Chromium with software rendering, on a shared 16-core machine at load 30 to 50, Blender 5.3.0, 2026-12-25. Before the preview, changing a value on a Town House and running the workflow took 41 and 52 s.
+
+| Change | Seconds | Ran | Reused |
+| --- | --- | --- | --- |
+| Town House, the first preview (builds its nodes) | 53.2 | 1 | 0 |
+| Town House, `Windows` 0.2, then 1 | 0.61, 0.68 | 1 | 0 |
+| Town House, `Wide Windows` 0, then 1 | 0.60, 0.50 | 1 | 0 |
+| The starter chain of five groups, pinned on the last: the first preview | 2.0 | 5 | 0 |
+| The chain: a value on the first node | 0.98 | 5 | 0 |
+| The chain: a value on the last node | 1.27 | 1 | 4 |
+| The chain: select a node already made | 0.37 | 0 | 2 |
+
+About 0.5 s of each is the browser: the pane waits 0.12 s for further edits, loads the files and draws them without a graphics card here. The producer's own time for a later Town House is 0.1 s. A node that reads a house-sized mesh spends 0.5 to 0.8 s reading it ([asset-tooling#1452](https://github.com/moritzbrantner/asset-tooling/issues/1452)).
+
+The preview needs an Asset Tooling checkout with the preview session ([asset-tooling#1454](https://github.com/moritzbrantner/asset-tooling/pull/1454), `b83ebc1e` or later). With an older one the editor offers no preview. The revision pinned in `producers.json` is older: moving the pin past asset-tooling#1424 also needs Garden's Chair node refreshed, which [#105](https://github.com/moritzbrantner/procgen-studio/pull/105) does. Until the pin moves, pass a newer checkout:
+
+```sh
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
+  --asset-tooling /path/to/asset-tooling --out ../artifacts/geometry --port 4786
+```
+
+For the same reason `bun run integration` leaves `preview` out until it is named: `GEOMETRY_ASSET_TOOLING=/path/to/asset-tooling bun run integration preview`.
+
+There is no switch on the node itself yet: Workflow Editor's workbench gives a project the inspector, the palette entry and the document and selection changes, and no place to draw on a node.
+
 ## Changed interfaces
 
 The library changes. When a saved graph is opened or run, every group node's saved ports are compared with the group's current interface:
@@ -149,9 +193,9 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/woodlan
   seed=42 scale=3 leaves=9 --id plant
 ```
 
-Garden's nodes keep the IDs `infinigen-table`, `infinigen-sofa` and `infinigen-plant`, although the groups are ours. Worldgen builds its interior kit from a Garden run baked with `--lods` and reads the six pieces by those keys (`apps/web-three/scripts/interior-kit.ts`, `Furnishing` in `crates/worldgen-core/src/interiors.rs` and the kit's collision recipe). Rename them in both repositories together. In Groundcover and Woodland the node is `plant`. Only this repository read the old ID there: `test/world-assets.integration.mjs` and the foliage project's [woodland graph](../foliage/woodland.workflow.json), which opens a Woodland run by its node IDs.
+Garden's nodes keep their six IDs, `infinigen-table`, `-chair`, `-bench`, `-sofa`, `-plant` and `-flower`, although every group is ours. Worldgen builds its interior kit from a Garden run baked with `--lods` and reads the six pieces by those keys (`apps/web-three/scripts/interior-kit.ts`, `Furnishing` in `crates/worldgen-core/src/interiors.rs` and the kit's collision recipe). Rename them in both repositories together. In Groundcover and Woodland the node is `plant`. Only this repository read the old ID there: `test/world-assets.integration.mjs` and the foliage project's [woodland graph](../foliage/woodland.workflow.json), which opens a Woodland run by its node IDs.
 
-A node with more settings is taller. Table has 22 and Chair 32, so Garden's lower row moved down from y 510 to 950 to stay clear of them.
+A node with more settings is taller, by 26 px a setting. Table has 22, Chair 33 and Bench 38, so Garden's lower row moved down from y 510 to 1130 to stay clear of them.
 
 | Old above, new below | |
 | --- | --- |
@@ -172,7 +216,32 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.
 | --- | --- |
 | ![Garden with its chair changed over](review/changeover-garden-chair.jpg) | ![The chair of Garden alone](review/changeover-garden-chair-close.jpg) |
 
-Garden's flower and bench stay with the tool. Flower meets every limit of its comparison, but a Garden run with `--lods` stops on it. Asset Tooling's `scripts/studio-lods.ts` gives a piece the limits for foliage only when its group is called `Infinigen Plant` or `Infinigen Flower`, and at the limits for solid pieces the third level of the flower misses (a silhouette of 0.75 against 0.9, [asset-tooling#1410](https://github.com/moritzbrantner/asset-tooling/issues/1410)). Plant passes as a solid piece.
+Bench replaced the Infinigen bench in Garden under its old ID `infinigen-bench`, with its seed and scale. Two settings match the tool's bench, which had two flat slats under a rail on four legs: **Back** is 1, slats under a rail, and **Slat Shape** 2, square. Left to the seed, seed 42 draws a panel back, and round slats when Back alone is set: 5,132 triangles against 3,148 with square ones. Base stays with the seed, which draws four legs. The seed draws the slats' number and the rail: eight slats under a rail of 40 mm, where the tool's bench had two under one of 103 mm. The bench needs Asset Tooling `c7f094b8` or later, where nothing a seat stands on comes up through it ([asset-tooling#1424](https://github.com/moritzbrantner/asset-tooling/pull/1424)): Chair got **Legs Under Seat** there, and its legs in Garden end 2 mm lower.
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-bench Bench \
+  seed=42 scale=1 back=1 slat_shape=2
+```
+
+| Old above, new below | |
+| --- | --- |
+| ![Garden with its bench changed over](review/changeover-garden-bench.jpg) | ![The bench of Garden alone](review/changeover-garden-bench-close.jpg) |
+
+![From the left: the tool's bench, Bench as the seed draws it, with Back 1, and with Back 1 and Slat Shape 2](review/changeover-garden-bench-alternatives.jpg)
+
+Flower replaced the Infinigen flower in Garden under its old ID `infinigen-flower`, with its scale and **Seed 15**, not the 42 of the other pieces. At 42 Flower draws a flat, open flower, 0.155 × 0.155 × 0.020 m, where the tool's was 0.194 × 0.187 × 0.094 m, and Worldgen fits each piece to an envelope of its own, so a flat flower would be stretched many times in height. Of the seeds 1 to 48, seed 15 comes nearest the tool's flower: 0.199 × 0.187 × 0.092 m and 5,632 triangles against 5,392. Its petals are broader than the tool's and stand as a cup. Seed 29 has the tool's narrow petals and is a sixth lower (0.182 × 0.175 × 0.078 m); Petal Width 0.3 narrows seed 15's petals without changing its size. Steeper petal angles at seed 42 come no nearer than 0.136 × 0.151 × 0.057 m.
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-flower Flower seed=15 scale=1
+```
+
+| Old above, new below | |
+| --- | --- |
+| ![Garden with its flower changed over](review/changeover-garden-flower.jpg) | ![The flower of Garden alone](review/changeover-garden-flower-close.jpg) |
+
+![From the left: the tool's flower, Flower at seed 42, 15, 33 and 29, and at seed 42 with an Outer Angle of 60](review/changeover-garden-flower-alternatives.jpg)
+
+All six pieces of Garden are now our own groups, and the graph runs on the Geometry Nodes library alone, without the outside tools. A Garden run with `--lods` needs Asset Tooling `3824baaf` or later: until then `scripts/studio-lods.ts` gave a piece the limits for foliage only when its group was called `Infinigen Plant` or `Infinigen Flower`, and at the limits for solid pieces the third level of Flower missed ([asset-tooling#1410](https://github.com/moritzbrantner/asset-tooling/issues/1410)). Plant and Flower now both take the foliage limits, so the plant's levels keep a few more triangles than they did as a solid piece (1,409 against 1,307 at `lod2`).
 
 Every command and test takes its producer from `--asset-tooling`, or from `GEOMETRY_ASSET_TOOLING` when that is not given, and from the pinned `.producers/asset-tooling` otherwise.
 
@@ -206,6 +275,17 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/proje
 
 `bun test projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs` covers the templates built from a real listing (`listing-fixture.json`, from the native library on Blender 5.3.0), unsupported groups, port types by geometry kind and the accept rule on every pair of kinds, connection checks including starter files, the typing of a graph saved before kinds (`fixtures/untyped.workflow.json`, the previous starter workflow), drift review, request building, the sidecar reading the viewer draws from (v1 checked against points evaluated by Blender 5.3.0, v2's evaluated polylines) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
 
+`bun test projects/geometry/preview.test.mjs test/preview-logic.test.ts` covers the preview without a producer: which nodes a preview takes and in which order, that a change to the last node of the chain runs one node and a change to the first runs all five, that a node runs again when the content of its input changes and only then, that an edited library module makes its groups run again, and when the pane asks again (not for a moved or renamed node, or an edit after the node or on another branch). `test/server.test.mjs` covers the endpoint with a small independent project: the stream, the files outside `runs/`, a newer request giving up the older one, and a project without a preview.
+
+The preview's real tests are explicit too:
+
+```sh
+ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/preview.integration.mjs
+PLAYWRIGHT_MODULE=/abs/playwright/index.mjs ASSET_TOOLING_BLENDER=/abs/blender bun test/preview.browser.mjs
+```
+
+The first compares every node of the starter chain, and a Town House, in a preview with a run of the same graph: the files have the same bytes. Its control is a changed value, whose preview does not have the run's bytes and whose tube has the vertex count the group's specification gives (spiral points × Resolution). It also counts what the producer ran for each change, and checks that a preview adds no run, no receipt and no cache entry and that a mesh operation runs as an ordinary step. The second drives the editor in a browser: the closed pane asks for nothing, the pinned node follows an upstream edit, the camera stays, a node that cannot be made leaves the last picture, and a Town House's `Windows` and `Wide Windows` change its triangle count. It prints the seconds from each change to the picture.
+
 The real integration test is explicit and fails when a prerequisite is missing:
 
 ```sh
@@ -234,7 +314,7 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 
 ## World assets
 
-Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. Install [uv](https://docs.astral.sh/uv/) for the garden workflow, whose bench and flower are Infinigen's. Its optional Python 3.11 environment takes about 2.3 GiB here. Omit `--infinigen` for the other workflows. The street needs only the Geometry Nodes library.
+Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. No saved workflow needs Infinigen any more. Install [uv](https://docs.astral.sh/uv/) only to add one of the Infinigen generators from the palette: their optional Python 3.11 environment takes about 2.3 GiB here, and `--infinigen` fetches it. Hamlet and Woodland need the other outside tools (French Houses and Modular Tree). The street, the garden, the landforms and the ground cover need only the Geometry Nodes library.
 
 From procgen-studio, give the pinned producer the outside tools once, then start an editable session. They take several gigabytes. When another Asset Tooling checkout on the machine has fetched them, link its copy instead of downloading a second one:
 
@@ -244,9 +324,9 @@ ln -s /path/to/asset-tooling/.asset-tooling/world-sources /path/to/asset-tooling
   .producers/asset-tooling/.asset-tooling/
 ```
 
-`world-sources` holds the tools every external generator needs, `infinigen-env` the Python environment of the garden's Infinigen generators. The directory is ignored by Git and stays when `bun run producers` moves the checkout to a new pin. A generator checks its files against the producer's pins before it runs and names a missing or different one. Do not run the fetch through a link: it would write into the other checkout.
+`world-sources` holds the tools every external generator needs, `infinigen-env` the Python environment of the Infinigen generators. The directory is ignored by Git and stays when `bun run producers` moves the checkout to a new pin. A generator checks its files against the producer's pins before it runs and names a missing or different one. Do not run the fetch through a link: it would write into the other checkout.
 
-When a garden generator answers `Expected <package>==<version>. Sync the Infinigen environment.`, the linked environment is older than the pin's `adapters/blender/infinigen-requirements.txt`. Leave the other checkout's environment as it is. Remove the link and give the pinned producer an environment of its own. With hard links from uv's cache it downloads only the packages that changed and takes almost no room:
+When an Infinigen generator answers `Expected <package>==<version>. Sync the Infinigen environment.`, the linked environment is older than the pin's `adapters/blender/infinigen-requirements.txt`. Leave the other checkout's environment as it is. Remove the link and give the pinned producer an environment of its own. With hard links from uv's cache it downloads only the packages that changed and takes almost no room:
 
 ```sh
 cd .producers/asset-tooling && rm .asset-tooling/infinigen-env
@@ -274,7 +354,7 @@ These graphs build bounded assets and previews. Worldgen owns streamed terrain, 
 | Workflow | What to try | Source and limits |
 | --- | --- | --- |
 | [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
-| [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change the table's dimensions or its Base (four legs, a pedestal or two frames), the chair's Back (slats or a panel), the sofa's Arms or the plant's leaf count. | The table, the chair, the sofa and the plant are our own Table, Chair, Sofa and Plant groups, ports of Infinigen's. Infinigen2 runs the bench and the flower, each in its own Blender Python runtime. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
+| [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change the table's dimensions or its Base (four legs, a pedestal or two frames), the chair's or the bench's Back (slats or a panel), the sofa's Arms or the plant's leaf count. | All six are our own Table, Chair, Bench, Sofa, Plant and Flower groups, ports of Infinigen's, and the graph runs on the Geometry Nodes library alone. The flower has a seed of its own, 15. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
 | [House](house.workflow.json) | Change a Window's panes or turn its Shutters on, raise Floors on House Plan, or disconnect Timber Frame. See [a house from its parts](#a-house-from-its-parts). | Our own Town House as fourteen nodes of its parts. It needs an Asset Tooling checkout that has them, and does not replace the French House of Hamlet. |
 | [Landforms](landforms.workflow.json) and [Badlands](badlands.workflow.json) | All six landforms are our own groups: Terrain, Cliff and River, and Canyon, Mesa and Volcano. Change Width, Depth, Height, Seed or Detail (the metres between points) on them, and each one's own shape, such as Features, Distortion, Plateau, Meander, Terraces, Crater or Lava. | Both graphs run on the Geometry Nodes library alone, without the outside tools. River produces relief only, with a second material for its bed and no water, and Volcano marks its lava with a material. All are height fields: they have no overhangs, and their facets are flat unless Smooth is on. |
@@ -283,7 +363,7 @@ Open [Groundcover](groundcover.workflow.json) to inspect plants of our own Plant
 
 To scatter vegetation, connect a landform's Mesh to Scatter on Surface → Surface and the plant's Mesh to Instance. Start with a low density such as 0.02 points per square metre. Inspect Instances before increasing density. A high resolution plant repeated across a large surface can be expensive.
 
-The outputs are separate meshes in metres. The two Infinigen generators of Garden (bench and flower) evaluate Infinigen before the Blender 5 cache lookup, including on a cache hit. The portable material colours approximate the original shaders. Check the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md#world-mesh-sources) before redistribution. Games own placement, collision and performance budgets.
+The outputs are separate meshes in metres. An Infinigen generator added from the palette evaluates Infinigen before the Blender 5 cache lookup, including on a cache hit. No saved workflow has one. The portable material colours approximate the original shaders. Check the [source notices](https://github.com/moritzbrantner/asset-tooling/blob/main/THIRD_PARTY_NOTICES.md#world-mesh-sources) before redistribution. Games own placement, collision and performance budgets.
 
 For a reproducible handoff, save the graph and substitute its filename below. A run containing triangle meshes includes a local preview kit. Worldgen opens that run directly.
 

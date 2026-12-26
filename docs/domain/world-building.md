@@ -36,7 +36,7 @@ Consult [Worldgen's techniques catalog](https://github.com/moritzbrantner/worldg
 | Need | Start here | Boundary |
 | --- | --- | --- |
 | House massing | [Hamlet](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/hamlet.workflow.json) uses IRCSS French Houses | One footprint. Use Outpost for modular interiors. |
-| Chairs, tables, benches, sofas and plants | [Garden](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/garden.workflow.json) builds the table, the chair, the sofa and the plant with our own Table, Chair, Sofa and Plant groups and runs Infinigen2 object generators for the bench and the flower | The Infinigen generators need a separate Python runtime. Portable colours approximate source shaders. |
+| Chairs, tables, benches, sofas, plants and flowers | [Garden](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/garden.workflow.json) builds all six with our own Table, Chair, Bench, Sofa, Plant and Flower groups, on the Geometry Nodes library alone | One plain colour per part. The nodes keep their old `infinigen-…` IDs, which Worldgen's interior kit reads. |
 | Mountains, cliffs, mesas and riverbeds | [Landforms](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/landforms.workflow.json) and [Badlands](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/badlands.workflow.json) use our own Terrain, Cliff, River, Canyon, Mesa and Volcano groups | One bounded patch of relief. [Worldgen owns streamed terrain](#find-the-one-owner-of-terrain-roads-scatter-trees-and-rocks), water and flow. |
 | A single boulder or scree stone | [Hamlet](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/hamlet.workflow.json) and both rock fields use our own Boulder group | One plain stone colour. Raise Detail on a hero stone: a small stone at Detail 0.12 keeps only its bowls. |
 | Repeated ground plants | [Groundcover](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/groundcover.workflow.json) uses instanced meshes | A preview of one patch. [Worldgen owns scatter](#find-the-one-owner-of-terrain-roads-scatter-trees-and-rocks) in a streamed world. Check support for `EXT_mesh_gpu_instancing` in the intended viewer. |
@@ -50,6 +50,12 @@ Consult [Worldgen's techniques catalog](https://github.com/moritzbrantner/worldg
 Open the [Geometry Nodes adapter](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md) for node groups or the [settlement catalog](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/settlement/README.md) for authored pieces. Use Studio's `studio` action to edit and `bake` for repeatable output. Save the graph with the run receipt. Record the producer revision and input sources along with the seed.
 
 **Check** identical inputs first. Compare actual transforms, geometry and materials, then vary one meaningful input with [Studio variations](https://github.com/moritzbrantner/procgen-studio/blob/main/src/variations.mjs). A changed filename proves nothing. If a node socket changed, review the group interface and reconnect affected links before replay.
+
+## See what a node makes while changing its values
+
+In the [Geometry project](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md), **Show preview** draws the selected node beside the graph and makes it again when a value or a wire it depends on changes. Pin the last node of a chain to watch the result while editing a node before it. The first preview of a large group, such as Town House, builds its nodes for about half a minute; later changes take under a second. Asset Tooling's [preview session](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md) keeps the built nodes and owns the geometry.
+
+**Check** that a preview is not taken for the result: it has no receipt and no run ID. Use **Run workflow** for the verified output; for the same graph its files have the preview's bytes, which `bun test ./test/preview.integration.mjs` compares. If the pane shows an error, the picture is the last geometry that worked, not the current graph.
 
 ## Grow trees and diagnose flat leaves or inverted bark
 

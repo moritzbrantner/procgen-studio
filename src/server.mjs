@@ -13,13 +13,22 @@ const artifact = new RegExp('^/runs/(' + runId + ')/(.+)$');
 const json = (value, status = 200) => Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 const message = error => error instanceof Error ? error.message : String(error);
 
-async function runFile(out, id, name) {
-  const root = join(await realpath(join(out, 'runs')), id);
+/** A file inside `root`, by its real path: a link that leaves the directory is refused. */
+async function fileInside(root, name, outside) {
   const target = await realpath(join(root, name));
   const child = relative(root, target);
-  if (!child || child.startsWith('..' + sep) || child === '..') throw new Error('Artifact outside the run directory');
+  if (!child || child.startsWith('..' + sep) || child === '..') throw new Error(outside);
   return Bun.file(target);
 }
+
+async function runFile(out, id, name) {
+  return fileInside(join(await realpath(join(out, 'runs')), id), name, 'Artifact outside the run directory');
+}
+
+const previewFile = new RegExp('^/previews/(.+)$');
+const paneId = /^[A-Za-z0-9_-]{1,64}$/;
+// A preview's response is silent while a producer builds: a line every few seconds keeps the connection open.
+const previewKeepAliveMs = 3000;
 
 function refuseSubmission(request, url) {
   if (request.headers.has('Origin') && request.headers.get('Origin') !== url.origin) return json({ error: 'Foreign origin' }, 403);
@@ -30,6 +39,8 @@ export function serveStudio(project, initial, port) {
   const jobs = new Map();
   const cancellations = new Map();
   const batches = new Map();
+  // The preview each editor pane waits for. A newer request from the pane gives the older one up.
+  const previews = new Map();
   let active = false;
   const tooLarge = () => json({ error: 'The workflow exceeds ' + project.maxDocumentBytes + ' bytes' }, 413);
   const batchState = async id => {
@@ -89,6 +100,53 @@ export function serveStudio(project, initial, port) {
         const file = id && new RegExp('^' + runId + '$').test(id)
           ? await (await runFile(project.out, id, 'workflow.json')).json() : initial;
         return new Response(project.author(file), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+      // A preview: one node of the graph as it is in the editor, and what it depends on, made by the project outside
+      // runs/. It is no run: nothing here gives it a run ID, a receipt or a place among the published artifacts.
+      if (request.method === 'GET' && url.pathname === '/studio/preview-viewer') {
+        if (!project.previewViewer) return json({ error: 'This project has no preview' }, 404);
+        return new Response(await project.previewViewer(), { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+      }
+      if (request.method === 'POST' && url.pathname === '/api/preview') {
+        const refused = refuseSubmission(request, url);
+        if (refused) return refused;
+        if (!project.preview) return json({ error: 'This project has no preview' }, 404);
+        const body = JSON.parse(await request.text());
+        if (body === null || typeof body !== 'object' || Array.isArray(body) || typeof body.node !== 'string' || !body.node ||
+            typeof body.pane !== 'string' || !paneId.test(body.pane)) {
+          throw new Error('Expected a workflow, the node to preview and the pane asking');
+        }
+        const workflow = JSON.stringify(body.workflow ?? null);
+        if (Buffer.byteLength(workflow) > project.maxDocumentBytes) return tooLarge();
+        const controller = new AbortController();
+        previews.get(body.pane)?.abort();
+        previews.set(body.pane, controller);
+        request.signal.addEventListener('abort', () => controller.abort(), { once: true });
+        const encoder = new TextEncoder();
+        const stream = new ReadableStream({
+          async start(sink) {
+            const line = value => { try { sink.enqueue(encoder.encode(JSON.stringify(value) + '\n')); } catch { /* the pane left */ } };
+            const alive = setInterval(() => line({ waiting: true }), previewKeepAliveMs);
+            try {
+              const result = await project.preview(workflow, body.node, { signal: controller.signal, notify: phase => line({ phase: String(phase) }) });
+              line(controller.signal.aborted ? { superseded: true } : { result });
+            } catch (error) {
+              line(controller.signal.aborted ? { superseded: true } : { error: message(error) });
+            } finally {
+              clearInterval(alive);
+              if (previews.get(body.pane) === controller) previews.delete(body.pane);
+              try { sink.close(); } catch { /* the pane left */ }
+            }
+          },
+          cancel() { controller.abort(); },
+        });
+        return new Response(stream, { headers: { 'Content-Type': 'application/x-ndjson', 'Cache-Control': 'no-store' } });
+      }
+      const previewed = previewFile.exec(url.pathname);
+      if (request.method === 'GET' && previewed) {
+        if (!project.previews) return json({ error: 'This project has no preview' }, 404);
+        const file = await fileInside(await realpath(project.previews), decodeURIComponent(previewed[1]), 'File outside the preview directory');
+        return new Response(file, { headers: { 'Cache-Control': 'no-store' } });
       }
       if (request.method === 'POST' && url.pathname === '/api/runs') {
         const refused = refuseSubmission(request, url);

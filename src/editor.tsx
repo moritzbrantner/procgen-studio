@@ -13,6 +13,7 @@ import {
 import * as catalog from "procgen:catalog";
 import project from "procgen:project";
 import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloads";
+import { PreviewPane } from "./preview-pane";
 import { VariationsPanel } from "./variations-panel";
 
 type WorkflowData = Record<string, unknown>;
@@ -171,6 +172,8 @@ function StudioEditor({
   const [cancelPath, setCancelPath] = useState<string>();
   const [submitted, setSubmitted] = useState<WorkflowEditorDocument>();
   const [variationsBusy, setVariationsBusy] = useState(false);
+  // The preview pane computes only while it is open.
+  const [previewOpen, setPreviewOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const requestRef = useRef<AbortController>(null);
   const restoreRef = useRef<AbortController>(null);
@@ -346,6 +349,11 @@ function StudioEditor({
             </button>
           )}
           {running && cancelPath && <button type="button" onClick={() => void cancel()}>Cancel run</button>}
+          {hosted && project.previewAction && (
+            <button type="button" aria-pressed={previewOpen} onClick={() => setPreviewOpen((open) => !open)}>
+              {previewOpen ? "Hide preview" : "Show preview"}
+            </button>
+          )}
         </div>
       </header>
       <section className="r077-status" aria-label="Build status">
@@ -413,7 +421,7 @@ function StudioEditor({
           </details>
         )}
       </section>
-      <section className="r077-canvas" aria-label={project.graphLabel}>
+      <section className="r077-canvas" aria-label={project.graphLabel} data-preview={previewOpen ? "open" : undefined}>
         <WorkflowWorkbench
           key={revision}
           document={document}
@@ -433,6 +441,9 @@ function StudioEditor({
           showGraphStats={false}
           showShortcutHint={false}
         />
+        {previewOpen && (
+          <PreviewPane document={document} selected={selectedNode} workflow={saved} onClose={() => setPreviewOpen(false)} />
+        )}
       </section>
     </div>
   );
