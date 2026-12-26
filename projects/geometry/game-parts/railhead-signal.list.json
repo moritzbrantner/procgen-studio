@@ -1,0 +1,448 @@
+{
+  "id": "railhead-signal",
+  "name": "Block semaphore",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "foot",
+      "label": "Foot",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          1.5,
+          1.5,
+          0.35
+        ],
+        "centre": [
+          0,
+          0,
+          0.175
+        ],
+        "finish": 4,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "shaft",
+      "label": "Shaft",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.65,
+          0.65,
+          9.2
+        ],
+        "centre": [
+          0,
+          0,
+          4.9
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 0.69
+      }
+    },
+    {
+      "id": "boot",
+      "label": "Boot",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.69,
+          0.69,
+          1.62
+        ],
+        "centre": [
+          0,
+          0,
+          1.14
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 0.955
+      }
+    },
+    {
+      "id": "cap",
+      "label": "Cap",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.77,
+          0.77,
+          0.24
+        ],
+        "centre": [
+          0,
+          0,
+          9.61
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8
+      }
+    },
+    {
+      "id": "finial",
+      "label": "Finial",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.74,
+          0.74,
+          1.05
+        ],
+        "centre": [
+          0,
+          0,
+          10.25
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 0.06,
+        "sides": 8
+      }
+    },
+    {
+      "id": "mast",
+      "label": "Mast",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "rail",
+      "label": "Rail",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.09,
+          0.09,
+          8.48
+        ],
+        "centre": [
+          0.64,
+          -0.3,
+          4.56
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "rail-row",
+      "label": "Rail Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1995,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0.6,
+          0
+        ]
+      }
+    },
+    {
+      "id": "step",
+      "label": "Step",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.1,
+          0.64,
+          0.094
+        ],
+        "centre": [
+          0.64,
+          0,
+          0.85
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "step-row",
+      "label": "Step Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2385,
+      "settings": {
+        "count": 11,
+        "pitch": [
+          0,
+          0,
+          0.715
+        ]
+      }
+    },
+    {
+      "id": "brace",
+      "label": "Brace",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 2775,
+      "settings": {
+        "size": [
+          0.55,
+          0.69,
+          0.1
+        ],
+        "centre": [
+          0.443,
+          0,
+          1.4
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "brace-row",
+      "label": "Brace Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 2775,
+      "settings": {
+        "count": 3,
+        "pitch": [
+          0,
+          0,
+          3.54
+        ]
+      }
+    },
+    {
+      "id": "ladder",
+      "label": "Ladder",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1995,
+      "settings": {}
+    },
+    {
+      "id": "board",
+      "label": "Board",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3165,
+      "settings": {
+        "size": [
+          0.22,
+          4.33,
+          0.79
+        ],
+        "centre": [
+          -0.45,
+          1.68,
+          8.45
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "stripe",
+      "label": "Stripe",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 3555,
+      "settings": {
+        "size": [
+          0.255,
+          0.47,
+          0.806
+        ],
+        "centre": [
+          -0.45,
+          3.03,
+          8.45
+        ],
+        "finish": 8,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "pivot",
+      "label": "Pivot",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 3945,
+      "settings": {
+        "size": [
+          0.72,
+          0.72,
+          0.72
+        ],
+        "centre": [
+          -0.43,
+          0,
+          8.45
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "lens",
+      "label": "Lens",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 4335,
+      "settings": {
+        "size": [
+          0.46,
+          0.46,
+          0.085
+        ],
+        "centre": [
+          -0.82,
+          0,
+          8.45
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "semaphore",
+      "label": "Semaphore",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 3165,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 2112,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 2112,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "foot.mesh",
+      "mast.piece_1"
+    ],
+    [
+      "shaft.mesh",
+      "mast.piece_2"
+    ],
+    [
+      "boot.mesh",
+      "mast.piece_3"
+    ],
+    [
+      "cap.mesh",
+      "mast.piece_4"
+    ],
+    [
+      "finial.mesh",
+      "mast.piece_5"
+    ],
+    [
+      "rail.mesh",
+      "rail-row.part"
+    ],
+    [
+      "step.mesh",
+      "step-row.part"
+    ],
+    [
+      "brace.mesh",
+      "brace-row.part"
+    ],
+    [
+      "rail-row.mesh",
+      "ladder.piece_1"
+    ],
+    [
+      "step-row.mesh",
+      "ladder.piece_2"
+    ],
+    [
+      "brace-row.mesh",
+      "ladder.piece_3"
+    ],
+    [
+      "board.mesh",
+      "semaphore.piece_1"
+    ],
+    [
+      "stripe.mesh",
+      "semaphore.piece_2"
+    ],
+    [
+      "pivot.mesh",
+      "semaphore.piece_3"
+    ],
+    [
+      "lens.mesh",
+      "semaphore.piece_4"
+    ],
+    [
+      "mast.mesh",
+      "display.piece_1"
+    ],
+    [
+      "ladder.mesh",
+      "display.piece_2"
+    ],
+    [
+      "semaphore.mesh",
+      "display.piece_3"
+    ],
+    [
+      "mast.mesh",
+      "collision.part"
+    ]
+  ]
+}

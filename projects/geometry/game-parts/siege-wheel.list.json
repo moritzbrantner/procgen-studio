@@ -1,0 +1,349 @@
+{
+  "id": "siege-wheel",
+  "name": "Iron-shod wheel",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "iron-tyre",
+      "label": "Iron Tyre",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          0.84,
+          0.84,
+          0.105
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 16,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "oak-disc",
+      "label": "Oak Disc",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.792,
+          0.792,
+          0.13
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 0,
+        "tile": 0.46,
+        "taper": 1,
+        "sides": 16,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "cleat",
+      "label": "Cleat",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.155,
+          0.6,
+          0.075
+        ],
+        "centre": [
+          0,
+          0,
+          -0.17
+        ],
+        "finish": 6,
+        "tile": 1,
+        "taper": 1
+      }
+    },
+    {
+      "id": "cleat-row",
+      "label": "Cleat Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 825,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0,
+          0,
+          0.34
+        ]
+      }
+    },
+    {
+      "id": "felloe",
+      "label": "Felloe",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "axle-box",
+      "label": "Axle Box",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.232,
+          0.232,
+          0.26
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 0,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "collar",
+      "label": "Collar",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.247,
+          0.247,
+          0.035
+        ],
+        "centre": [
+          -0.109,
+          0,
+          0
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "collar-row",
+      "label": "Collar Row",
+      "group": "Repeat Part",
+      "x": 430,
+      "y": 1605,
+      "settings": {
+        "count": 2,
+        "pitch": [
+          0.218,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "pin",
+      "label": "Pin",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.095,
+          0.095,
+          0.297
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "nave",
+      "label": "Nave",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 1215,
+      "settings": {}
+    },
+    {
+      "id": "stud",
+      "label": "Stud",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.034,
+          0.034,
+          0.169
+        ],
+        "centre": [
+          0,
+          0,
+          0.345
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 6,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stud-ring",
+      "label": "Stud Ring",
+      "group": "Radial Repeat",
+      "x": 430,
+      "y": 2385,
+      "settings": {
+        "count": 10,
+        "axis": 0,
+        "phase": 0.3141592653589793
+      }
+    },
+    {
+      "id": "rim-fixings",
+      "label": "Rim Fixings",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2385,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 1137,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Wheel Bounds",
+      "x": 1640,
+      "y": 1137,
+      "settings": {}
+    },
+    {
+      "id": "hurt",
+      "label": "Hurt",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1377,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "cleat.mesh",
+      "cleat-row.part"
+    ],
+    [
+      "iron-tyre.mesh",
+      "felloe.piece_1"
+    ],
+    [
+      "oak-disc.mesh",
+      "felloe.piece_2"
+    ],
+    [
+      "cleat-row.mesh",
+      "felloe.piece_3"
+    ],
+    [
+      "collar.mesh",
+      "collar-row.part"
+    ],
+    [
+      "axle-box.mesh",
+      "nave.piece_1"
+    ],
+    [
+      "collar-row.mesh",
+      "nave.piece_2"
+    ],
+    [
+      "pin.mesh",
+      "nave.piece_3"
+    ],
+    [
+      "stud.mesh",
+      "stud-ring.part"
+    ],
+    [
+      "stud-ring.mesh",
+      "rim-fixings.piece_1"
+    ],
+    [
+      "felloe.mesh",
+      "display.piece_1"
+    ],
+    [
+      "nave.mesh",
+      "display.piece_2"
+    ],
+    [
+      "rim-fixings.mesh",
+      "display.piece_3"
+    ],
+    [
+      "felloe.mesh",
+      "collision.part"
+    ],
+    [
+      "nave.mesh",
+      "hurt.part"
+    ]
+  ]
+}

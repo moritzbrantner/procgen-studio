@@ -35,12 +35,46 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
             expect(material.normalTexture.index).toBeDefined();
             expect(material.pbrMetallicRoughness.baseColorTexture.index).toBeDefined();
           }
+        } else if (role === 'collision' && game.endsWith('-wheel')) {
+          expect(triangles.length).toBe(44);
+          const radii = triangles.flat().map(([, y, z]) => Math.hypot(y, z));
+          expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(.0001);
         } else expect(triangles.length).toBe(12);
         parts[role] = { ...bounds(triangles.flat()), triangles: triangles.length };
       }
       expect(parts.collision).toBeDefined();
       return parts;
     }
+    const mace = await bake('crusader-mace');
+    expect(mace.hit.max[1]).toBeCloseTo(.72, 4);
+    expect(mace.hit.min[1]).toBeGreaterThan(.58);
+    expect(mace.hit.max[0]).toBeCloseTo(.0445, 4);
+    const fewer = await bake('crusader-mace', graph => {
+      graph.nodes.find(n => n.id === 'flange-ring').data.count = 4;
+    });
+    expect(fewer.display.triangles).toBe(mace.display.triangles - 48);
+    expect(fewer.hit).toEqual(mace.hit);
+    const truck = await bake('dustline-wheel');
+    const cart = await bake('siege-wheel');
+    expect(truck.collision.max[1]).toBeCloseTo(.695, 4);
+    expect(cart.collision.max[1]).toBeCloseTo(.42, 4);
+    expect(cart.hurt.max[1]).toBeLessThan(.13);
+    const wider = await bake('siege-wheel', graph => {
+      graph.nodes.find(n => n.id === 'iron-tyre').data.size = [1, 1, .105];
+    });
+    expect(wider.collision.max[1]).toBeCloseTo(.5, 4);
+    expect(wider.hurt).toEqual(cart.hurt);
+    const table = await bake('household-table');
+    expect(table.display.max[1]).toBeCloseTo(.75, 4);
+    expect(table.display.min[1]).toBeCloseTo(0, 4);
+    expect(table.display.max[0]).toBeCloseTo(.75, 4);
+    const clock = await bake('shade-clock');
+    expect(clock.display.min[1]).toBeCloseTo(-.72, 4);
+    const signal = await bake('railhead-signal');
+    expect(signal.collision.max[2]).toBeCloseTo(.75, 4);
+    expect(signal.display.min[2]).toBeLessThan(-3.8);
+    const cone = await bake('race-master-cone');
+    expect(cone.collision.max[1]).toBeCloseTo(.7435, 4);
     const sword = await bake('crusader');
     expect(sword.hit.max[1]).toBeCloseTo(.86, 4);
     expect(sword.hit.min[1]).toBeCloseTo(.076, 4);

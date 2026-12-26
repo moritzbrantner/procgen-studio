@@ -9,9 +9,10 @@ producer, models, target = map(lambda value: Path(value).resolve(), sys.argv[sys
 sys.path.insert(0, str(producer / "adapters/blender/geometry_nodes"))
 import core
 import stock
+import radial
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-groups = stock.build(core)
+groups = stock.build(core) | radial.build(core)
 library = {name.lower().replace(" ", "-"): tree for name, tree in groups.items()}
 roles = ("display", "collision", "hit", "hurt")
 graphs = Path(__file__).resolve().parents[1] / "projects/geometry/game-parts"

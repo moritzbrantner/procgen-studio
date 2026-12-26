@@ -1,0 +1,332 @@
+{
+  "id": "dustline-wheel",
+  "name": "Off-road wheel",
+  "exportedAt": "2026-12-26T00:00:00.000Z",
+  "nodes": [
+    {
+      "id": "tyre",
+      "label": "Tyre",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 45,
+      "settings": {
+        "size": [
+          1.296,
+          1.296,
+          0.48
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 16,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "tread",
+      "label": "Tread",
+      "group": "Cut Stock",
+      "x": 40,
+      "y": 435,
+      "settings": {
+        "size": [
+          0.44,
+          0.162,
+          0.09
+        ],
+        "centre": [
+          0,
+          0,
+          0.65
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "rotation": [
+          0,
+          0,
+          0.12
+        ]
+      }
+    },
+    {
+      "id": "tread-ring",
+      "label": "Tread Ring",
+      "group": "Radial Repeat",
+      "x": 430,
+      "y": 435,
+      "settings": {
+        "count": 16,
+        "axis": 0,
+        "phase": 0
+      }
+    },
+    {
+      "id": "casing",
+      "label": "Casing",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 45,
+      "settings": {}
+    },
+    {
+      "id": "rim",
+      "label": "Rim",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 825,
+      "settings": {
+        "size": [
+          0.93,
+          0.93,
+          0.49
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "sides": 12,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "dish",
+      "label": "Dish",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1215,
+      "settings": {
+        "size": [
+          0.742,
+          0.742,
+          0.51
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 1,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hub",
+      "label": "Hub",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1605,
+      "settings": {
+        "size": [
+          0.37,
+          0.37,
+          0.61
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 3,
+        "tile": 1,
+        "taper": 1,
+        "sides": 10,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hub-cap",
+      "label": "Hub Cap",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 1995,
+      "settings": {
+        "size": [
+          0.23,
+          0.23,
+          0.635
+        ],
+        "centre": [
+          0,
+          0,
+          0
+        ],
+        "finish": 5,
+        "tile": 1,
+        "taper": 1,
+        "sides": 8,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "hub-stack",
+      "label": "Hub Stack",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 825,
+      "settings": {}
+    },
+    {
+      "id": "lug",
+      "label": "Lug",
+      "group": "Turned Stock",
+      "x": 40,
+      "y": 2385,
+      "settings": {
+        "size": [
+          0.067,
+          0.067,
+          0.577
+        ],
+        "centre": [
+          0,
+          0,
+          0.266
+        ],
+        "finish": 2,
+        "tile": 1,
+        "taper": 1,
+        "sides": 4,
+        "rotation": [
+          0,
+          1.5707963267948966,
+          0
+        ]
+      }
+    },
+    {
+      "id": "lug-ring",
+      "label": "Lug Ring",
+      "group": "Radial Repeat",
+      "x": 430,
+      "y": 2385,
+      "settings": {
+        "count": 6,
+        "axis": 0,
+        "phase": 0
+      }
+    },
+    {
+      "id": "lug-pattern",
+      "label": "Lug Pattern",
+      "group": "Fit Parts",
+      "x": 820,
+      "y": 2385,
+      "settings": {}
+    },
+    {
+      "id": "display",
+      "label": "Display",
+      "group": "Fit Parts",
+      "x": 1230,
+      "y": 1137,
+      "settings": {}
+    },
+    {
+      "id": "collision",
+      "label": "Collision",
+      "group": "Wheel Bounds",
+      "x": 1640,
+      "y": 1137,
+      "settings": {}
+    },
+    {
+      "id": "hurt",
+      "label": "Hurt",
+      "group": "Part Bounds",
+      "x": 1640,
+      "y": 1377,
+      "settings": {}
+    }
+  ],
+  "connections": [
+    [
+      "tread.mesh",
+      "tread-ring.part"
+    ],
+    [
+      "tyre.mesh",
+      "casing.piece_1"
+    ],
+    [
+      "tread-ring.mesh",
+      "casing.piece_2"
+    ],
+    [
+      "rim.mesh",
+      "hub-stack.piece_1"
+    ],
+    [
+      "dish.mesh",
+      "hub-stack.piece_2"
+    ],
+    [
+      "hub.mesh",
+      "hub-stack.piece_3"
+    ],
+    [
+      "hub-cap.mesh",
+      "hub-stack.piece_4"
+    ],
+    [
+      "lug.mesh",
+      "lug-ring.part"
+    ],
+    [
+      "lug-ring.mesh",
+      "lug-pattern.piece_1"
+    ],
+    [
+      "casing.mesh",
+      "display.piece_1"
+    ],
+    [
+      "hub-stack.mesh",
+      "display.piece_2"
+    ],
+    [
+      "lug-pattern.mesh",
+      "display.piece_3"
+    ],
+    [
+      "casing.mesh",
+      "collision.part"
+    ],
+    [
+      "rim.mesh",
+      "hurt.part"
+    ]
+  ]
+}
