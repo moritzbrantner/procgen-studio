@@ -56,3 +56,152 @@ bun test ./test/blend.integration.mjs
 ```
 
 For a single variant, append its ID to the build command. In `kit.py`, use `at` for placement, `row` for linear repeats and `ring` for radial repeats. Reuse a Part object to share one node between branches. Pass the pieces that make contact to `asset` and register the ID under its category in `inventory.mjs`. For example, change the cog diameter and tooth count together in the preset list to keep tooth width proportional. Rebuild dependent assemblies after changing shared recipes. The inventory checks embedded textures, triangle budgets, proxy counts and the pipe rack opening.
+
+## Edit a family
+
+Run from the Studio root with GEOMETRY_ASSET_TOOLING pointing at the companion checkout containing stock-build.ts. Use the pinned Blender executable in ASSET_TOOLING_BLENDER. GAME_PARTS_CACHE can point at a shared producer cache.
+
+```sh
+bun projects/geometry/steampunk/library.mjs /tmp/linked
+STOCK_FAMILY=$PWD/projects/geometry/steampunk/foundry.json heavy --gpu bun projects/geometry/steampunk/build.mjs /tmp/changed sash townhouse-inside
+STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun projects/geometry/steampunk/build.mjs /tmp/edited sash townhouse
+```
+
+The first command compiles the Brasswater recipes and all game-parts lists. In families.json, change a definition's settings and increment its revision to update every instance. Set overrides on an assembly instance to keep a local choice. Keep the definition IDs and port names stable. Studio opens the expanded workflows and Blender uses frames to group related nodes. Save shared edits in the source library. Editing one expanded graph does not write back to the library.
+
+Use foundry.json as an example for changing house dimensions, storeys, finish, window lighting, seed, detail, budget and interior selection. family.py validates the controls. Generate fresh recipes when changing structure. STOCK_LINKS takes precedence over recipe generation. Build to a fresh directory to avoid mixing old and new variants.
+
+Copy library.json beside steam/models and models. Adapt roots and parts to the actual selection. Declare roles, budget overrides and connection points in metres. Run the producer's stock-build.ts with the copied file and a new kit path, then stock-walk.ts on that kit. For a renderer comparison, set WORLDGEN_VIEWER and WORLDGEN_KIT_ROOT and run `bun projects/geometry/steampunk/review.mjs KIT NEW_DIRECTORY`. This runs serialized GPU flights and saves frames and metrics. Edit district.json for another placement pattern or pass a third argument containing an array of seed, world and light settings.
+
+## Use existing releases in Blender
+
+Start with the verified catalog produced by Asset Tooling's collect-library.ts. Use a fresh destination. Install the KTX command line tools for shared PNG textures. Without ktx, Blender 5.3 uses its native texture loader. The first command below acquires the GPU lock per release. Omit the names to include every release containing glTF or GLB files.
+
+```sh
+bun scripts/release-library.mjs /work/verified /work/library greyhaven-marsh-plants climbing-kit villagers
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/collection-placement.py -- "$GEOMETRY_ASSET_TOOLING" /work/library /work/library/Placement.blend
+```
+
+Add the output directory under Preferences → File Paths → Asset Libraries. The libraries store collection assets and actions. Open the Asset Browser to find them by key, release or variant. The opening scene can be empty. Link or append a collection, then use **Place a collection** as a Geometry Nodes modifier on a plane. Assign Asset and optionally Distant. Adjust Count and Pitch for rows, or enable Scatter and set Density and Seed. Use Distant is a manual preview. Collections stay linked during placement. Keep the rig as a whole when using a character.
+
+The modifier build checks three sample collections before saving an independent node group. Only the test needs those libraries. To add a release, include its extracted directory in the verified catalog and select it by name. Imported scenes retain their source key and manifest digest as collection properties. The release importer does not reconstruct the original generators or convert game shader logic. For packed multi-scene levels, use the original scene bindings when selecting levels in an engine.
+
+## Mix complete characters and plants
+
+Generate Placement.blend first using the preceding commands. Rebuild any older imported rig library with the current release importer to exclude Blender bone display shapes. Include villagers, greyhaven-marsh-plants and climbing-kit in the library. Then run the following from the Studio root with an existing empty destination.
+
+```sh
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/variation-sets.py -- /work/library/Placement.blend /work/library projects/geometry/steampunk/variation-sets.json /work/examples
+```
+
+Open Canal residents.blend or Marsh border.blend and select the plane. The Geometry Nodes modifier uses the whole child collection at each point. **Mix Children** expects one child collection per model. Keep it off for an individual rig. **Variation Seed** changes the selection, scale and heading. **Seed** moves the scatter points. Size Spread is a fraction of the base scale, and Yaw Spread is in radians. A distant palette must have the same ordering as its near palette. Characters sharing a model inherit the same animation.
+
+Add a preset with a release, a name, at least two model keys, a Variation Seed and placement settings. Use a simple filename for the name. The optional low field names a separate variant shared by those models. The builder checks for split rigs, visible bone helpers, variation, repeatability, alternate detail when present, and unchanged placements on reopening.
+
+### Edit linked components in Studio
+
+Open the generated `families.json` in the Geometry editor. Select an assembly and a node, then use **Focus** to work on its input branch. The breadcrumb returns to each parent. Open the revision summary to find every assembly using the definition. Changing assemblies keeps edits as local overrides. Use **Apply shared edits** before switching to advance the definition for all inheriting instances. **Save library** downloads the linked file. **Save workflow** exports just the whole current assembly, including any rewiring. Linked editing supports settings and layout changes. Save structural changes as a workflow.
+
+```sh
+STOCK_LINKS=/path/to/families.json heavy --gpu bun projects/geometry/steampunk/build.mjs /path/to/output
+heavy --gpu bun test/stock-build.integration.mjs
+heavy --gpu bun test/stock-families.browser.mjs
+```
+
+Use a dedicated build folder. Reuse it for later changes and read `stock-report.json` after each run. The report covers the requested keys only. Moving nodes refreshes the workflow, changing an inherited input regenerates affected assemblies, and changing a finish can use a verified Studio run. The disposable `.stock` index stores hashes of every delivered file. Remove it to force a fresh assembly pass. The producer's per-node cache and independent verification still apply. The browser check needs Playwright Chromium and accepts PLAYWRIGHT_MODULE and FAMILY_SCREENSHOTS.
+
+### Inspect and repaint the library
+
+Build a portable page from the local runtime package and a surface profile. Use the same Asset Tooling checkout that generated the stock surfaces. The page embeds the models and shares identical image and buffer data. It works offline in a WebGL browser.
+
+```sh
+bun projects/geometry/stock-workshop.mjs /path/to/runtime projects/geometry/steampunk/canal.json /path/to/Workshop.html
+STOCK_LINKS=/path/to/families.json STOCK_FAMILY=/path/to/profile.json heavy --gpu bun projects/geometry/steampunk/build.mjs /path/to/output
+heavy --gpu bun test/stock-workshop.browser.mjs /path/to/Workshop.html /path/to/output/models/boiler/display.glb
+```
+
+Search by family, key or contact role. Select a detail level or scrub its reference distance to compare levels from the same camera. This uses the kit's reference thresholds. The consumer may choose a different level for a given viewport. Turn on the collision, hit, hurt or navigation overlay where available. UV density shows each triangle's ratio of texture area to surface area. The memory estimate counts RGBA textures with mipmaps per material before runtime compression or sharing.
+
+Edit project defaults or switch to Current family for an override. The interior and exterior of each building share one finish. A disabled project slider has a local override. Select a material to inspect colour, normal and packed maps. Save a PNG by clicking it, or export the four masks. **Save profile** downloads the settings. Rebuild with the same linked library to apply them. Review a new runtime package before use. The browser check expects the complete 75-part kit and a boiler exported with the same profile.
+
+Use `STOCK_FAMILY` alone for unlinked geometry recipe settings such as floor count. When combined with `STOCK_LINKS`, only weather, layers and the triangle ceiling are allowed because the linked file already contains the authored geometry.
+
+### Assemble an animated resident
+
+Use the verified release index and the Blender asset libraries generated from that same index. The [resident recipes](residents.json) combine body fit, facial and age controls, layered garments, a hair or headwear choice and a socket attachment. All source names come from the corresponding release. Choose a first garment level when a detailed garment would consume too much of the figure budget. Each piece must also have the next two levels.
+
+```sh
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/character-library.py -- /path/to/releases /path/to/blender projects/geometry/steampunk/residents.json /path/to/new-residents
+```
+
+Open a character and select its controls object. In Object Properties, change the custom properties for height, frame, facial features, age and garment level (0, 1 or 2). The active action plays on the common armature. Use the Action Editor for Idle_Loop, Walk_Loop or Sword_Idle. The hand grip is included on the finger tracks. Choose a matching stance for held items. A walk authored for an empty hand can swing a sword through clothing.
+
+The builder checks covered body regions, fitted joints, per-level triangle costs, control response, garment movement and hand attachment after reopening each file. A cap combined with a hairstyle that the cap excludes must fail. The level control changes garments only. Hit and hurt guides are bone-parented Blender empties, for inspection with overlays enabled. They carry no damage rules. The two example outfits use different coverage, clips and equipment. Garment clearance throughout every clip and game runtime export remain separate checks.
+
+## Connect rooms and inspect the route
+
+Use `STOCK_FAMILY=$PWD/projects/geometry/steampunk/quayside.json` with `build.mjs` or `library.mjs`. Build both the base ID and its `-inside` sibling. The outer envelope stays the same. A loft has exposed rafters, a rooms wing has separated storeys, and a cellar under the wing adds a return flight. An abandoned building starts with closed shutters. Only the enterable variant cuts through the front door. Check that the selected floor count fits the production triangle limit.
+
+Use the saved families.json as STOCK_LINKS to preserve the layout. An optional STOCK_FAMILY alongside linked assemblies can change surface layers, weather and budget. Regenerate the linked source for width, depth or topology changes. Pack with the stock library tool, then build the Workshop with a finish-only profile. Select an interior at LOD 0. Choose a section to see the stairs, or use Enter and Next stop to follow the checked path. Close doors to suspend traversal. The shutter and door buttons move the full-detail vertices and associated contact overlays. Switching levels restores the authored state. Run `heavy --gpu bun test/stock-rooms.browser.mjs /work/Workshop.html` on a workshop containing both examples.
+
+## Assemble two canal streets
+
+Start with the checked stock kit containing the quayside houses. Edit waterfront.json to choose the pool for each lot, bridge, street furniture, promenade width and gap. Keep a single ID in a pool to fix a landmark. Set the focus to a stock part with a checked distance chain. From the Studio checkout, with the producer paths configured, run the following commands.
+
+```sh
+geo=projects/geometry
+recipe=$geo/steampunk
+producer=$GEOMETRY_ASSET_TOOLING/scripts
+bun "$producer/stock-district.ts" /work/kit /work/block "$recipe/waterfront.json"
+bun "$producer/stock-walk.ts" /work/kit /work/block/layout.json
+bun "$geo/stock-workshop.mjs" /work/kit "$recipe/canal.json" /work/Workshop.html /work/block
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/waterfront.py -- /work/block/layout.json /work/sources.json /work/Canal.blend Quay Overview Crossing
+```
+
+The Workshop accepts multiple block directories with distinct seeds after the HTML path. Choose a seed to inspect a single block. Jump to a door or the bridge, step along its route, and use Fit to return. Surface editing applies to individual assemblies. Repack the kit and block to refresh district materials. The browser check expects seeds 71 and 92 with the supplied lot choices.
+
+Copy waterfront-sources.json to /work/sources.json and adjust paths relative to that file before the Blender step. The first collection tagged with each stock key wins. Put the revised houses first. Keep the output separate from the input libraries. Include resident and habitat records for the optional Blender dressing. Remove either array to omit it. The saved file contains local collection instances, packed textures and the plan on the scene. Select a collection in the Outliner to edit a shared source. The three trailing camera names are optional.
+
+For matched Worldgen flights, build the viewer separately, set WORLDGEN_VIEWER and WORLDGEN_KIT_ROOT and pass a cases file with seed, world and light for each run. Each capture takes the machine GPU lock.
+
+```sh
+bun projects/geometry/steampunk/review.mjs /work/kit /work/flights /work/seeds.json projects/geometry/steampunk/waterfront.json
+heavy --gpu bun test/stock-district.browser.mjs /work/Workshop.html
+```
+
+The Worldgen review stages two copies of the block around its adaptive focus. The terrain, lighting and camera differ from the Blender scene. Static blocks use full-detail meshes. Each batch trades per-object culling for fewer draws. Check both frame times and submitted triangles before choosing a cell size.
+
+## Export animated characters and wind inputs
+
+Put the generated Blender files under /work/models/residents and /work/models/habitats. Use a fresh destination. The first step exports every displayed level, leaving the original Blender files intact. The second checks GLB hashes and glTF conformance before embedding the assets in the offline Workshop.
+
+```sh
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/stock-runtime.py -- /work/models /work/motion
+STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html
+heavy --gpu bun test/stock-motion.browser.mjs /work/Workshop.html
+```
+
+The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and three motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
+
+The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The Y-up shader in [stock-motion.mjs](../stock-motion.mjs) demonstrates the three scalar vertex attributes _BEND, _FLUTTER and _GUST_PHASE. Other renderers need to read them to animate wind. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
+
+## Edit surface and mesh techniques
+
+Choose **Surface and mesh techniques** in the Geometry palette. To include three worked examples in an existing stock library, add `--techniques` after the output directory. With the pinned producers and Blender configured, run from Studio's root.
+
+```sh
+geo=projects/geometry/steampunk
+heavy --gpu bun "$geo/library.mjs" /tmp/linked --techniques
+STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun "$geo/build.mjs" /tmp/treated service-panel copper-sleeve reed-blade
+heavy --gpu bun test/stock-techniques.integration.mjs
+heavy --gpu bun test/stock-families.browser.mjs
+```
+
+Open Assemblies.html, select the enamel panel and follow the two branches from Cut Stock. The solid collider keeps its back even when the visible panel sits flush against masonry. Inspect the sleeve for hard rims and a padded trim band, and the reed for a fixed base and flexible tip. Edit a Strength, save the library and point STOCK_LINKS to your saved file before rebuilding. Export the graph from a running Studio to edit it in Blender. Rebuild after changing surface strengths to refresh packed textures.
+
+Add another entry in [techniques.mjs](techniques.mjs) with stock settings and an ordered sequence of groups. Enable the bounds branch only for a solid object. The examples share the normal graph compiler and build cache. See the [producer's node reference](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#use-technique-nodes) for material and visibility constraints.
+
+For the Workshop texture check, include the examples in the kit configuration with family `Techniques`. Set roles to `["collision"]` for the panel and sleeve and `[]` for the reed. Build with the same paint profile as the Workshop and pass the examples' models directory as the final argument to `test/stock-workshop.browser.mjs`. The test compares decoded PNGs for the panel and sleeve with the active texture canvases and checks that the inspector identifies node overrides.

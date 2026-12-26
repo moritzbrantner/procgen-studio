@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "defaults": {
+    "weather": 0.34,
+    "layers": { "rain": 0.62, "soot": 0.44, "wear": 0.38, "oxidation": 0.56, "scratches": 0.5, "trim": 0.38 }
+  },
+  "overrides": {
+    "compressor": { "layers": { "warning": 0.95 } },
+    "boiler": { "layers": { "warning": 0.8 } },
+    "crusader": { "layers": { "trim": 0, "soot": 0.2, "wear": 0.9 } }
+  }
+}

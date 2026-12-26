@@ -1,0 +1,11 @@
+{
+  "seed": 71, "focus": "clocktower", "cell": 2,
+  "waterfront": {
+    "width": 5.85, "walk": 3.45, "gap": 0.32, "bridge": "bridge",
+    "banks": [
+      [["beacon", "works"], ["townhouse-inside"], ["emporium", "beacon-inside"], ["clocktower"], ["works"]],
+      [["works"], ["beacon-inside", "townhouse"], ["emporium-inside"], ["beacon"], ["townhouse", "works"]]
+    ],
+    "furniture": ["streetlight", "bench", "bollard", "railing", "crate", "streetlight", "bollard"]
+  }
+}

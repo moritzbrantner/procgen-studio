@@ -117,3 +117,18 @@ Use the same check on any completed foliage run. It selects every level,
 checks the collision state, exercises the narrow layout and saves the graph,
 model, wireframe and collision screenshots. The run receipt identifies
 the input manifests, descriptors, mesh hashes and output pages.
+
+## Build editable shoreline studies
+
+Use a [collection placement library](../geometry/steampunk/README.md#use-existing-releases-in-blender), the verified Blender collections and the shared Geometry Nodes helpers from Asset Tooling.
+
+```sh
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/plant-habitat.py -- "$GEOMETRY_ASSET_TOOLING" /path/to/Placement.blend /path/to/blender projects/foliage/habitats.json /path/to/new-banks
+```
+
+[Habitat presets](habitats.json) cover marsh plants and an alder stand. Select the habitat object for the **Plant a bank** modifier. Open **Shoreline habitat** to inspect the face filters, then **Place a collection** for the scatter. The bank is a bounded example surface. To replace it, provide point attributes named `sunlight` and `moisture` in 0–1 and `water_distance` in metres. The example uses a fixed shoreline, a synthetic sunlight field and local elevation. Update those attributes when editing the watercourse.
+
+Select the growth empty for maturity, root embed depth, autumn, damage and wind strength. Each prototype uses **Plant development** with separate scale and root flare, seasonal shedding and wind nodes. Change frames to see movement. The alder variants preserve their authored wind attributes. The reeds use relative blade height. **Reduced** chooses lower geometry. **Impostors** uses the authored cards when available, otherwise the lower geometry. Damage affects plant geometry, while the distant tree cards keep their authored outlines.
+
+To add a habitat, select a release and named collections with a shared set of levels and compatible materials. The build reopens each file and checks that every habitat constraint can exclude the patch, each growth input changes the result, changing the seed redistributes plants and changing detail preserves positions. These controls operate on released species. Use the production broadleaf workflow above to grow a new tree.

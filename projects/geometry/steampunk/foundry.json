@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "defaults": { "window": "mixed", "seed": 71, "weather": 0.8, "detail": 0.85 },
+  "overrides": {
+    "townhouse": { "style": "workshop", "palette": "soot", "floors": 3, "width": 4.4, "depth": 4.2, "interior": true, "triangles": 10500 },
+    "emporium": { "palette": "brick", "window": "lit", "floors": 2, "interior": false }
+  }
+}

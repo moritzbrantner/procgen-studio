@@ -13,6 +13,7 @@ import {
 import * as catalog from "procgen:catalog";
 import project from "procgen:project";
 import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloads";
+import { dependents, editFamily, expandFamilies, focusBranch, mergeBranch } from "../projects/geometry/family-document.mjs";
 import { PreviewPane } from "./preview-pane";
 import { VariationsPanel } from "./variations-panel";
 
@@ -32,6 +33,7 @@ const { nodeKinds, nodeTemplates, upgradeDocument } = catalog;
 // Optional catalog hooks: a catalog may accept node kinds beyond its templates (so a saved node whose template left the
 // producer still opens) and may review a document, returning messages to show when it is opened.
 const optional = catalog as {
+  familyGraph?: (part: unknown) => WorkflowFile;
   knownKind?: (kind: string) => boolean;
   reviewDocument?: (document: WorkflowEditorDocument) => string[];
 };
@@ -153,12 +155,16 @@ function localLink(path: string | undefined) {
   }
 }
 
+type FamilyLibrary = { assemblies: { id: string; name: string; instances: { id: string; definition: string }[] }[]; definitions: Record<string, { revision: number }> };
+
 function StudioEditor({
   initial,
+  linked,
   hosted,
   restoredRunId,
 }: {
   initial: WorkflowFile;
+  linked: FamilyLibrary | undefined;
   hosted: boolean;
   restoredRunId: string | null;
 }) {
@@ -219,12 +225,40 @@ function StudioEditor({
     });
   }
 
+  const [families, setFamilies] = useState<FamilyLibrary | undefined>(linked);
+  const [trail, setTrail] = useState<string[]>([]);
+  const branch = focusBranch(document, trail.at(-1));
+  const assembly = families?.assemblies.find(item => item.id === file.documentId);
+  const dependency = assembly?.instances.find(item => item.id === (selectedNode?.id ?? trail.at(-1)))?.definition;
+  const uses = dependency && families ? dependents(families, dependency) : [];
+  function navigate(path: string[]) {
+    setTrail(path);
+    setRevision(value => value + 1);
+    setSelectedNode(undefined);
+  }
+  function showAssembly(source: NonNullable<typeof families>, id: string, notice: string) {
+    const next = expandFamilies(source).find(part => part.id === id);
+    if (!next || !optional.familyGraph) throw new Error("Missing geometry assembly");
+    loadFile(parseProjectFile(JSON.stringify(optional.familyGraph(next))), notice);
+    setFamilies(source);
+    setLibrary([]);
+  }
+  function applyEdits(scope: "local" | "shared", nextId = file.documentId, saveLibrary = false) {
+    if (!families || !nextId) return;
+    try {
+      const updated = editFamily(families, file.documentId, file.document, document, scope);
+      const note = scope === "shared" ? "Updated shared settings. Local overrides stay in place." : "Kept changes in this assembly.";
+      showAssembly(updated, nextId, saveLibrary ? "Saved the linked library." : nextId === file.documentId ? note : "Opened " + nextId);
+      if (saveLibrary) download(new Blob([JSON.stringify(updated)], { type: "application/json" }), "families.json");
+    } catch (reason) { setError(messageFor(reason)); }
+  }
   const [library, setLibrary] = useState<WorkflowFile[]>([]);
   const [exchanging, setExchanging] = useState(false);
   const allowBlend = hosted && project.blend;
 
   function loadFile(restored: WorkflowFile, message: string) {
     restoreRef.current?.abort();
+    setTrail([]);
     setFile(restored);
     setDocument(restored.document);
     setRevision((value) => value + 1);
@@ -249,6 +283,7 @@ function StudioEditor({
       if (input) {
         const { files, mode } = await response.json();
         const choices = files.map((item: unknown) => parseProjectFile(JSON.stringify(item)));
+        setFamilies(undefined);
         setLibrary(choices);
         loadFile(choices[0], mode === "mesh" ? "Imported evaluated geometry only. Keep the local imports folder." :
           `Opened ${choices.length} editable Blender assemblies. Save edits before switching.`);
@@ -271,7 +306,14 @@ function StudioEditor({
     if (allowBlend && /\.blend$/i.test(selected.name)) return exchange(selected);
     try {
       if (selected.size > maxWorkflowBytes) throw new RangeError(`Choose a workflow under ${maxWorkflowBytes / 1024} KiB.`);
-      loadFile(parseProjectFile(await selected.text()), `Opened ${selected.name}.`);
+      const text = await selected.text();
+      const data = JSON.parse(text);
+      if (optional.familyGraph && Array.isArray(data?.assemblies)) {
+        showAssembly(data, data.assemblies[0]?.id, "Opened linked assemblies. Switching keeps edits local unless you apply them to all uses.");
+        return;
+      }
+      loadFile(parseProjectFile(text), `Opened ${selected.name}.`);
+      setFamilies(undefined);
       setLibrary([]);
     } catch (reason) {
       setError(messageFor(reason));
@@ -408,6 +450,26 @@ function StudioEditor({
         </div>
       </header>
       <section className="r077-status" aria-label="Build status">
+        {optional.familyGraph && <nav className="r077-branches" aria-label="Assembly and dependencies">
+          {families && <>
+            <select aria-label="Linked assembly" disabled={running || exchanging} value={file.documentId}
+              onChange={event => applyEdits("local", event.target.value)}>
+              {families.assemblies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+            <button type="button" onClick={() => applyEdits("local", file.documentId, true)}>Save library</button>
+            <button type="button" disabled={running || document === file.document}
+              onClick={() => applyEdits("shared")}>Apply shared edits</button>
+          </>}
+          {trail.length > 0 && <button type="button" onClick={() => navigate([])}>Whole assembly</button>}
+          {trail.map((id, i) => <button key={id} type="button" onClick={() => navigate(trail.slice(0,i+1))}
+            disabled={i === trail.length-1}>{document.nodes.find(n => n.id === id)?.label}</button>)}
+          {selectedNode && !trail.includes(selectedNode.id) && <button type="button"
+            onClick={() => navigate([...trail, selectedNode.id])}>Focus {selectedNode.label}</button>}
+          {families && dependency && <details>
+            <summary>Revision {families.definitions[dependency].revision} · {uses.length} assemblies</summary>
+            {uses.map(id => <button key={id} type="button" onClick={() => applyEdits("local", id)}>{id}</button>)}
+          </details>}
+        </nav>}
         <p role="status">{message}</p>
         {error && <p role="alert">{error}</p>}
         {submitted && submitted !== document && (
@@ -475,7 +537,7 @@ function StudioEditor({
       <section className="r077-canvas" aria-label={project.graphLabel} data-preview={previewOpen ? "open" : undefined}>
         <WorkflowWorkbench
           key={revision}
-          document={document}
+          document={branch}
           nodeTemplates={nodeTemplates}
           renderNodeTemplate={template => (
             <span className="r077-template" title={template.description || template.label}>
@@ -484,7 +546,14 @@ function StudioEditor({
               {template.description ? <small aria-hidden="true">{template.description}</small> : null}
             </span>
           )}
-          onDocumentChange={setDocument}
+          onDocumentChange={next => {
+            try {
+              if (trail.some(id => branch.nodes.some(n => n.id === id) && !next.nodes.some(n => n.id === id)))
+                throw new Error("Return to the parent before deleting this branch.");
+              setDocument(mergeBranch(document, branch, next));
+              setError(undefined);
+            } catch (reason) { setError(messageFor(reason)); }
+          }}
           onSelectionChange={(selection) =>
             setSelectedNode(selection?.type === "node" ? { id: selection.id, label: selection.node.label } : undefined)
           }
@@ -516,8 +585,13 @@ try {
     hosted && requestedRun && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/iu.test(requestedRun)
       ? requestedRun
       : null;
+  const data = optional.familyGraph && JSON.parse(embedded);
+  const linked = Array.isArray(data?.assemblies) ? data : undefined;
+  const initial = linked && optional.familyGraph
+    ? JSON.stringify(optional.familyGraph(expandFamilies(linked)[0]))
+    : embedded;
   root.render(
-    <StudioEditor initial={parseProjectFile(embedded)} hosted={hosted} restoredRunId={restoredRunId} />,
+    <StudioEditor initial={parseProjectFile(initial)} linked={linked} hosted={hosted} restoredRunId={restoredRunId} />,
   );
 } catch (error) {
   root.render(

@@ -20,7 +20,16 @@ const kept = 240;
 const name = node => node.label ?? node.id;
 
 /** The nodes a node's output depends on, each after the nodes it reads, the node itself last. */
-export function dependencyOrder(document, nodeId) {
+function incomingEdges(document) {
+  const edges = new Map();
+  for (const edge of document.edges) {
+    if (!edges.has(edge.targetNodeId)) edges.set(edge.targetNodeId, []);
+    edges.get(edge.targetNodeId).push(edge);
+  }
+  return edges;
+}
+
+export function dependencyOrder(document, nodeId, incoming = incomingEdges(document)) {
   const nodes = new Map(document.nodes.map(node => [node.id, node]));
   if (!nodes.has(nodeId)) throw new Error('The graph has no node called ' + nodeId);
   const order = [], state = new Map();
@@ -28,7 +37,7 @@ export function dependencyOrder(document, nodeId) {
     if (state.get(id) === 'done') return;
     if (state.get(id) === 'open') throw new Error(`The graph has a circle through ${name(nodes.get(id))}`);
     state.set(id, 'open');
-    for (const edge of document.edges.filter(item => item.targetNodeId === id)) {
+    for (const edge of incoming.get(id) ?? []) {
       if (!nodes.has(edge.sourceNodeId)) throw new Error(`${name(nodes.get(id))}: input ${edge.targetPortId} is connected to a node that is gone`);
       visit(edge.sourceNodeId);
     }
@@ -128,7 +137,8 @@ export function createGeometryPreview({ producer, groups, templates, listed, ble
   async function preview(text, nodeId, { signal, notify = () => {} } = {}) {
     const started = performance.now();
     const { document } = restore(text);
-    const order = dependencyOrder(document, nodeId);
+    const incoming = incomingEdges(document);
+    const order = dependencyOrder(document, nodeId, incoming);
     for (const node of order) checkNode(node, document);
     await (emptied ??= rm(root, { recursive: true, force: true }).then(() => mkdir(root, { recursive: true })));
     session ??= producer.preview({ cacheDirectory: cache });
@@ -138,7 +148,7 @@ export function createGeometryPreview({ producer, groups, templates, listed, ble
       signal?.throwIfAborted();
       if (node.kind.startsWith(valueKindPrefix)) { made.set(node.id, { value: node.data.value }); continue; }
       const inputs = {};
-      for (const edge of document.edges.filter(item => item.targetNodeId === node.id)) {
+      for (const edge of incoming.get(node.id) ?? []) {
         if (Object.hasOwn(inputs, edge.targetPortId)) throw new Error(`${name(node)}: input ${edge.targetPortId} has more than one connection`);
         const source = made.get(edge.sourceNodeId);
         if (Object.hasOwn(source, 'value')) { inputs[edge.targetPortId] = { value: source.value }; continue; }

@@ -1,0 +1,12 @@
+{
+  "libraries": ["Quayside.blend","Brasswater.blend"],
+  "lights": {"streetlight":[[-0.76,0,3.24,115],[0.76,0,3.24,115]]},
+  "residents": [
+    {"name":"Locksmith","file":"residents/Locksmith.blend","x":-7.5,"side":1,"yaw":-0.7},
+    {"name":"Canal watch","file":"residents/Canal watch.blend","x":-1.6,"side":-1,"yaw":2.4}
+  ],
+  "habitats": [
+    {"name":"Alder bank","file":"habitats/Alder bank.blend","zone":"end","scale":1},
+    {"name":"Reed margin","file":"habitats/Reed margin.blend","zone":"shore","scale":0.86,"x":-11.2}
+  ]
+}

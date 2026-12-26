@@ -1,7 +1,8 @@
 // Build in the real Studio adapter. Keep one cache for all the graphs that share components.
-import { mkdir, writeFile } from 'node:fs/promises';
+import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { graphFromList } from '../catalog.mjs';
+import { expandFamilies, linkFamilies } from '../stock-families.mjs';
+import { buildAssemblies } from '../stock-build.mjs';
 import { openProject } from '../project.mjs';
 
 const root = resolve(import.meta.dir, '../../..');
@@ -9,19 +10,41 @@ const output = resolve(process.argv[2] ?? 'artifacts/foundry');
 const selected = new Set(process.argv.slice(3));
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-tooling');
 const { finishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
-const recipes = Bun.spawnSync(['python3', join(import.meta.dir, 'kit.py')]);
-if (recipes.exitCode) throw new Error(recipes.stderr.toString());
-const parts = JSON.parse(recipes.stdout.toString());
-const project = await openProject({ out: join(output, 'studio'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
-await mkdir(join(output, 'graphs'), { recursive: true });
-for (const part of parts) {
-  if (selected.size && !selected.has(part.id)) continue;
-  const text = JSON.stringify(graphFromList(part, project.catalog));
-  const compiled = project.compile(text);
-  await writeFile(join(output, 'graphs', part.id + '.workflow.json'), text + '\n');
-  console.log('Building', part.id, part.nodes.length);
-  const run = await project.bake(compiled, crypto.randomUUID());
-  const files = await finishStock(run, join(output, 'models', part.id));
-  console.log('Finished', part.id, files[0].triangles, run);
+const family = process.env.STOCK_FAMILY;
+const supplied = family ? await Bun.file(family).json() : {};
+function recipe(script) {
+  const result = Bun.spawnSync(['python3', '-B', join(import.meta.dir, script), ...(family ? [family] : [])]);
+  if (result.exitCode) throw new Error(result.stderr.toString());
+  return result.stdout.toString();
 }
-for (const id of selected) if (!parts.some(p => p.id === id)) throw new Error('Unknown part ' + id);
+const linked = process.env.STOCK_LINKS
+  ? await Bun.file(process.env.STOCK_LINKS).json()
+  : linkFamilies(JSON.parse(recipe('kit.py')));
+if (linked.recipe) {
+  const validated = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'family.py'), '--linked'],
+    { stdin: Buffer.from(JSON.stringify(linked.recipe)) });
+  if (validated.exitCode) throw new Error(validated.stderr.toString());
+}
+if (process.env.STOCK_LINKS && family) {
+  recipe('family.py');
+  const keys = new Set(linked.assemblies.map(item => item.id.replace(/-inside$/, '')));
+  for (const key of Object.keys(supplied.overrides ?? {})) {
+    if (!keys.has(key)) throw new Error('Unknown linked assembly ' + key);
+  }
+}
+// A saved wing must keep its size and route on the next linked rebuild.
+// A new paint profile can replace surface settings without changing the layout.
+const previous = linked.recipe ?? {};
+const spec = !family ? previous : !process.env.STOCK_LINKS ? supplied : {
+  version: 1, defaults: supplied.defaults ?? {}, overrides: Object.fromEntries(
+    [...new Set(linked.assemblies.map(item => item.id.replace(/-inside$/, '')))].map(key => {
+      const { layers, weather, ...layout } = { ...previous.defaults, ...previous.overrides?.[key] };
+      return [key, { ...layout, ...supplied.overrides?.[key] }];
+    })),
+};
+if (spec.version) linked.recipe = spec;
+const parts = expandFamilies(linked);
+const project = await openProject({ out: join(output, 'studio'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
+const report = await buildAssemblies({ parts, selected, project, output, assets, spec, finishStock });
+await writeFile(join(output,'families.json'),JSON.stringify(linked,null,2));
+for (const item of report) console.log(item.action, item.id, item.blenderRuns ?? 0, 'Blender runs');

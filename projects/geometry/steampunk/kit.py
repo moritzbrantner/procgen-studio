@@ -1,6 +1,12 @@
 """Brasswater. Compose short Studio lists from shared fittings, bays and machines in metres."""
 import json
 import math
+import sys
+from family import settings, option, lit_window
+
+spec = settings(sys.argv[1] if len(sys.argv)>1 else None)
+active = option(spec,'sash')
+window_index = 0
 from collections import defaultdict
 
 PI = math.pi
@@ -46,6 +52,11 @@ def fit(name, *pieces):
 
 
 def asset(key, name, model, collision=(), hurt=None, hit=None):
+    if key.removesuffix('-inside') in ('townhouse','emporium','beacon'):
+        scale = (active.get('width',4)/4,active.get('depth',4)/4,1)
+        if scale != (1,1,1):
+            model = model.at(scale=scale)
+            collision = [part.at(scale=scale) for part in collision]
     nodes, edges, known, levels = [], [], {}, defaultdict(int)
 
     def add(part, role=None):
@@ -98,11 +109,11 @@ def dial(d=.48):
                drum('Needle cap',d*.105,d*.058,(0,0,.153*d),IRON,8))
 
 
-def valve(d=.58):
+def valve(d=.58, nut=STEEL):
     return fit('Hand wheel',drum('Hand rim',d,d*.081,(0,0,0),WINE,16,bore=.82),
                box('Arm',(d*.055,d*.39,d*.061),(0,d*.236,0),RED).ring(5),
                drum('Stem',d*.19,d*.32,(0,0,-d*.074),BRASS,8),
-               drum('Stem nut',d*.124,d*.069,(0,0,d*.104),STEEL,6))
+               drum('Stem nut',d*.124,d*.069,(0,0,d*.104),nut,6))
 
 
 def flange(d=.36):
@@ -139,6 +150,9 @@ asset('gears','Transmission plate',gearbox,[gearbox],gearbox)
 
 # Four-metre frontages, three-metre stories, all door and window faces looking towards -Y.
 def sash(lit=True):
+    global window_index
+    lit = active.get('condition') != 'abandoned' and lit_window(active, lit, window_index)
+    window_index += 1
     return fit('Sash window',box('Recess',(1.138,.118,1.835),(0,0,.914),IRON),
                box('Panes',(1.025,.046,1.604),(0,-.071,.91),AMBER if lit else GLASS),
                box('Mullion',(.026,.036,1.624),(-.172,-.116,.916),TEAL).row(2,x=.344),
@@ -280,6 +294,89 @@ def room_contents(level, shopfloor, observatory):
     return fit('Furnished desk',work,goods)
 
 
+def wing_walls(floors, material):
+    # Keep one operable front shutter per floor. The rear service wall
+    # and shared party wall need no duplicated glazing.
+    shut = active.get('condition') == 'abandoned'
+    panel = fit('Sliding shutter',box('Shutter leaf',(1.18,.06,1.82),(0,0,.91),OAK),
+                box('Shutter strap',(1.147,.044,.078),(0,-.045,.23),IRON).row(2,z=1.36))
+    hood = fit('Warehouse window',bay(material),sash().at(0,-.154,.431),
+               box('Window track',(2.627,.072,.062),(.612,-.424,2.284),IRON),
+               panel.at(0 if shut else 1.224,-.419,.431))
+    facade = hood.at(4,-1.988).row(floors,z=3)
+    rear = bay(material).at(4,1.988,0,(0,0,PI)).row(floors,z=3)
+    service = fit('Service bay',bay(material),sash(False).at(-.914,-.154,.431))
+    east = service.at(5.988,0,0,(0,0,PI/2)).row(floors,z=3)
+    lid = roof().at(4,0,floors*3)
+    return [facade,rear,east,lid]
+
+
+def partition(z, material):
+    # A door slides clear into a pocket along the north half of the partition.
+    outside = box('Passage south',(.16,1.04,3),(2,-1.48,z+1.5),material)
+    inside = box('Passage north',(.16,1.76,3),(2,1.12,z+1.5),material)
+    header = box('Passage lintel',(.16,1.2,.7),(2,-.36,z+2.65),OAK)
+    panel = fit('Sliding panel',box('Door leaf',(.07,1.18,2.27),(0,0,1.15),OAK),
+                box('Door batten',(.103,1.13,.098),(0,0,.24),IRON).row(2,z=1.79),
+                box('Recessed pull',(.115,.05,.22),(0,-.441,1.098),BRASS))
+    parked = panel.at(2.126,.872,z)
+    rail = box('Door track',(.103,2.568,.092),(2.123,.276,z+2.353),IRON)
+    threshold = box('Passage threshold',(.24,1.2,.06),(2,-.36,z-.03),OAK)
+    return fit('Connecting corridor',outside,inside,header,parked,rail,threshold), [outside,inside,header,parked,threshold]
+
+
+def cellar(contacts, ground, deck, landing, stairs, flight):
+    base = ground.at(4,0,-3)
+    lining = [box('Cellar masonry',(4,.193,3),(4,y,-1.5),SMUT) for y in (-1.988,1.988)]
+    lining += [box('Cellar pier',(.193,4,3),(x,0,-1.5),SMUT) for x in (2.012,5.988)]
+    divider = box('Cellar stair divider',(1.93,.074,2.997),(3.956,.836,-1.5015),IRON)
+    guard = fit('Cellar guard',box('Rail',(2.782,.059,.071),(3.549,.765,.981),OAK),
+                box('Spindle',(.039,.039,.982),(4.909,.765,.491),IRON).row(12,x=-2.72/11))
+    lid = [deck.at(4),landing.at(4),guard]
+    pump = fit('Lift pump',drum('Pressure tank',.748,1.52,(0,0,.76),TEAL,12),
+               drum('Tank seam',.781,.052,(0,0,.12),COPPER,12).row(3,z=.641),
+               drum('Riser',.146,1.388,(0,0,2.18),COPPER,8),
+               dial().at(0,-.385,1.122,Y,scale=.65),valve(nut=BRASS).at(0,-.401,.572,Y,scale=.76)).at(5.33,-.94,-3)
+    contacts.extend([base,*lining,*lid,divider,pump])
+    contacts.extend(step.at(4,0,-3) for step in flight)
+    return fit('Pump cellar',base,*lining,*lid,stairs.at(4,0,-3),pump)
+
+
+def attic():
+    # Keep the central walking strip at full standing height.
+    rafters = fit('Roof truss',box('Tie',(3.74,.092,.13),(4,0,2.559),OAK),
+                  box('Strut',(.12,.092,1.15),(2.573,0,2.146),OAK,(0,-.727,0)),
+                  box('Strut',(.12,.092,1.15),(5.427,0,2.146),OAK,(0,.727,0)))
+    return rafters.at(y=-1.482).row(3,y=1.482)
+
+
+def wing_rooms(floors, material, contacts, ground, deck, landing, stairs, flight, lining):
+    outer = wing_walls(floors,material)
+    contacts.extend(outer)
+    pieces = [fit('Wing exterior',*outer)]
+    if active.get('cellar'):
+        pieces.append(cellar(contacts,ground,deck,landing,stairs,flight))
+    for level in range(floors):
+        z = level*3
+        portal, panels = partition(z,material)
+        contacts.extend(panels)
+        parts = [portal,lining.at(4,0,z)]
+        if level or not active.get('cellar'):
+            floor = ground.at(4,0,z)
+            contacts.append(floor)
+            parts.append(floor)
+        if level or active.get('condition') != 'abandoned':
+            fixture = room_contents(level,False,False).at(4,0,z)
+            if not level and active.get('cellar'):
+                fixture = fixture.at(y=-.17)
+            contacts.append(fixture)
+            parts.append(fixture)
+        if level == floors-1 and active['wing'] == 'loft':
+            parts.append(attic().at(z=z))
+        pieces.append(fit('East room',*parts))
+    return fit('Connected wing',*pieces)
+
+
 def interior(key, name, floors, material, storefront, tower, side, crown, drain):
     front = -1.988
     door = -1.055 if storefront else -.65
@@ -295,6 +392,8 @@ def interior(key, name, floors, material, storefront, tower, side, crown, drain)
     upper_front = side.at(0,front,3).row(floors-1,z=3)
     walls = [side.at(x,y,0,(0,0,angle)).row(floors,z=3)
              for x,y,angle in [(1.988,0,PI/2),(-1.988,0,-PI/2),(0,1.988,PI)]]
+    if active.get('wing'):
+        walls = walls[1:]
     ground = box('Ground boards',(3.81,3.81,.142),(0,0,-.071),OAK)
     shell = fit('Open shell',west,east,lintel,trim,facade,upper_front,*walls,ground)
     contacts = [west,east,lintel,upper_front,*walls,ground,crown]
@@ -314,19 +413,29 @@ def interior(key, name, floors, material, storefront, tower, side, crown, drain)
     stairs = fit('Staircase',fit('Lower flight',*flight[:4]),fit('Upper flight',*flight[4:]),nosing,support)
     deck = box('Upper boards',(3.81,2.702,.134),(0,-.554,-.067),OAK)
     landing = box('Landing',(.965,1.108,.134),(1.4225,1.351,-.067),OAK)
-    lining = fit('Inside sash',box('Glazing',(.042,1.027,1.609),(1.864,-.914,1.362),AMBER),
+    lining = fit('Inside sash',box('Glazing',(.042,1.027,1.609),(1.864,-.914,1.362),GLASS if active.get('condition') == 'abandoned' else AMBER),
                  box('Crossbar',(.055,1.052,.049),(1.837,-.914,1.362),OAK),
                  box('Stile',(.059,.046,1.62),(1.838,-.914,1.362),OAK),
                  box('Window board',(.15,1.184,.079),(1.804,-.914,.526),OAK))
     rooms = []
+    if active.get('wing'):
+        rooms.append(wing_rooms(floors, material, contacts, ground, deck, landing, stairs, flight, lining))
     for level in range(floors):
         z = level*3
         furniture = room_contents(level,storefront and level==0,tower and level==floors-1)
         if level:
             furniture = furniture.at(1.36,-.034,z,(0,0,-PI/2))
-        contacts.append(furniture)
-        pieces = [furniture,lining.at(z=z),
-                  box('Sconce',(.267,.078,.073),(-1.763,-.36,z+1.904),IRON),lantern().at(-1.645,-.36,z+2.189,scale=.758),
+        contents = []
+        if not active.get('wing'):
+            contents.extend([furniture,lining.at(z=z)])
+            contacts.append(furniture)
+        elif level:
+            contents.append(furniture)
+            contacts.append(furniture)
+        if active.get('condition') != 'abandoned':
+            contents.extend([box('Sconce',(.267,.078,.073),(-1.763,-.36,z+1.904),IRON),
+                             lantern().at(-1.645,-.36,z+2.189,scale=.758)])
+        pieces = [*contents,
                   box('Skirting',(.049,3.74,.146),(-1.864,0,z+.073),OAK).row(2,x=3.728),
                   box('Runner',(1.09,1.184 if level else 2.131,.012),(-.552,-.213 if level else -.514,z+.006),WINE)]
         if level:
@@ -347,12 +456,20 @@ def interior(key, name, floors, material, storefront, tower, side, crown, drain)
 
 
 def dwelling(key, name, floors, material, storefront=False, tower=False):
+    global active, window_index
+    active = option(spec,key)
+    window_index = 0
+    floors = active.get('floors',floors)
+    if 'style' in active:
+        storefront = active['style']=='merchant'
+        tower = active['style']=='observatory'
+    material = {'brick':BRICK,'plaster':PLASTER,'soot':SMUT}.get(active.get('palette'),material)
     first = shop() if storefront else fit('Front',bay(material),entry().at(-.65,-.157),sash(False).at(1.014,-.153,.413))
     side = upper(material)
     body = fit('Shell',box('Core',(3.9,3.9,3*floors),(0,0,1.5*floors),material,tile=1.42),
                box('Stone footing',(4.215,4.215,.361),(0,0,.18),STONE),
                first.at(y=-1.988),side.at(0,-1.988,3).row(floors-1,z=3),
-               side.at(1.988,0,0,(0,0,PI/2)).row(floors,z=3),
+               *([] if active.get('wing') else [side.at(1.988,0,0,(0,0,PI/2)).row(floors,z=3)]),
                side.at(-1.988,0,0,(0,0,-PI/2)).row(floors,z=3),
                side.at(0,1.988,0,(0,0,PI)).row(floors,z=3))
     flues = fit('Chimney breast',box('Firebrick',(1.176,.536,2.148),(0,0,1.074),SMUT),
@@ -373,8 +490,17 @@ def dwelling(key, name, floors, material, storefront=False, tower=False):
     drain = fit('Rainwater',drum('Downpipe',.113,3*floors,(1.725,-2.267,floors*1.5),COPPER,8),
                 drum('Clamp',.155,.067,(1.725,-2.267,.718),BRASS,8).row(floors*2,z=1.5))
     crown = top.at(z=floors*3)
-    asset(key,name,fit(name,body,crown,drain),[body,crown])
-    interior(key,name,floors,material,storefront,tower,side,crown,drain)
+    if active.get('detail',1) < .5:
+        crown = roof().at(z=floors*3)
+    if active.get('interior') is not True:
+        extra = []
+        if active.get('wing'):
+            extra.append(fit('Closed wing',*wing_walls(floors,material),
+                             box('Wing core',(3.9,3.9,3*floors),(4,0,1.5*floors),material)))
+        asset(key,name,fit(name,body,crown,drain,*extra),[body,crown,*extra])
+    if active.get('interior') is not False:
+        interior(key,name,floors,material,storefront,tower,side,crown,drain)
+    active = option(spec,'sash')
 
 
 dwelling('townhouse','Furnace Row',2,BRICK)
@@ -533,4 +659,7 @@ ridge = fit('Sawtooth roof',box('Eaves',(8.409,4.437,.224),(0,0,6.046),TEAL),
             box('Ridge cap',(.196,4.362,.154),(-3.873,0,7.268),COPPER).row(4,x=2))
 flue = chimney.at(2.612,3.26)
 asset('works','Canal engine works',fit('Works',hall,ridge,flue),[hall,ridge,flue])
+unknown = set(spec.get('overrides',{})) - {'townhouse','emporium','beacon','sash'}
+if unknown:
+    raise ValueError('Unknown family: '+str(unknown))
 print(json.dumps(kit))

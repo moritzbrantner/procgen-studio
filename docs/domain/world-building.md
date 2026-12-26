@@ -263,3 +263,63 @@ Open a trusted library with **Open workflow or .blend** in the hosted Geometry e
 Replace the closed shell with its matching Interior variant. In Blender the front faces negative Y. In glTF the street is on positive Z. Read each collision box from the variant’s manifest. Using the overall bounds fills the rooms.
 
 **Check** the [walk through each house](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/walk.mjs) with `bun projects/geometry/steampunk/inventory.mjs "$kit"`. It checks the visible doorway separately from the contact geometry and exercises the return journey from the top floor.
+
+## Change a repeated assembly
+
+The [stock family compiler](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-families.mjs) owns reuse across buildings and props. Open families.json in the Geometry editor. [Focus a branch](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/family-document.mjs) to keep downstream consumers intact. Inspect the revision and its users before applying a shared change. Save the library for local exceptions. The [build adapter](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-build.mjs) keys reuse on effective settings and verified outputs so a protected override can keep its mesh. The [family recipe](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md) owns storey layout and contact placement.
+
+**Check** with `bun test ./test/stock-families.test.mjs`. Changing a shared sill should reach two houses while respecting a local sash override. A three-storey variant must regenerate its stair contacts. Run `heavy --gpu bun test/stock-build.integration.mjs` to check a damaged export and a surface-only change on a second asset family.
+
+## Place a rig, a prop or a plant
+
+The [release importer](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/release-library.py) owns the editable Blender collection and action copies. Use the [placement modifier](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/collection-placement.py) when the same hierarchy should repeat. Original release files remain the reference for runtime wind, skin and contact data. Follow the [build steps](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#use-existing-releases-in-blender).
+
+**Check** that one and three row entries produce proportional mesh counts and restoring a scatter seed restores the same positions. A library that still depends on the test collections must fail the portability check.
+
+## Vary models without moving the placement points
+
+The [collection modifier](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/collection-placement.py) owns point placement and model selection. Change Variation Seed for a different mix at the same locations. Keep each rig and its clothing together under a single child collection. The [release importer](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/release-library.py) excludes skeleton display shapes.
+
+**Check** with the [variation examples](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#mix-complete-characters-and-plants). Run both a row of residents and a marsh scatter. Restoring the seed should restore all mesh and armature transforms. Passing a library with a visible bone helper must stop the build.
+
+## Review a finish or a distant seam
+
+Use the [material workshop](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#inspect-and-repaint-the-library) on the delivered kit. The browser and GLB export use [Asset Tooling’s surface generator](https://github.com/moritzbrantner/asset-tooling/blob/main/src/stock-surface.ts). A profile can change a whole collection or just a family. The level selector keeps the camera fixed to expose changes at a switch. Check the density overlay before changing texture resolution. Pink faces have a collapsed surface or UV triangle. [Asset Tooling](https://github.com/moritzbrantner/asset-tooling/blob/main/scripts/stock-uv.ts) owns repair during stock reduction and packing. Leave the full-detail workflow intact when only a reduced level has the problem.
+
+**Check** the workshop browser test against the exported boiler. It reads the actual texture bytes back from the GLB. Compare a matched camera flight in Worldgen and repeat the contact checks after repacking.
+
+## Fit a character and a held object
+
+The [assembly script](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/character-library.py) reads the [garment coverage](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/humanoid-clothing.md) and [socket frames](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/humanoid-sockets.md) from verified releases. Use the [resident recipes](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/residents.json) to select a fit, dyes and compatible pieces. Keep one rig for body and clothing and import motion with its matching skin joint list. A clip imported without skin can yield independent object tracks and leave the character in its rest pose.
+
+**Check** that both recipes reopen, the moving garment vertices follow the rig, and the hand-relative equipment matrix stays fixed. Use [the Blender instructions](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#assemble-an-animated-resident) to compare the three garment levels. Check the stance visually for grip or clothing intersections.
+
+## Plant a bounded shoreline
+
+Use [habitat presets](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/foliage/habitats.json) for a local planting study. The [Blender assembly](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/plant-habitat.py) filters a surface before passing it to the existing placement modifier. [Asset Tooling’s trees](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-trees.md) supply the wind channels and distant cards. Worldgen remains responsible for placement across chunk borders.
+
+**Check** that disabling all suitable faces empties the patch, moving time bends plants, restoring the seed restores the layout and switching to distant plants keeps every origin. Follow [the shoreline workflow](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/foliage/README.md#build-editable-shoreline-studies).
+
+## Walk between connected rooms
+
+Choose a wing, occupancy and basement in the [quayside family](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/quayside.json) before linking the graph. The [builder](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/build.mjs) keeps the source recipe with the linked assemblies so a later material edit preserves the layout. [Asset Tooling](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#check-a-connected-house) owns local room bounds, paths, collision and panel bindings. The [Workshop](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-rooms.mjs) reads these same records for floor sections and eye-level inspection. Panel poses are temporary and belong to full detail.
+
+**Check** both directions through every stair and doorway with the producer's player-box sweep. Repeat with each portal closed. Run the [browser check](https://github.com/moritzbrantner/procgen-studio/blob/main/test/stock-rooms.browser.mjs) on the packed Workshop to exercise the two initial shutter states, floor sections and door controls.
+
+## Assemble a local district
+
+Use the [waterfront recipe](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/waterfront.json) for two facing streets. Asset Tooling owns [placement and collision checks](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#build-and-check-a-waterfront). Keep the generated block plan with the checked meshes. The [Workshop](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-workshop.mjs) uses that geometry and the checked route. The [Blender assembly](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/waterfront.py) uses the same transforms and pavement cuts with editable source collections. Worldgen owns terrain and streaming. The local plan makes no cross-chunk decisions.
+
+**Check** two seeds in [the review runner](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/review.mjs), compare near, pullback, far and return views, and run the walk check on both. Use the [district browser check](https://github.com/moritzbrantner/procgen-studio/blob/main/test/stock-district.browser.mjs) to inspect the crossing and return to individual edits. Reopen each Blender scene to verify packed images, live construction groups and animated residents.
+
+## Carry motion into the runtime preview
+
+Use the [runtime exporter](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/stock-runtime.py) to freeze the selected fit and preserve the common skeleton, hand attachments and joint guides. A plant patch carries one shared mesh per prototype with its placement transforms. The [motion inspector](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-motion.mjs) reads these GLBs directly. Its wind uses the same local bend, flutter and phase inputs as the [growth graph](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/plant-habitat.py).
+
+**Check** that the Workshop build accepts each GLB without validator errors or warnings. The [playback test](https://github.com/moritzbrantner/procgen-studio/blob/main/test/stock-motion.browser.mjs) switches detail levels and compares rendered frames at different times. A named wind field filled with zeros can pass file validation and still produce a static stand.
+
+### Where should I put a reusable surface technique?
+
+Place a **Surface and mesh techniques** node on the display branch. Split solid proxies before removing any faces. A connected strength takes precedence over the family paint profile, even at zero. Use distinct named finishes for branches with different treatments. [Asset Tooling](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#use-technique-nodes) owns the Geometry Nodes groups and baked maps. Studio exposes the same groups in the [palette](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/catalog.mjs) and [editable examples](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/techniques.mjs).
+
+**Check** the [Blender round trip](https://github.com/moritzbrantner/procgen-studio/blob/main/test/stock-techniques.integration.mjs) for the panel, sleeve and reed. Confirm the collision shape is still closed, the UVs stay in the chosen band and wind weights vary from root to tip. Save a changed decal strength with the [editor check](https://github.com/moritzbrantner/procgen-studio/blob/main/test/stock-families.browser.mjs).

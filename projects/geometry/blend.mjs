@@ -1,11 +1,10 @@
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { graphFromList, groupKind, starterKind } from './catalog.mjs';
+import { graphFromList, starterKind } from './catalog.mjs';
 
 const bridge = join(import.meta.dir, 'blend.py');
 const stock = join(import.meta.dir, '../../scripts/stock-blend.py');
-const supported = new Set(['Cut Stock', 'Turned Stock', 'Bored Stock', 'Fit Parts', 'Place Part', 'Repeat Part', 'Radial Repeat', 'Wheel Bounds', 'Part Bounds'].map(groupKind));
 const limit = 48 * 1024 * 1024;
 
 async function blender(script, ...args) {
@@ -55,6 +54,7 @@ export function createBlendExchange({ out, assets, catalog, bake, compile }) {
     });
   }
 
+  const supported = new Set(catalog.groups.filter(g => ['stock','radial','techniques'].includes(g.family)).map(g => g.kind));
   async function write(compiled) {
     const { nodes, edges } = compiled.file.document;
     const native = nodes.some(n => n.id === 'display') && nodes.every(n => supported.has(n.kind));
