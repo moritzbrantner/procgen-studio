@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
-const [, , html, boiler] = process.argv;
+const [, , html, boiler, examples] = process.argv;
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
@@ -23,18 +23,18 @@ try {
   await page.goto(pathToFileURL(resolve(html)).href);
   await ready();
   await shot('workshop');
-  const bytes = Buffer.from(await Bun.file(boiler).arrayBuffer());
-  const length = bytes.readUInt32LE(12);
-  const model = JSON.parse(bytes.subarray(20,20+length).toString());
-  const name = await page.getByLabel('Material',{exact:true}).inputValue();
-  const material = model.materials.find(m => m.name === name);
-  for (const [i,field] of [material.pbrMetallicRoughness.baseColorTexture,material.normalTexture,material.pbrMetallicRoughness.metallicRoughnessTexture].entries()) {
-    const view = model.bufferViews[model.images[model.textures[field.index].source].bufferView];
-    const start = 28+length+(view.byteOffset ?? 0);
-    const expected = PNG.sync.read(bytes.subarray(start,start+view.byteLength));
-    const image = await page.locator('#maps canvas').nth(i).evaluate(canvas => canvas.toDataURL());
-    const actual = PNG.sync.read(Buffer.from(image.split(',')[1],'base64'));
-    assert.equal(Buffer.compare(actual.data,expected.data),0, 'Texture mismatch '+i);
+  await checkMaps(boiler);
+  if (examples) {
+    for (const [key,label,override] of [['service-panel','Service Panel','Warning 100%'],['copper-sleeve','Copper Sleeve','Oxidation 92%']]) {
+      await page.getByLabel('Search assemblies').fill(key);
+      await choose(label);
+      assert.ok((await page.locator('#node-layers').innerText()).includes(override));
+      await checkMaps(join(examples,key,'display.glb'));
+      await shot(key);
+    }
+    await page.getByLabel('Search assemblies').fill('boiler');
+    await choose('Boiler');
+    assert.equal(await page.locator('#node-layers').innerText(),'');
   }
   await page.getByLabel('Detail level').selectOption('lod2');
   await ready();
@@ -72,4 +72,20 @@ try {
   throw error;
 } finally {
   await browser.close();
+}
+
+async function checkMaps(file) {
+  const bytes = Buffer.from(await Bun.file(file).arrayBuffer());
+  const length = bytes.readUInt32LE(12);
+  const model = JSON.parse(bytes.subarray(20,20+length).toString());
+  const name = await page.getByLabel('Material',{exact:true}).inputValue();
+  const material = model.materials.find(m => m.name === name);
+  for (const [i,field] of [material.pbrMetallicRoughness.baseColorTexture,material.normalTexture,material.pbrMetallicRoughness.metallicRoughnessTexture].entries()) {
+    const view = model.bufferViews[model.images[model.textures[field.index].source].bufferView];
+    const start = 28+length+(view.byteOffset ?? 0);
+    const expected = PNG.sync.read(bytes.subarray(start,start+view.byteLength));
+    const image = await page.locator('#maps canvas').nth(i).evaluate(canvas => canvas.toDataURL());
+    const actual = PNG.sync.read(Buffer.from(image.split(',')[1],'base64'));
+    assert.equal(Buffer.compare(actual.data,expected.data),0, 'Texture mismatch '+i);
+  }
 }

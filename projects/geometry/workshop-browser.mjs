@@ -38,9 +38,15 @@ function png(name, pixels, width) {
 }
 function maps() {
   $('maps').replaceChildren();
+  $('node-layers').textContent = '';
   if (!paint) return;
   const pixels = paint[$('material').selectedIndex];
   if (!pixels) return;
+  const overrides = materials[$('material').selectedIndex].userData.stockLayers;
+  if (overrides) {
+    const values = Object.entries(overrides).map(([key,v]) => title(key)+' '+Math.round(v*100)+'%');
+    $('node-layers').textContent = 'Set by workflow nodes · '+values.join(' · ');
+  }
   for (const [field, label] of [['colour','Colour'],['normal','Normal'],['orm','ORM']]) {
     if (!pixels[field]) continue;
     const canvas = png($('material').value + '-' + field, pixels[field], pixels.edge);
@@ -69,7 +75,7 @@ function applyTextures() {
     if (material.emissiveMap) material.emissiveMap = material.map;
     material.normalMap = texture(data.normal);
     material.roughnessMap = material.metalnessMap = texture(data.orm);
-    material.aoMap = options().weather || Object.values(options().layers).some(Boolean) ? material.roughnessMap : null;
+    material.aoMap = options().weather || Object.values({...options().layers,...material.userData.stockLayers}).some(Boolean) ? material.roughnessMap : null;
     material.needsUpdate = true;
     for (const old of previous) old?.dispose();
   }
@@ -96,7 +102,7 @@ function repaint() {
       active.terminate();
       applyTextures();
     };
-    active.postMessage({ names: materials.map(m => m.name.replace(/^Stock /,'')), options: options() });
+    active.postMessage({ overrides: materials.map(m => m.userData.stockLayers), names: materials.map(m => m.name.replace(/^Stock /,'')), options: options() });
   }, 85);
 }
 function controls() {

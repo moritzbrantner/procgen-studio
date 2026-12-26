@@ -11,9 +11,10 @@ sys.path.insert(0, str(producer / "adapters/blender/geometry_nodes"))
 import core
 import stock
 import radial
+import techniques
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
-groups = stock.build(core) | radial.build(core)
+groups = stock.build(core) | radial.build(core) | techniques.build(core)
 library = {name.lower().replace(" ", "-"): tree for name, tree in groups.items()}
 roles = ("display", "collision", "hit", "hurt")
 graphs = sources[0] if sources else Path(__file__).resolve().parents[1] / "projects/geometry/game-parts"

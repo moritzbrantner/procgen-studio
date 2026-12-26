@@ -11,7 +11,7 @@ export const starterKind = 'geometry.starter';
 export const valueKindPrefix = 'geometry.value.';
 const category = 'Geometry Nodes library';
 /** Palette sections of the producer's steps that are not node groups, by the family the listing gives them. */
-const familyCategories = { world_sources: 'World assets', mesh_operations: 'Mesh operations', materials: 'Materials', shading: 'Materials' };
+const familyCategories = { techniques: 'Surface and mesh techniques', world_sources: 'World assets', mesh_operations: 'Mesh operations', materials: 'Materials', shading: 'Materials' };
 
 /**
  * The kinds of what an edge carries as files (asset-tooling#1106): one geometry component, `any` for every component, or
@@ -210,7 +210,7 @@ export function createGeometryCatalog(listing) {
       inputs: group.inputs.map(port), outputs: group.outputs.map(socket => port({ ...socket, direction: 'output' })),
       inspectorFields: values.map(field),
     });
-    groups.push({ kind, name: group.name, inputs: group.inputs, outputs: group.outputs });
+    groups.push({ kind, family: group.family, name: group.name, inputs: group.inputs, outputs: group.outputs });
   }
   templates.push({
     id: starterKind, kind: starterKind, label: 'Starter geometry', category: 'Geometry input',

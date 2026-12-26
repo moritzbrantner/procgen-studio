@@ -1,4 +1,5 @@
 // A repeatable source catalog for the two local stock families. Write generated data outside the checkout.
+import { techniqueExamples } from './techniques.mjs';
 import { join, resolve } from 'node:path';
 import { mkdir, readdir, writeFile } from 'node:fs/promises';
 import { linkFamilies, expandFamilies } from '../stock-families.mjs';
@@ -15,6 +16,7 @@ const games = join(import.meta.dir, '../game-parts');
 for (const name of (await readdir(games)).sort()) {
   if (name.endsWith('.list.json')) parts.push(await Bun.file(join(games, name)).json());
 }
+if (process.argv.includes('--techniques')) parts.unshift(...techniqueExamples());
 const library = linkFamilies(parts);
 if (family) library.recipe = await Bun.file(family).json();
 const project = await openProject({ out: join(output, 'project'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);

@@ -20,7 +20,7 @@ export function parseGlb(bytes) {
   return { json, bin };
 }
 
-function accessor({ json, bin }, index) {
+export function accessor({ json, bin }, index) {
   const item = json.accessors[index];
   const viewInfo = json.bufferViews[item.bufferView];
   const Type = components[item.componentType];

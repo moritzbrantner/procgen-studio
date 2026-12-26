@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { techniqueExamples } from '../projects/geometry/steampunk/techniques.mjs';
 import { openProject } from '../projects/geometry/project.mjs';
 import { linkFamilies, expandFamilies } from '../projects/geometry/stock-families.mjs';
 import { graphFromList } from '../projects/geometry/catalog.mjs';
@@ -55,6 +56,24 @@ try {
   const values = Object.fromEntries(expanded.map(item => [item.id, item.nodes.find(n => n.label === 'Sill').settings.tile]));
   assert.deepEqual(values, {sash: 1.5, 'dark-sash': 2, townhouse: 1.5});
   for (const part of expanded) project.compile(JSON.stringify(graphFromList(part, project.catalog)));
+  await Bun.write(path, JSON.stringify(linkFamilies(techniqueExamples())));
+  await page.getByLabel('Workflow file').setInputFiles(path);
+  await choose.selectOption('service-panel');
+  await click('Warning Decal');
+  await click('Focus Warning Decal');
+  const strength = page.getByRole('spinbutton', { name: 'Warning Decal · Strength', exact: true });
+  await strength.fill('0.76');
+  await strength.press('Enter');
+  if (shots) {
+    await page.setViewportSize({width:1920,height:880});
+    await click('Fit view');
+    await page.screenshot({path: join(shots, 'panel.png')});
+  }
+  const edited = page.waitForEvent('download');
+  await click('Save library');
+  const panel = expandFamilies(await Bun.file(await (await edited).path()).json()).find(p => p.id === 'service-panel');
+  assert.equal(panel.nodes.find(n => n.group === 'Warning Decal').settings.strength, .76);
+  project.compile(JSON.stringify(graphFromList(panel, project.catalog)));
   assert.deepEqual(errors, []);
   console.log('Recompiled shared and local edits', values);
 } catch (error) {

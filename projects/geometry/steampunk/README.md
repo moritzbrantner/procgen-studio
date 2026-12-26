@@ -187,3 +187,21 @@ heavy --gpu bun test/stock-motion.browser.mjs /work/Workshop.html
 The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and three motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
 
 The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The Y-up shader in [stock-motion.mjs](../stock-motion.mjs) demonstrates the three scalar vertex attributes _BEND, _FLUTTER and _GUST_PHASE. Other renderers need to read them to animate wind. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
+
+## Edit surface and mesh techniques
+
+Choose **Surface and mesh techniques** in the Geometry palette. To include three worked examples in an existing stock library, add `--techniques` after the output directory. With the pinned producers and Blender configured, run from Studio's root.
+
+```sh
+geo=projects/geometry/steampunk
+heavy --gpu bun "$geo/library.mjs" /tmp/linked --techniques
+STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun "$geo/build.mjs" /tmp/treated service-panel copper-sleeve reed-blade
+heavy --gpu bun test/stock-techniques.integration.mjs
+heavy --gpu bun test/stock-families.browser.mjs
+```
+
+Open Assemblies.html, select the enamel panel and follow the two branches from Cut Stock. The solid collider keeps its back even when the visible panel sits flush against masonry. Inspect the sleeve for hard rims and a padded trim band, and the reed for a fixed base and flexible tip. Edit a Strength, save the library and point STOCK_LINKS to your saved file before rebuilding. Export the graph from a running Studio to edit it in Blender. Rebuild after changing surface strengths to refresh packed textures.
+
+Add another entry in [techniques.mjs](techniques.mjs) with stock settings and an ordered sequence of groups. Enable the bounds branch only for a solid object. The examples share the normal graph compiler and build cache. See the [producer's node reference](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#use-technique-nodes) for material and visibility constraints.
+
+For the Workshop texture check, include the examples in the kit configuration with family `Techniques`. Set roles to `["collision"]` for the panel and sleeve and `[]` for the reed. Build with the same paint profile as the Workshop and pass the examples' models directory as the final argument to `test/stock-workshop.browser.mjs`. The test compares decoded PNGs for the panel and sleeve with the active texture canvases and checks that the inspector identifies node overrides.
