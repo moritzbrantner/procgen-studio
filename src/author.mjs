@@ -33,6 +33,7 @@ export async function buildAuthor(config) {
       build.onLoad({ filter: /.*/, namespace: 'procgen-project' }, () => ({ contents: 'export default ' + JSON.stringify(project), loader: 'js' }));
       build.onResolve({ filter: /^@moritzbrantner\/workflow-editor\/(core|react|persistence)$/ },
         ({ path }) => ({ path: join(config.editor, 'dist', path.split('/').pop() + '.js') }));
+      build.onResolve({ filter: /^@moritzbrantner\/ui$/ }, ({ path }) => ({ path: Bun.resolveSync(path, config.editor) }));
       build.onResolve({ filter: /^(react|react-dom)(\/.*)?$/ }, ({ path }) => ({ path: require.resolve(path) }));
     } }],
   });

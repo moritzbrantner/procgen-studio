@@ -33,10 +33,32 @@ try {
   const choose = page.getByLabel('Linked assembly');
   await choose.selectOption('sash');
   const click = name => page.getByRole('button', { name, exact: true }).first().click();
+  const canvas = page.locator('[data-slot=workflow-builder-surface]').first();
+  const top = async () => (await canvas.boundingBox()).y;
+  const initialTop = await top();
   await click('Sash window');
   await click('Focus Sash window');
   await click('Sill');
   await click('Focus Sill');
+  if (shots) {
+    await mkdir(shots, { recursive: true });
+    await page.screenshot({path:join(shots,'after.png')});
+  }
+  await click('Sill');
+  const finish = page.getByRole('combobox', {name:'Finish',exact:true});
+  assert.equal(await finish.inputValue(), '21');
+  const size = page.getByRole('spinbutton',{name:'Size X',exact:true});
+  assert.ok(Number(await size.inputValue()) > 0);
+  if (shots) await page.screenshot({path:join(shots,'fields.png')});
+  await click('Favorite nodes');
+  await click('Star Cut Stock');
+  await page.keyboard.press('Escape');
+  await finish.selectOption({label:'Copper'});
+  const offset = page.getByRole('spinbutton',{name:'Centre Y',exact:true});
+  await offset.fill('-0.125');
+  await offset.press('Enter');
+  await click('Apply');
+  await page.locator('.r077-selection').getByText('Copper').waitFor();
   const tile = page.getByRole('spinbutton', { name: 'Sill · Tile', exact: true });
   await tile.fill('1.5');
   await tile.press('Enter');
@@ -44,6 +66,8 @@ try {
     await mkdir(shots, { recursive: true });
     await page.screenshot({path: join(shots, 'nested.png')});
   }
+  assert.ok(await top() <= 116, 'Two compact rows above the graph');
+  assert.equal(await top(), initialTop, 'Focusing a shared definition must not displace the canvas');
   await click('Apply shared edits');
   await choose.selectOption('dark-sash');
   assert.equal(await tile.inputValue(), '1.5');
@@ -54,11 +78,17 @@ try {
   const saved = await Bun.file(await (await download).path()).json();
   const expanded = expandFamilies(saved);
   const values = Object.fromEntries(expanded.map(item => [item.id, item.nodes.find(n => n.label === 'Sill').settings.tile]));
+  const shared = expanded.find(item => item.id === 'sash').nodes.find(n => n.label === 'Sill');
+  assert.equal(shared.settings.centre[1], -.125);
+  assert.equal(shared.settings.finish, 10);
   assert.deepEqual(values, {sash: 1.5, 'dark-sash': 2, townhouse: 1.5});
   for (const part of expanded) project.compile(JSON.stringify(graphFromList(part, project.catalog)));
   await Bun.write(path, JSON.stringify(linkFamilies(techniqueExamples())));
   await page.getByLabel('Workflow file').setInputFiles(path);
-  await choose.selectOption('service-panel');
+  await click('Browse');
+  await page.getByRole('searchbox', {name:'Search assemblies and parts'}).fill('Warning Decal');
+  await page.locator('#assembly-browser button').first().click();
+  assert.equal(await choose.inputValue(), 'service-panel');
   await click('Warning Decal');
   await click('Focus Warning Decal');
   const strength = page.getByRole('spinbutton', { name: 'Warning Decal · Strength', exact: true });
@@ -74,6 +104,60 @@ try {
   const panel = expandFamilies(await Bun.file(await (await edited).path()).json()).find(p => p.id === 'service-panel');
   assert.equal(panel.nodes.find(n => n.group === 'Warning Decal').settings.strength, .76);
   project.compile(JSON.stringify(graphFromList(panel, project.catalog)));
+  await page.getByLabel('Workflow file').setInputFiles({
+    name:'saved.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved)),
+  });
+  await choose.selectOption('sash');
+  await click('Sill');
+  assert.equal(await finish.inputValue(), '10');
+  assert.equal(await offset.inputValue(), '-0.125');
+  await canvas.focus();
+  await page.keyboard.press('Tab');
+  const search = page.getByRole('dialog', { name: 'Add node' });
+  await search.waitFor();
+  await page.keyboard.press('Escape');
+  await search.waitFor({state:'hidden'});
+  await canvas.focus();
+  await page.keyboard.press('Shift+Space');
+  await page.getByText('Exit focus · Esc').waitFor();
+  assert.ok(await top() < 15);
+  await page.keyboard.press('Escape');
+  await page.getByText('Exit focus · Esc').waitFor({state:'hidden'});
+  assert.equal(await top(), initialTop);
+  const splitter = page.getByRole('separator', { name: 'Resize Node palette' });
+  const panelEdge = async () => {
+    await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))));
+    return (await splitter.boundingBox()).x;
+  };
+  const start = await panelEdge();
+  await splitter.press('ArrowRight');
+  await page.waitForFunction(([el, x]) => el.getBoundingClientRect().x > x, [await splitter.elementHandle(), start]);
+  const resized = await panelEdge();
+  assert.ok(resized > start);
+  await click('Hide Node palette');
+  await page.waitForFunction(() => Object.keys(localStorage).some(k => k.startsWith('studio:workspace:') &&
+    JSON.parse(localStorage[k]).palette.minimized));
+  await page.reload();
+  await click('Show Node palette');
+  assert.equal(await panelEdge(), resized);
+  await click('Hide Node palette');
+  await click('Favorite nodes');
+  const nodes = page.locator('[data-slot=workflow-builder-node]');
+  const before = await nodes.count();
+  await click('Add Cut Stock');
+  await nodes.nth(before).waitFor({state:'attached'});
+  assert.equal(await nodes.count(), before + 1);
+  await page.setViewportSize({width:390,height:800});
+  await click('Workflow ▾');
+  assert.ok(await page.getByRole('button',{name:'Save library'}).isVisible());
+  await click('Browse');
+  await page.getByRole('searchbox', { name: 'Search assemblies and parts' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('#assembly-browser').waitFor({state:'hidden'});
+  await page.locator('#workflow-actions').waitFor({state:'hidden'});
+  assert.ok(await top() <= 116);
+  assert.equal(await page.evaluate(() => document.body.scrollWidth),390);
+  if (shots) await page.screenshot({path:join(shots,'mobile.png')});
   assert.deepEqual(errors, []);
   console.log('Recompiled shared and local edits', values);
 } catch (error) {

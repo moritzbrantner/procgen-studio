@@ -56,17 +56,21 @@ async function* lines(response: Response): AsyncGenerator<Record<string, unknown
   }
 }
 
+export type NodePicture = { id: string; signature: string; thumbnail: string; triangles?: number; step?: PreviewStep };
+
 export function PreviewPane({
   document,
   selected,
   workflow,
   onClose,
+  onPicture,
 }: {
   document: WorkflowEditorDocument;
   selected: Target | undefined;
   /** The graph as Save workflow would write it. */
   workflow: () => unknown;
   onClose: () => void;
+  onPicture: (picture: NodePicture) => void;
 }) {
   const [pinned, setPinned] = useState<Target>();
   const [last, setLast] = useState(selected);
@@ -75,7 +79,7 @@ export function PreviewPane({
   const frameReady = useRef(false);
   const pane = useRef(`pane-${crypto.randomUUID()}`).current;
   /** The preview handed to the frame, until the frame says it is drawn. */
-  const showing = useRef<{ id: number; result: Result; changedAt: number }>(undefined);
+  const showing = useRef<{ id: number; result: Result; changedAt: number; signature: string }>(undefined);
   const counter = useRef(0);
 
   useEffect(() => {
@@ -101,7 +105,7 @@ export function PreviewPane({
       if (event.origin !== location.origin || event.source !== frame.current?.contentWindow) {
         return;
       }
-      const message = event.data as { type?: string; id?: number; error?: string; camera?: unknown } | null;
+      const message = event.data as { type?: string; id?: number; error?: string; camera?: unknown; thumbnail?: string; triangles?: number } | null;
       if (message?.type === "procgen-studio:preview-ready") {
         frameReady.current = true;
         if (showing.current) {
@@ -115,6 +119,11 @@ export function PreviewPane({
       }
       if (message.type === "procgen-studio:preview-shown") {
         showing.current = undefined;
+        if (message.thumbnail) {
+          const id = shown.result.node.id;
+          onPicture({ id, signature: shown.signature, thumbnail: message.thumbnail, triangles: message.triangles,
+            step: shown.result.steps.find(step => step.node === id) });
+        }
         setState((prior) => ({
           status: "shown", result: shown.result, seconds: (performance.now() - shown.changedAt) / 1000, shown: prior.shown + 1, camera: message.camera,
         }));
@@ -125,7 +134,7 @@ export function PreviewPane({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, []);
+  }, [onPicture]);
 
   useEffect(() => {
     if (!targetId || !signature) {
@@ -166,7 +175,7 @@ export function PreviewPane({
             setState((prior) => ({ status: "shown", result, seconds: (performance.now() - changedAt) / 1000, shown: prior.shown + 1 }));
             return;
           }
-          showing.current = { id, result, changedAt };
+          showing.current = { id, result, changedAt, signature };
           setState((prior) => ({ ...prior, phase: "Drawing…" }));
           if (frameReady.current) {
             post({ type: "procgen-studio:preview-show", id, outputs: result.outputs });
@@ -180,6 +189,7 @@ export function PreviewPane({
     return () => {
       window.clearTimeout(timer);
       controller.abort();
+      if (showing.current?.id === id) showing.current = undefined;
     };
     // `workflow` is this render's: the graph the signature was taken from.
     // eslint-disable-next-line react-hooks/exhaustive-deps

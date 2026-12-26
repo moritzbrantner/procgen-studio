@@ -64,7 +64,14 @@ export async function openProject(values, studio) {
   ]);
   await mkdir(cache, { recursive: true });
   const listing = await producer.list({ cacheDirectory: cache });
-  const catalog = createGeometryCatalog(listing);
+  // Older or alternate producers may have no stock palette. Keep their numeric controls.
+  const source = join(assets, 'adapters/blender/geometry_nodes/stock.py');
+  let finishes = [];
+  if (await Bun.file(source).exists() && Bun.which('python3')) {
+    const read = Bun.spawnSync(['python3', '-I', join(import.meta.dir, 'stock-colours.py'), source]);
+    if (read.exitCode === 0 && read.stdout.length) finishes = JSON.parse(read.stdout.toString());
+  }
+  const catalog = createGeometryCatalog(listing, finishes);
   const templates = new Map(catalog.templates.map(template => [template.kind, template]));
   const groups = new Map(catalog.groups.map(group => [group.kind, group]));
   const blend = process.env.ASSET_TOOLING_BLENDER && createBlendExchange({ out, assets, catalog, bake, compile });

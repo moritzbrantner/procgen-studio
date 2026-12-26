@@ -23,7 +23,7 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(new URL('/studio', server.url).href);
   await page.getByRole('button', { name: 'Vegetable Bed', exact: true }).click();
-  const seed = page.getByRole('spinbutton', { name: /crop seed/i });
+  const seed = page.getByRole('spinbutton', { name: /^crop seed/i });
   assert.equal(await seed.inputValue(), '1402');
   await seed.fill('81');
   await page.getByRole('button', { name: 'Apply', exact: true }).click();

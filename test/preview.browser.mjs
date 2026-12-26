@@ -54,7 +54,7 @@ try {
   await page.goto(url('/studio'));
   const nodeById = id => page.locator(`[data-slot=workflow-builder-node][data-node-id="${id}"]`);
   const title = node => node.locator('[data-slot=workflow-node-select]');
-  const pane = page.getByRole('complementary', { name: 'Preview' });
+  const pane = page.getByRole('complementary', { name: 'Preview', exact: true });
   const state = async () => ({
     shown: Number(await pane.getAttribute('data-preview-shown')), status: await pane.getAttribute('data-preview-status'),
     node: await pane.getAttribute('data-preview-node'), seconds: Number(await pane.getAttribute('data-preview-seconds')),
@@ -87,7 +87,7 @@ try {
   assert.deepEqual(await readdir(out).then(names => names.filter(name => name === 'previews')), []);
 
   // Open, it shows the selected node: the last of the starter chain, with every group before it.
-  await page.getByRole('button', { name: 'Show preview' }).click();
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
   let now = await nextPicture('open the pane on Instance on Points (first request, starter family)', 0, 120_000);
   assert.equal(now.node, 'blocks');
   assert.deepEqual([now.ran, now.reused], [5, 0], 'the node and the four groups it depends on');
@@ -95,6 +95,13 @@ try {
   assert.match(await pane.getByRole('list', { name: 'Output' }).innerText(), /Instances: \d+ instances/);
   assert.match(await pane.getByRole('status').innerText(), /Ran .*Instance on Points.*Picture .* after the change\. A preview, not a run/s);
   await shoot(page, 'chain-instance-on-points.png');
+  await page.getByRole('img', { name: 'Preview Instance on Points', exact:true }).waitFor();
+  await page.getByRole('button', { name:'Preview', exact:true }).click();
+  assert.ok(await page.getByRole('complementary', {name:'Preview parameters'}).isVisible());
+  assert.equal(await page.locator('[data-slot=workflow-builder-surface]').isVisible(), false);
+  await shoot(page, 'preview-mode.png');
+  await page.getByRole('button', {name:'Split', exact:true}).click();
+  assert.equal(asked,1,'changing view keeps the same render');
   const firstPicture = await picture();
 
   // The camera is the person's: orbit it, and a later update leaves it there.
@@ -160,7 +167,7 @@ try {
   await page.locator('input[aria-label="Workflow file"]').setInputFiles(house);
   await nodeById('house').waitFor();
   await title(nodeById('house')).click();
-  await page.getByRole('button', { name: 'Show preview' }).click();
+  await page.getByRole('button', { name: 'Split', exact: true }).click();
   await pane.getByRole('status').filter({ hasText: /Building Town House's nodes/ }).waitFor({ timeout: 60_000 });
   await shoot(page, 'town-house-building.png');
   now = await nextPicture('Town House, first request (builds its nodes)', 0, 600_000);
@@ -179,10 +186,21 @@ try {
       assert.deepEqual([now.ran, now.reused], [1, 0]);
     }
     counts[`${name} ${value}`] = await triangles();
+    const shown = counts[`${name} ${value}`].toLocaleString('en-US') + ' tris';
+    assert.ok((await page.locator('.r077-picture').innerText()).includes(shown), shown);
     await shoot(page, `town-house-${name.toLowerCase().replace(' ', '-')}-${value}.png`);
   }
   assert.ok(counts['Windows 1'] > counts['Windows 0.2'], 'more windows, more triangles');
   assert.notEqual(counts['Wide Windows 1'], counts['Wide Windows 0'], 'wide windows change the house');
+
+  // Editing the inspector in the large view follows exactly the same preview path.
+  await page.locator('.r077-picture').click();
+  const inspector = page.getByRole('complementary', { name: 'Preview parameters' });
+  await inspector.getByRole('spinbutton', { name: /^Wide Windows/i }).fill('0');
+  await inspector.getByRole('button', { name: 'Apply', exact: true }).click();
+  await nextPicture('change Wide Windows in the large preview', count);
+  assert.equal(await triangles(), counts['Wide Windows 0']);
+  await shoot(page, 'town-house-preview.png');
 
   // A preview is not a run: nothing under runs/, and the run controls show no output.
   assert.deepEqual((await readdir(out)).filter(name => name === 'runs'), []);

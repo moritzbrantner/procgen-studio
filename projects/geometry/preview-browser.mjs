@@ -28,13 +28,26 @@ async function show({ id, outputs }) {
     if (current !== sequence) { dispose(root); return; }
     const { empty } = view.show(root, { keepCamera: framed });
     framed ||= !empty;
+    // Read the current frame before WebGL discards its buffer. No second renderer or background previews.
+    const picture = document.createElement('canvas');
+    const source = view.stage.renderer.domElement;
+    picture.width = 160;
+    picture.height = Math.min(160, Math.max(1, Math.round(160 * source.height / source.width)));
+    picture.getContext('2d').drawImage(source, 0, 0, picture.width, picture.height);
+    const thumbnail = picture.toDataURL('image/webp', .82);
+    let triangles = 0;
+    root.traverseVisible(object => {
+      if (!object.isMesh) return;
+      const geometry = object.geometry;
+      triangles += (geometry.index ?? geometry.attributes.position).count / 3 * (object.isInstancedMesh ? object.count : 1);
+    });
     status.textContent = empty ? 'This node produced empty geometry.'
       : outputs.some(output => output.material) ? 'Plain colour on a ball. The pattern appears on a mesh after Set Material and Bake Maps.' : '';
     // The camera goes with the answer, so the pane can tell that an update left it where the person put it.
     const { camera, controls } = view.stage;
     const place = { position: camera.position.toArray(), target: controls.target.toArray() };
     // Answer after the browser has painted: that is when the person sees the change.
-    requestAnimationFrame(() => requestAnimationFrame(() => tell({ type: 'procgen-studio:preview-shown', id, empty, camera: place })));
+    requestAnimationFrame(() => requestAnimationFrame(() => tell({ type: 'procgen-studio:preview-shown', id, empty, camera: place, thumbnail, triangles: outputs.some(o => o.material) ? undefined : triangles })));
   } catch (error) {
     if (current === sequence) tell({ type: 'procgen-studio:preview-failed', id, error: error instanceof Error ? error.message : String(error) });
   }
