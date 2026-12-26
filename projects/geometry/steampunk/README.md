@@ -144,3 +144,31 @@ The builder checks covered body regions, fitted joints, per-level triangle costs
 Use `STOCK_FAMILY=$PWD/projects/geometry/steampunk/quayside.json` with `build.mjs` or `library.mjs`. Build both the base ID and its `-inside` sibling. The outer envelope stays the same. A loft has exposed rafters, a rooms wing has separated storeys, and a cellar under the wing adds a return flight. An abandoned building starts with closed shutters. Only the enterable variant cuts through the front door. Check that the selected floor count fits the production triangle limit.
 
 Use the saved families.json as STOCK_LINKS to preserve the layout. An optional STOCK_FAMILY alongside linked assemblies can change surface layers, weather and budget. Regenerate the linked source for width, depth or topology changes. Pack with the stock library tool, then build the Workshop with a finish-only profile. Select an interior at LOD 0. Choose a section to see the stairs, or use Enter and Next stop to follow the checked path. Close doors to suspend traversal. The shutter and door buttons move the full-detail vertices and associated contact overlays. Switching levels restores the authored state. Run `heavy --gpu bun test/stock-rooms.browser.mjs /work/Workshop.html` on a workshop containing both examples.
+
+## Assemble two canal streets
+
+Start with the checked stock kit containing the quayside houses. Edit waterfront.json to choose the pool for each lot, bridge, street furniture, promenade width and gap. Keep a single ID in a pool to fix a landmark. Set the focus to a stock part with a checked distance chain. From the Studio checkout, with the producer paths configured, run the following commands.
+
+```sh
+geo=projects/geometry
+recipe=$geo/steampunk
+producer=$GEOMETRY_ASSET_TOOLING/scripts
+bun "$producer/stock-district.ts" /work/kit /work/block "$recipe/waterfront.json"
+bun "$producer/stock-walk.ts" /work/kit /work/block/layout.json
+bun "$geo/stock-workshop.mjs" /work/kit "$recipe/canal.json" /work/Workshop.html /work/block
+heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
+  --python scripts/waterfront.py -- /work/block/layout.json /work/sources.json /work/Canal.blend Quay Overview Crossing
+```
+
+The Workshop accepts multiple block directories with distinct seeds after the HTML path. Choose a seed to inspect a single block. Jump to a door or the bridge, step along its route, and use Fit to return. Surface editing applies to individual assemblies. Repack the kit and block to refresh district materials. The browser check expects seeds 71 and 92 with the supplied lot choices.
+
+Copy waterfront-sources.json to /work/sources.json and adjust paths relative to that file before the Blender step. The first collection tagged with each stock key wins. Put the revised houses first. Keep the output separate from the input libraries. Include resident and habitat records for the optional Blender dressing. Remove either array to omit it. The saved file contains local collection instances, packed textures and the plan on the scene. Select a collection in the Outliner to edit a shared source. The three trailing camera names are optional.
+
+For matched Worldgen flights, build the viewer separately, set WORLDGEN_VIEWER and WORLDGEN_KIT_ROOT and pass a cases file with seed, world and light for each run. Each capture takes the machine GPU lock.
+
+```sh
+bun projects/geometry/steampunk/review.mjs /work/kit /work/flights /work/seeds.json projects/geometry/steampunk/waterfront.json
+heavy --gpu bun test/stock-district.browser.mjs /work/Workshop.html
+```
+
+The Worldgen review stages two copies of the block around its adaptive focus. The terrain, lighting and camera differ from the Blender scene. Static blocks use full-detail meshes. Each batch trades per-object culling for fewer draws. Check both frame times and submitted triangles before choosing a cell size.

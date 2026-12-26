@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGeometryStage, dispose } from './draw.mjs';
 
 const $ = id => document.getElementById(id);
-const { parts, models, blobs, spec, worker } = JSON.parse($('library').textContent);
+const { parts, districts, models, blobs, spec, worker } = JSON.parse($('library').textContent);
 const workerURL = URL.createObjectURL(new Blob([worker], { type:'text/javascript' }));
 const { show, stage, fit } = createGeometryStage($('stage'), 'Assembly preview');
 stage.scene.background.set('#343c3c');
@@ -218,14 +218,37 @@ async function load(keepCamera) {
   summary = [triangles.toLocaleString()+' triangles',vertices.toLocaleString()+' vertices',
     used.size+' materials',draws+' primitives'].join('   ·   ');
   $('material').replaceChildren(...materials.map(m => new Option(m.name.replace(/^Stock /,''),m.name)));
-  $('fit').onclick = fit;
-  roomControls(part,stage,fit);
-  show(root,{keepCamera});
+  function home() {
+    const {camera,controls,render} = stage;
+    const direction = part.stops ? new THREE.Vector3(-1,.94,-.46) : new THREE.Vector3(.2,.45,1);
+    camera.position.copy(controls.target).add(direction);
+    fit();
+    if (part.stops) {
+      camera.position.lerp(controls.target,.12);
+      controls.target.y -= 2.5;
+      camera.position.y -= 2.5;
+      controls.update();
+      render();
+    }
+  }
+  $('fit').onclick = home;
+  roomControls(part,stage,home);
+  show(root,{keepCamera:true});
+  if (!keepCamera) home();
   overlays();
-  repaint();
+  if (part.stops) {
+    $('stats').textContent = summary;
+    $('state').textContent = 'District loaded · Seed '+part.seed;
+  } else repaint();
 }
 function choose(next) {
   part = next;
+  $('profile').hidden = $('level').hidden = $('reset').hidden = $('save').hidden = Boolean(part.stops);
+  $('itinerary').hidden = !part.stops;
+  $('rooms').replaceChildren();
+  $('itinerary').replaceChildren();
+  for (const button of $('districts').querySelectorAll('button'))
+    button.setAttribute('aria-pressed',String(button.dataset.seed === String(part.seed)));
   $('title').textContent = title(part.key);
   $('level').replaceChildren(...part.levels.map((l,i) => new Option('LOD '+i,l.variant)));
   for (const button of $('results').children) button.setAttribute('aria-pressed',String(button.textContent === title(part.key)));
@@ -233,7 +256,7 @@ function choose(next) {
   $('distance').max = (part.chain?.levels.at(-2)?.referenceMaxDistance ?? 1)*1.3;
   $('distance').value = 0;
   $('metres').textContent = '0 m';
-  controls();
+  if (!part.stops) controls();
   load(false).catch(problem);
 }
 $('query').oninput = entries;
@@ -263,5 +286,18 @@ $('inherit').onclick = () => { delete profile.overrides[family()]; controls(); r
 $('reset').onclick = () => { profile = structuredClone(spec); controls(); repaint(); };
 $('save').onclick = () => download('profile.json',new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}));
 $('atlas').onclick = () => { if (atlas) png(atlas.tiles.join('-'),atlas.rgba,atlas.resolution).click(); };
+if (districts.length) {
+  const heading = document.createElement('h2');
+  heading.textContent = 'Districts';
+  $('districts').hidden = false;
+  $('districts').append(heading);
+  for (const district of districts) {
+    const button = document.createElement('button');
+    button.dataset.seed = district.seed;
+    button.textContent = 'Seed '+district.seed;
+    button.onclick = () => choose(district);
+    $('districts').append(button);
+  }
+}
 entries();
 choose(parts.find(p => p.key==='boiler') ?? parts[0]);

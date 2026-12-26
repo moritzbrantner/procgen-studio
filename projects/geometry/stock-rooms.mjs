@@ -65,6 +65,24 @@ export function roomControls(part, stage, fit) {
   back.onclick = () => visit(stop-1);
   next.onclick = () => visit(stop+1);
   toolbar.append(section,back,next,position);
+  if (part.stops) {
+    const aside = document.getElementById('itinerary');
+    const heading = document.createElement('h2'), intro = document.createElement('p');
+    heading.textContent = 'Walk the waterfront';
+    intro.textContent = part.buildings.length+' buildings · '+part.length.toFixed(1)+' m of canal. Jump to an entrance or cross the bridge. Use Next stop to continue.';
+    aside.replaceChildren(heading,intro);
+    for (const stop of part.stops) {
+      const button = document.createElement('button');
+      button.textContent = stop.key==='bridge' ? 'Cross bridge' :
+        (stop.row?'South':'North')+' '+(stop.col+1)+' · '+stop.key.replace('-inside','');
+      button.onclick = () => visit(stop.index);
+      aside.append(button);
+    }
+    const note = document.createElement('p');
+    note.textContent = 'This view uses the packaged meshes and finishes. Select an assembly to edit its profile or move panels.';
+    aside.append(note);
+    section.hidden = true;
+  }
   document.getElementById('fit').onclick = () => { section.value = 'all'; sectionView(); };
 }
 

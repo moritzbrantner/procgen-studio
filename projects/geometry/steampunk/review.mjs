@@ -2,14 +2,14 @@
 import { join, resolve } from 'node:path';
 import { mkdir, writeFile } from 'node:fs/promises';
 
-const [, , kit, output, cases] = process.argv;
+const [, , kit, output, cases, layoutPath] = process.argv;
 const { WORLDGEN_VIEWER, WORLDGEN_KIT_ROOT, GEOMETRY_ASSET_TOOLING } = process.env;
 if (!kit || !output || !WORLDGEN_VIEWER || !WORLDGEN_KIT_ROOT || !GEOMETRY_ASSET_TOOLING)
   throw new Error(
-    'Expected stock kit, new output, optional cases file, WORLDGEN_VIEWER, WORLDGEN_KIT_ROOT and GEOMETRY_ASSET_TOOLING',
+    'Expected stock kit, new output, optional cases and layout files, WORLDGEN_VIEWER, WORLDGEN_KIT_ROOT and GEOMETRY_ASSET_TOOLING',
   );
 const root = resolve(output);
-const layout = await Bun.file(join(import.meta.dir, 'district.json')).json();
+const layout = await Bun.file(layoutPath ?? join(import.meta.dir, 'district.json')).json();
 const scenes = cases
   ? await Bun.file(cases).json()
   : [

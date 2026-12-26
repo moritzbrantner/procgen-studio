@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 
-const [, , kit, profile, output] = process.argv;
+const [, , kit, profile, output, ...blocks] = process.argv;
 if (!kit || !profile || !output) throw new Error('Expected stock kit, material profile and output HTML');
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-tooling');
 const { parts, version, units, up } = await Bun.file(join(kit,'parts.json')).json();
@@ -14,23 +14,44 @@ const validate = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'steampun
 if (validate.exitCode) throw new Error(validate.stderr.toString());
 const blobs = Object.create(null);
 const models = Object.create(null);
-async function checked({path, sha256, byteLength}) {
+async function checked({path, sha256, byteLength}, folder) {
   if (!/^[\w-]+(?:\.[\w-]+)+$/.test(path)) throw new Error('Invalid stock path');
-  const bytes = await readFile(join(kit,path));
+  const bytes = await readFile(join(folder,path));
   if (bytes.length !== byteLength || createHash('sha256').update(bytes).digest('hex') !== sha256)
     throw new Error('Stale stock resource ' + path);
   return bytes;
 }
-for (const part of parts) {
+const districts = [];
+for (const folder of blocks) {
+  const { waterfront } = await import(join(assets,'scripts/stock-waterfront.ts'));
+  const { crossing } = await import(join(assets,'scripts/stock-crossing.ts'));
+  const layout = await Bun.file(join(folder,'layout.json')).json();
+  const plan = waterfront(parts,layout.seed,layout.waterfront);
+  if (JSON.stringify(plan) !== JSON.stringify(layout.plan)) throw new Error('Stale waterfront');
+  const { boxes,path,stops } = crossing(parts,plan);
+  const manifest = await Bun.file(join(folder,'manifest.json')).json();
+  const level = manifest.assets.find(a => a.key === 'a-block' && a.variant === 'default');
+  if (!level || districts.some(d => d.seed === layout.seed)) throw new Error('Missing block or duplicate seed');
+  const buildings = plan.placements.filter(item => item.role === 'building');
+  districts.push({
+    key:'Canal · '+layout.seed, levels:[level], seed:layout.seed, stops, path,
+    contacts:[{role:'collision', boxes}], buildings, length:plan.length,
+    min:[-plan.length/2, -3.3, -plan.depth-plan.walk-plan.width/2],
+    max:[plan.length/2, 0, plan.depth+plan.walk+plan.width/2],
+  });
+}
+for (const part of [...parts,...districts]) {
+  const folder = part.stops ? blocks[districts.indexOf(part)] : kit;
   for (const level of part.levels) {
-    const model = JSON.parse((await checked(level)).toString());
+    const model = JSON.parse((await checked(level,folder)).toString());
     const resources = new Map(level.resources.map(r => [r.uri, r]));
     for (const ref of [...model.buffers, ...model.images]) {
       const file = resources.get(ref.uri);
       if (!file || !/\.(bin|png)$/.test(file.path)) throw new Error('Unknown resource ' + ref.uri);
-      blobs[file.sha256] ??= (await checked(file)).toString('base64');
+      blobs[file.sha256] ??= (await checked(file,folder)).toString('base64');
       ref.uri = file.sha256;
     }
+    if (part.stops) level.path = part.seed+'-'+level.path;
     models[level.path] = model;
   }
 }
@@ -46,8 +67,8 @@ async function bundle(entry) {
 }
 const worker = await bundle('stock-paint.mjs');
 const client = await bundle('workshop-browser.mjs');
-const data = JSON.stringify({ parts, models, blobs, spec, worker }).replaceAll('<','\\u003c');
+const data = JSON.stringify({ parts, districts, models, blobs, spec, worker }).replaceAll('<','\\u003c');
 const page = await Bun.file(join(import.meta.dir,'workshop.html')).text();
 await writeFile(output,page.replace('<!-- workshop -->', () =>
   '<script id="library" type="application/json">'+data+'</script><script>'+client.replaceAll('</script','<\\/script')+'</script>'));
-console.log('Packed',parts.length,'assemblies and',Object.keys(models).length,'levels');
+console.log('Packed',parts.length,'assemblies,',Object.keys(models).length-districts.length,'levels and',districts.length,'districts');
