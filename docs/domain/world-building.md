@@ -342,4 +342,6 @@ Place a **Surface and mesh techniques** node on the display branch. Split solid 
 
 ## Keep steps on moving surfaces
 
-Use the [fitted travel inspection](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#check-fitted-travel) to compare a walk on a stationary floor and a rotating deck. Carry targets and measured support points in deck coordinates. Measure drift only during held intervals and report how much of the walk they cover. A split stair or a missing ledge should release the foot. Check each direction on both body fits before adding a new gait.
+Use the [fitted travel inspection](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#check-fitted-travel) to compare a walk on a stationary floor and a rotating deck. Carry targets and measured support points in deck coordinates. Measure drift only during held intervals and report how much of the walk they cover. A split stair or a missing ledge should release the foot.
+
+**Check** each direction on both body fits before adding a new gait.
