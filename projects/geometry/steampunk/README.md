@@ -199,8 +199,11 @@ For a Workshop with habitats, fetch the wind shader with `bun run producers rend
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
   --python scripts/stock-runtime.py -- /work/models /work/motion
 STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html
+bun test/stock-resources.integration.mjs /work/Workshop.html /work/motion
 heavy --gpu bun test/stock-motion.browser.mjs /work/Workshop.html
 ```
+
+The packer stores identical GLB regions once across levels and models. The integration check reconstructs every level, compares all bytes with the original GLB and checks the exported role data, including its event times. Continue using the ordinary GLBs from /work/motion in other engines. Sharing saves package space. Each active model still needs its decoded textures and tracks.
 
 The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and the selected motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
 

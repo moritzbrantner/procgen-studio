@@ -1,3 +1,4 @@
+import {assemble} from './motion/resources.mjs';
 import {machine,machinePanel,mechanisms} from './stock-mechanisms.mjs';
 import {contactSurface} from './motion/fixture.mjs';
 import { motionPanel } from './stock-motion.mjs';
@@ -204,7 +205,7 @@ function entries() {
 function loadModel(level,binary) {
   let model;
   if (binary) {
-    model = Uint8Array.fromBase64(blobs[level.sha256]).buffer;
+    model = assemble(level,blobs);
   } else {
     model = structuredClone(models[level.path]);
     for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];

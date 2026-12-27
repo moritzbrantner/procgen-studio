@@ -1,3 +1,4 @@
+import {ranges} from './motion/resources.mjs';
 import {contactSurface} from './motion/fixture.mjs';
 // Bundle a portable inspector for a checked runtime kit. Keep each shared buffer
 // and image once, even when different families and distance levels use it.
@@ -56,7 +57,11 @@ if (runtime) {
         throw new Error(name+' '+level.variant+' failed validation. '+issues.join(', '));
       }
       if (role) checkResident(bytes,role);
-      blobs[level.sha256] = bytes.toString('base64');
+      level.ranges = ranges(bytes).map(chunk=>{
+        const id = createHash('sha256').update(chunk).digest('hex');
+        blobs[id] ??= chunk.toString('base64');
+        return id;
+      });
     }
     motion.push({ key:name, kind, role, levels, contacts:[], options:{family:kind} });
   }
