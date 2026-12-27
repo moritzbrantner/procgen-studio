@@ -181,7 +181,7 @@ The Worldgen review stages two copies of the block around its adaptive focus. Th
 
 ## Export animated characters and wind inputs
 
-Put the generated Blender files under /work/models/residents and /work/models/habitats. Use a fresh destination. The first step exports every displayed level, leaving the original Blender files intact. The second checks GLB hashes and glTF conformance before embedding the assets in the offline Workshop.
+For a Workshop with habitats, fetch the wind shader with `bun run producers render-engine` or set GEOMETRY_RENDER_ENGINE to a matching checkout. Put the generated Blender files under /work/models/residents and /work/models/habitats. Use a fresh destination. The first step exports every displayed level, leaving the original Blender files intact. The second checks GLB hashes and glTF conformance before embedding the assets in the offline Workshop.
 
 ```sh
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
@@ -192,7 +192,7 @@ heavy --gpu bun test/stock-motion.browser.mjs /work/Workshop.html
 
 The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and the selected motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
 
-The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The Y-up shader in [stock-motion.mjs](../stock-motion.mjs) demonstrates the three scalar vertex attributes _BEND, _FLUTTER and _GUST_PHASE. Other renderers need to read them to animate wind. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
+The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The [wind adapter](../stock-wind.mjs) packs _BEND, _FLUTTER and _GUST_PHASE into normalized _WIND. Both shaded and shadow passes use the pinned three-lighting shader. It computes the phase at each plant origin and bends in world space. Keep the local origin at ground level. Full-height plants above three metres use the tree response and smaller ones use the grass response. Reduced levels share the first response. The culling sphere includes space for gusts and disturbances. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
 
 ### Inspect a moment in the Workshop
 
@@ -200,7 +200,7 @@ Select a resident or habitat. Play advances from elapsed seconds. Pause holds th
 
 Drag the scrubber or enter seconds and press Enter. Escape discards an edit. The two step buttons move by 1/60 s regardless of source key spacing or playback rate. Restart pauses at zero. End holds the last clip pose, then Play resumes looping. Selecting another clip starts it at zero.
 
-The wind scrubber covers ten seconds at a time. Only the displayed range wraps. Use the seconds field to jump to another window, including negative times. Switch detail while playing or paused to inspect the same motion and camera with another mesh. On an unsuccessful switch, the previous level remains usable.
+Use Wind direction to turn the breeze in the XZ plane. Zero points along positive X. Disturb plants adds a one-second impulse near the centre of the patch. When paused it jumps 0.3 seconds into the disturbance. Replay by scrubbing through that time. The wind scrubber covers ten seconds at a time. Only the displayed range wraps. Use the seconds field to jump to another window, including negative times. Switch detail while playing or paused to inspect the same motion and camera with another mesh. On an unsuccessful switch, the previous level remains usable.
 
 Run `bun test ./test/stock-playback.test.mjs` for elapsed time, hitches and reverse playback. The browser check above also exercises actual pose sampling, the GPU wind uniforms, failed and overlapping level loads, keyboard editing and touch scrubbing.
 

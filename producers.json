@@ -11,6 +11,10 @@
     "repository": "https://github.com/moritzbrantner/asset-tooling",
     "revision": "c7b668c87d742899b38bcffda7b9e3b6da4fa97a"
   },
+  "render-engine": {
+    "repository": "https://github.com/moritzbrantner/render-engine",
+    "revision": "a720db0dc9979a863b9efb88f07492f9a8cc81e1"
+  },
   "worldgen": {
     "repository": "https://github.com/moritzbrantner/worldgen",
     "revision": "cfff2ddece1f5a47a4453b72fbca1da8972da18b"

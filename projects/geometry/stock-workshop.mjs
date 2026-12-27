@@ -95,10 +95,15 @@ for (const part of [...parts,...districts]) {
     models[level.path] = model;
   }
 }
+const habitats = motion.some(item=>item.kind==='habitat');
+const engine = resolve(process.env.GEOMETRY_RENDER_ENGINE ?? '.producers/render-engine');
 async function bundle(entry) {
   const result = await Bun.build({
     entrypoints: [join(import.meta.dir,entry)], target:'browser', minify:true, format:'iife',
+    define: {HAS_HABITAT:String(habitats)},
     plugins: [{ name: 'stock-surface', setup(build) {
+      build.onResolve({ filter: /^engine-wind$/ }, () => ({ path: join(engine,'packages/three-lighting/src/wind.ts') }));
+      build.onResolve({ filter: /^plant-bounds$/ }, () => ({ path: join(assets,'src/vegetation-motion.ts') }));
       build.onResolve({ filter: /^stock-surface$/ }, () => ({ path: join(assets,'src/stock-surface.ts') }));
     } }],
   });

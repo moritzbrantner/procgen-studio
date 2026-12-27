@@ -100,7 +100,11 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
 <div class="motion">
   <h2>Animation</h2>
   <select aria-label="Animation clip"></select>
+  <div class="weather-controls">
   <label class="wind">Wind strength <input type="range" min="0" max="100" value="65"></label>
+  <label>Wind direction <input class="direction" type="range" min="-180" max="180" value="-17"></label>
+  <button class="disturb">Disturb plants</button>
+  </div>
   <div class="transport">
     <button class="play">Play</button><button class="restart">Restart</button><button class="end">End</button>
   </div>
