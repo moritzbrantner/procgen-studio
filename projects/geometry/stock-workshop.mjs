@@ -1,3 +1,4 @@
+import {contactSurface} from './motion/fixture.mjs';
 // Bundle a portable inspector for a checked runtime kit. Keep each shared buffer
 // and image once, even when different families and distance levels use it.
 import { checkResident, residentRole } from './motion/catalog.mjs';
@@ -43,6 +44,9 @@ if (runtime) {
       throw new Error('Resident source mismatch for '+name);
     }
     const role = exported ?? original;
+    for (const {binding} of role?.clips ?? []) {
+      if (binding) contactSurface(parts,binding.part,binding.surface);
+    }
     for (const [i,level] of levels.entries()) {
       level.variant = 'lod'+i;
       const bytes = await checked({...level, byteLength:level.bytes},join(runtime,name));

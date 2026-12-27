@@ -236,6 +236,21 @@ bun test test/stock-travel.test.ts
 heavy --gpu bun test/stock-travel.browser.mjs /work/Workshop.html
 ```
 
+### Fit a walk overlay or furniture contact
+
+Use **Overlay on walk** on Sword_Idle or Carry_Hang_Walk_Loop. The upper joints come from the selected action. Walking still owns the hips and feet. In Blender, change the members of the corresponding Overlay bone collection, save and export again. Only sword ready and hanging carry accept masks. Keep members above spine_01. The guard keeps its authored orientation relative to the actor. Select an attack to return to full-body playback.
+
+On the Locksmith, select Hammer_Set_Down and enable **Use furniture**. Seek to Place tool, then play through withdrawal, return and pickup. A cancelled pickup leaves the hammer on the table through the end of this take. Restarting resets the take. Try Moving surface, Block approach or a different height. A rejected interaction returns to idle. The same controls work with Sit_Chair_Enter, Sit_Chair_Loop and Sit_Chair_Exit. These actions are independent inspections. The seated tool remains in hand.
+
+In [residents.json](residents.json), add overlay roots under the action name or specify a binding to a kit part and an optional named collision box. Use a seat action with social timing or a right-hand placement with a marker. Edit reachMeters and the action marker in Blender. Placement currently fits a hammer resting on its broad face on a horizontal surface. This preview uses authored distances and a manual blocked flag. It makes no navigation, collision or combat decisions.
+
+Run the real pose check with the exported runtime directory and the stock kit directory, then check the packed Workshop in Chromium.
+
+```sh
+bun test/stock-contact.integration.mjs /work/runtime /work/kit
+heavy --gpu bun test/stock-support.browser.mjs /work/Workshop.html
+```
+
 For another fitted resident, supply a matching entry in [residents.json](residents.json) or set STOCK_RESIDENTS to an alternate preset file. The packer reads the selected in-place clip descriptions from STOCK_LIBRARY and checks body, height, equipment socket and clip durations at each level. Without a matching preset or release library, the Workshop can still inspect GLBs. Live preview requires Idle_Loop, Walk_Loop and Sword_Idle. Without source descriptors it defaults to 1 m/s and looping playback.
 
 ## Edit surface and mesh techniques

@@ -1,3 +1,4 @@
+import {contactSurface} from './motion/fixture.mjs';
 import { motionPanel } from './stock-motion.mjs';
 import { roomControls, slidingPanels } from './stock-rooms.mjs';
 import * as THREE from 'three';
@@ -217,6 +218,11 @@ const routes = districts.flatMap(district=>district.stops.filter(stop=>stop.key!
 const preview = {
   stage, routes, release:dispose, save:download,
   restoreSummary() { $('stats').textContent = summary; },
+  async fixture(key,surface) {
+    const {part,box} = contactSurface(parts,key,surface);
+    const {scene} = await loadModel(part.levels[0],false);
+    return {root:scene,surface:new THREE.Box3(new THREE.Vector3(...box.min),new THREE.Vector3(...box.max))};
+  },
   async load(route) {
     const district = districts.find(item=>item.key===route.scene);
     return (await loadModel(district.levels[0],false)).scene;

@@ -1,0 +1,84 @@
+import assert from 'node:assert/strict';
+import {join} from 'node:path';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {AnimationMixer,Box3,Group,PropertyBinding,Vector3} from 'three';
+import {fitting} from '../projects/geometry/motion/contact.ts';
+import {contactSurface} from '../projects/geometry/motion/fixture.mjs';
+import {checkResident} from '../projects/geometry/motion/catalog.mjs';
+
+// Inspect the exported binary skin and hierarchy without requesting GPU textures.
+globalThis.self=globalThis;
+globalThis.createImageBitmap=async()=>({width:1,height:1});
+const [library,kit] = process.argv.slice(2);
+const {models} = await Bun.file(join(library,'index.json')).json();
+const {parts} = await Bun.file(join(kit,'parts.json')).json();
+let checks=0, transfers=0, rejected=0;
+for(const {role,name,levels} of models.filter(m=>m.role)){
+  for(const level of levels){
+    const file = Bun.file(join(library,name,level.path));
+    const bytes = Buffer.from(await file.arrayBuffer());
+    checkResident(bytes,role);
+    const invalid = structuredClone(role);
+    const overlay = invalid.clips.find(c=>c.overlay);
+    if(overlay){
+      overlay.overlay.push('pelvis');
+      assert.throws(()=>checkResident(bytes,invalid),/Unsafe overlay/);
+      rejected++;
+    }
+    const {scene,animations}=await new GLTFLoader().parseAsync(await file.arrayBuffer(),'');
+    const tool = scene.getObjectByName(PropertyBinding.sanitizeNodeName(role.attachment.item.replace(/^equipment\./,'')));
+    const hand = tool.parent;
+    const mixer = new AnimationMixer(scene);
+    let action, idle;
+    const solver = fitting(scene,role.attachment.item,role.height,t=>{
+      action.time=t;
+      mixer.update(0);
+    },()=>{idle=true;});
+    for(const clip of role.clips.filter(c=>c.binding)){
+      const b=clip.binding;
+      const {box}=contactSurface(parts,b.part,b.surface);
+      const fixture={root:new Group(),surface:new Box3(new Vector3(...box.min),new Vector3(...box.max))};
+      action=mixer.clipAction(animations.find(a=>a.name===clip.name)).play();
+      const place=b.operation==='place';
+      const event=clip.markers?.[b.marker];
+      const duration=place?4*event:clip.durationSeconds;
+      for(const height of place?[.75,.8,.85]:[.4,.45,.5]){
+        for(const shift of [0,.05]){
+          const settings={height,shift,moving:shift!==0,blocked:false,cancel:false};
+          let previous=hand;
+          const frames=Math.ceil(duration*60);
+          for(let i=0;i<=frames;i++){
+            const t=duration*i/frames;
+            const result=solver.sampleAt(clip,fixture,t,settings);
+            assert.ok(!result.startsWith('Unavailable'),[name,clip.name,height,t,result].join(' '));
+            if(place){
+              assert.equal(tool.parent===fixture.root,t>=event-1e-6 && t<3*event-1e-6);
+              if(previous!==tool.parent){
+                const attached=tool.getWorldPosition(new Vector3());
+                solver.sampleAt(clip,fixture,t-1e-6,settings);
+                assert.ok(attached.distanceTo(tool.getWorldPosition(new Vector3()))<.002);
+                solver.sampleAt(clip,fixture,t,settings);
+                previous=tool.parent;
+                transfers++;
+              }
+            }
+            checks++;
+          }
+          if(place){
+            solver.sampleAt(clip,fixture,duration,{...settings,cancel:true});
+            assert.equal(tool.parent===fixture.root,true);
+          }
+          idle=false;
+          assert.match(solver.sampleAt(clip,fixture,duration,{...settings,blocked:true}),/blocked/);
+          assert.equal(idle,true);
+          assert.ok(tool.parent===hand);
+          assert.match(solver.sampleAt(clip,fixture,duration,{...settings,shift:.5}),/out of reach/);
+          solver.restore();
+        }
+      }
+      action.stop();
+    }
+  }
+}
+assert.ok(checks>0 && transfers>0 && rejected>0);
+console.log({checks,transfers,rejected});

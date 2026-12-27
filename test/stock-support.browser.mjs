@@ -39,7 +39,13 @@ try {
     await page.getByText('Support unknown').waitFor();
     assert.equal(await jump.count(),0);
     if(actor==='Canal watch'){
+      await clip.selectOption('Sword_Idle');
+      const overlay = page.getByLabel('Overlay on walk');
+      await overlay.check();
+      await button('End').click();
+      await shot('walk-guard');
       await clip.selectOption('Guard_Enter');
+      assert.equal(await overlay.isVisible(),false);
       await button('Guard pose · 0.300 s').click();
       assert.ok(Math.abs(Number(await time.inputValue())-.3)<.00001);
       await shot('guard');
@@ -51,10 +57,35 @@ try {
       await clip.selectOption('Hammer_Set_Down');
       await button('Place tool · 0.700 s').click();
       await shot('hammer');
+      const use = page.getByLabel('Use furniture');
+      const ownership = page.locator('.station output');
+      const check = async text=>page.locator('.station output').filter({hasText:text}).waitFor();
+      await use.check();
+      await check('Table owns tool · 0.0 cm');
+      await page.getByLabel('Moving surface').check();
+      await page.getByLabel('Detail level').selectOption('lod0');
+      await page.getByText('Ready · Locksmith · lod0').waitFor();
+      await check('Table owns tool · 0.0 cm');
+      await button('End').click();
+      assert.match(await ownership.innerText(),/Hand owns tool/);
+      await page.getByLabel('Cancel pickup').check();
+      await check('Table owns tool');
+      await page.getByLabel('Block approach').check();
+      await check('blocked approach');
+      await use.uncheck();
+      await use.check();
+      await check('Table owns tool');
+      await shot('transfer');
       await clip.selectOption('Sit_Chair_Enter');
       await button('Seat contact · 0.680 s').click();
       assert.equal(await time.inputValue(),'0.68');
       await shot('seat');
+      await use.check();
+      await check('Seated');
+      await page.getByLabel('Furniture offset in cm').press('End');
+      await check('out of reach');
+      await clip.selectOption('Idle_Loop');
+      assert.equal(await use.isVisible(),false);
     }
   }
   assert.deepEqual(errors,[]);

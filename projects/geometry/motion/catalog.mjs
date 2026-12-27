@@ -54,6 +54,38 @@ export function checkResident(bytes,role) {
     throw new Error('Mismatched resident body, height or socket');
   }
   for (const clip of role.clips) {
+    if (clip.overlay) {
+      const allowed = new Set();
+      function descend(i) {
+        const node = doc.nodes[i];
+        if (allowed.has(node.name)) return;
+        allowed.add(node.name);
+        for (const child of node.children ?? []) descend(child);
+      }
+      for (const child of doc.nodes.find(n=>n.name==='spine_01')?.children ?? []) descend(child);
+      const bones = new Set(doc.skins[0].joints.map(i=>doc.nodes[i].name));
+      if (!['sword.ready','carry.hang.walk'].includes(clip.role) || clip.strike || clip.defend ||
+          !Array.isArray(clip.overlay) || !clip.overlay.length || new Set(clip.overlay).size!==clip.overlay.length ||
+          clip.overlay.some(n=>!bones.has(n) || !allowed.has(n))) {
+        throw new Error('Unsafe overlay on '+clip.name);
+      }
+    }
+    const target = clip.binding;
+    if (target) {
+      const approved = {sit:'sit.chair.enter',seated:'sit.chair.loop',stand:'sit.chair.exit'};
+      const marker = clip.markers?.[target.marker];
+      const timed = seconds => Number.isFinite(seconds) && seconds>0 && seconds<clip.durationSeconds;
+      const valid = target.operation==='place'
+        ? role.attachment && Number.isFinite(marker) && marker>0 && marker<=clip.durationSeconds+.0001
+        : Object.hasOwn(approved,target.operation) && approved[target.operation]===clip.role &&
+          Number.isFinite(clip.social?.seatHeightMeters) && clip.social.seatHeightMeters>0 &&
+          Array.isArray(clip.social.seatPelvis) && clip.social.seatPelvis.length===3 &&
+          clip.social.seatPelvis.every(Number.isFinite) &&
+          (target.operation!=='sit' || timed(clip.social.seatedSeconds)) &&
+          (target.operation!=='stand' || timed(clip.social.standSeconds));
+      if (!valid || !role.clips.some(c=>c.name==='Idle_Loop') || !Number.isFinite(target.reach) || target.reach<=0 || target.reach>.3 ||
+          !target.part || clip.strike || clip.overlay) throw new Error('Invalid contact binding on '+clip.name);
+    }
     if (clip.support && (!Number.isFinite(clip.strideMeters) || clip.strideMeters<=0 ||
         clip.support.some(s=>!/^[lr]\.(heel|ball|toe)$/.test(s.point) || s.start===s.end ||
           ![s.start,s.end].every(v=>Number.isFinite(v) && v>=0 && v<=clip.durationSeconds+.0001)))) {

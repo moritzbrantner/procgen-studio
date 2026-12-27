@@ -35,7 +35,24 @@ def role(scene, doc):
                 abs(desc["durationSeconds"]-duration) > .0001 or
                 any(doc["nodes"][c["target"]["node"]]["name"] not in joints for c in track["channels"])):
             raise ValueError(f'Incompatible {body} clip {action.name} ({duration}s)')
-        clips.append({**desc, **annotations(action, fps)})
+        clip = {**desc, **annotations(action, fps)}
+        if "motionMask" in action:
+            mask = rig.data.collections_all[action["motionMask"]]
+            allowed = rig.data.bones["spine_01"].children_recursive
+            names = sorted(b.name for b in mask.bones)
+            if (not names or not set(names) <= {b.name for b in allowed} or
+                    desc.get("role") not in {"carry.hang.walk", "sword.ready"}):
+                raise ValueError("Unsafe motion mask " + action.name)
+            clip["overlay"] = names
+        if "motionBinding" in action:
+            binding = json.loads(action["motionBinding"])
+            binding["reach"] = action["reachMeters"]
+            if not 0 < binding["reach"] <= 0.3:
+                raise ValueError("Invalid alignment reach")
+            if "marker" in binding and not 0 < clip.get("markers", {}).get(binding["marker"], -1) <= duration+.0001:
+                raise ValueError("Invalid handoff marker")
+            clip["binding"] = binding
+        clips.append(clip)
     return {"body":body, "bundle":scene["motionBundle"], "fit":body.rsplit("-",1)[1],
             "height":rig.parent["Height"], "attachment":json.loads(scene["motionAttachment"]),
             "units":"m", "up":"+Y", "facing":"+Z", "clips":clips}
