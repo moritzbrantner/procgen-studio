@@ -100,14 +100,15 @@ def runs(samples):
     return pairs
 
 
-def contacts(points, fps, speed):
+def contacts(points, fps, speed, direction):
     # Blender forward is -Y. Subtract the matching support-relative displacement.
     heights = [p[2] for p in points]
     floor_z = min(heights)
     down = []
     for i, z in enumerate(heights):
         a, b = points[i-1], points[(i+1) % len(points)]
-        vx, vy = (b[0]-a[0])*fps/2, (b[1]-a[1])*fps/2 - speed
+        vx = (b[0]-a[0])*fps/2 + speed*direction[0]
+        vy = (b[1]-a[1])*fps/2 - speed*direction[1]
         down.append(z-floor_z <= .04 and vx*vx+vy*vy <= (.6*speed)**2)
     return runs(down)
 
@@ -119,7 +120,13 @@ def annotate(scene, rig, action, descriptor):
     rig.animation_data.action_slot = action.slots[0]
     fps = scene.render.fps / scene.render.fps_base
     count = round(action.frame_range[1])
-    speed = descriptor["groundSpeedMetersPerSecond"] * rig.parent["Height"]
+    root = descriptor.get("sourceRootDisplacement", {})
+    direction = Vector((root.get("x", 0), root.get("z", 0)))
+    if not direction.length:
+        direction = Vector((0, -1 if "_Bwd_" in descriptor["name"] else 1))
+    direction.normalize()
+    action["travelAxis"] = list(direction)
+    speed = (descriptor.get("groundSpeedMetersPerSecond") or descriptor["sourceRootSpeedMetersPerSecond"]) * rig.parent["Height"]
     action["strideMeters"] = speed * count / fps
     landmarks = {}
     for side in ("l", "r"):
@@ -136,12 +143,27 @@ def annotate(scene, rig, action, descriptor):
         bpy.context.view_layer.update()
         for key, (bone, local) in landmarks.items():
             paths[key].append(rig.matrix_world @ rig.pose.bones[bone].matrix @ local)
+    # Some in-place clips retain a nominal root speed far below the speed
+    # of the fitted sole. Only infer cadence when neither ball can plant.
+    balls = [path for key, path in paths.items() if key.endswith(".ball")]
+    if not any(contacts(path, fps, speed, direction) for path in balls):
+        estimates = []
+        for path in balls:
+            low = min(p.z for p in path)
+            for i, point in enumerate(path):
+                if point.z <= low + .04:
+                    diff = path[(i+1) % count] - path[i-1]
+                    estimates.append((diff.y*direction.y - diff.x*direction.x)*fps/2)
+        if len(estimates) >= 4 and median(estimates) > 0:
+            speed = median(estimates)
+            action["strideMeters"] = speed * count / fps
     speeds = []
     for key, points in paths.items():
-        for i, (start, end) in enumerate(contacts(points, fps, speed)):
+        for i, (start, end) in enumerate(contacts(points, fps, speed, direction)):
             frames = (end-start) % count - 1
             if frames >= fps*.1:
-                travel = points[(start+frames)%count].y - points[start].y
+                delta = points[(start+frames)%count] - points[start]
+                travel = delta.y*direction.y - delta.x*direction.x
                 speeds.append(travel*fps/frames)
             for event, frame in (("down", start), ("up", end)):
                 action.pose_markers.new(f"support.{key}.{i}.{event}").frame = frame
@@ -176,7 +198,7 @@ def annotations(action, fps):
     stride = action["strideMeters"]
     if not isfinite(stride) or stride <= 0:
         raise ValueError("Invalid stride")
-    return {"strideMeters": stride, "support": support}
+    return {"strideMeters": stride, "support": support, "travelAxis": list(action.get("travelAxis", [0, 1]))}
 
 
 def transition(scene, rig, spec):

@@ -53,18 +53,17 @@ export type Gait = {name:string; duration:number; stride:number};
 export function chooseGait(state:Pick<ReturnType<typeof travel>,'lateral'|'cue'>, available:Map<string,Gait>) {
   const forward = available.get('Walk_Loop')!;
   const angle = Math.abs(state.lateral);
-  if (angle>Math.PI*.75) {
-    return available.get('Walk_Bwd_Loop') ?? forward;
-  }
-  if (angle>Math.PI*.25) {
-    const direction = state.lateral>0 ? 'Left' : 'Right';
-    return available.get('Walk_Strafe_'+direction+'_Loop') ?? forward;
-  }
-  const run = available.get('Run_Fwd_Loop');
-  if (run && state.cue.speed>2*forward.stride/forward.duration) {
-    return run;
-  }
-  return forward;
+  const side = state.lateral>0 ? 'Left' : 'Right';
+  const suffix = angle>Math.PI*.75 ? 'Bwd_Loop' : angle>Math.PI*.25 ? 'Strafe_'+side+'_Loop' : 'Fwd_Loop';
+  const walk = suffix==='Fwd_Loop' ? forward : available.get('Walk_'+suffix);
+  const jog = available.get('Jog_'+suffix);
+  const run = available.get('Run_'+suffix);
+  const pace = (g:Gait)=>g.stride/g.duration;
+  // Compare relative playback rates. On some fits jog covers slightly more
+  // ground per second than sprint. Still reserve the fastest requests for run.
+  if (run && state.cue.speed>Math.sqrt(pace(run)*pace(jog ?? walk ?? forward))) return run;
+  if (jog && (!walk || state.cue.speed>Math.sqrt(pace(walk)*pace(jog)))) return jog;
+  return walk ?? run ?? forward;
 }
 
 // Preserve cycle phase, including when a speed change selects a different gait.

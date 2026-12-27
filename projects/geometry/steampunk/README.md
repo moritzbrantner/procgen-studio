@@ -301,3 +301,28 @@ and repack. The lid fit uses the common eye mesh and the original heavy lid
 sculpt. Check closure on each new head. Run `bun test/stock-support.browser.mjs
 /work/Workshop.html` and `bun test/stock-contact.integration.mjs /work/motion
 /work/kit` to check the face and both sides of the tool transfer.
+
+### Check fitted travel
+
+Select Live motion, enable Fitted movement and set Support to Moving deck.
+Drag the destination ring. Both coordinates are local to the deck. Check
+the same saved take on Level. The marker, boot anchors and the actor follow
+translation and rotation together. Slope is ten degrees and the steps rise
+15 cm. A foot that spans two treads releases. Read marked frames alongside
+drift in the saved measurements, especially on stairs.
+
+Hold facing at zero and steer along either X direction to strafe or towards
+negative Z to back up. Try 1, 4 and 7 m/s forward. The available walk, jog
+and run clips use fitted strides, so pace changes can differ between bodies.
+The direction comes from the source displacement or the in-place backward
+name. For another clip family, select a loop with a matching skeleton and
+known travel direction, inspect its support markers in Blender and compare
+its moving ground in the clip inspector. When neither ball plants at the
+source pace the author estimates pace from the low forefoot samples.
+Missing markers leave the source animation alone. Landing is a separate
+action and requires Jump_Land. There is no dedicated sideways sprint.
+
+Run `bun test/stock-travel.integration.mjs /work/motion` on both stock
+exports to check direction, acquired support, the rotating deck and an
+11 metre position change. Run `bun test/stock-travel.browser.mjs /work/Workshop.html`
+to include the rendered slope, steps, ledge and guard transition.

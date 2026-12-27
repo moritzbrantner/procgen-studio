@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import {offset,surfaces,type Ground} from './surface.ts';
+import {deck,rise,surfaces,type Ground} from './surface.ts';
 import { residentRig, type Role } from './rig.ts';
 import { frame, type Point, type Trace } from './trace.ts';
 
@@ -120,9 +120,9 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
   let ground:Ground = 'Level';
   const tiers = new THREE.Group();
   for (let i=0;i<6;i++) {
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(16,.12,.4),
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(16,rise,.4),
       new THREE.MeshStandardMaterial({color:i%2 ? 0x61716d : 0x526561}));
-    mesh.position.set(0,i*.12-.06,.2+i*.4);
+    mesh.position.set(0,(i-.5)*rise,.2+i*.4);
     tiers.add(mesh);
   }
   helpers.add(tiers);
@@ -159,7 +159,10 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
     }
   }
   stage.setView(draw);
-  const stopDragging = targets(canvas,stage,marker,()=>split,move);
+  let platform = deck(ground,0);
+  const stopDragging = targets(canvas,stage,marker,()=>split,(point,commit)=>{
+    move(platform.local(new THREE.Vector3(point.x,0,point.z)),commit);
+  });
   function fit() {
     controls.target.set(previous.x,.91,previous.z);
     camera.position.copy(controls.target).add(district ? new THREE.Vector3(.2,.7,3.8*approach) : new THREE.Vector3(1.65,1.68,4.35));
@@ -188,9 +191,11 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
     selected = probe;
     split = fades.length===2;
     helpers.visible = overlay;
-    const dx = offset(ground,time);
+    platform = deck(ground,time);
     const floor = surfaces[ground];
-    marker.position.set(destination.x+dx,(floor(destination.x,destination.z,time)?.height ?? 0)+.018,destination.z);
+    const goal = platform.world(new THREE.Vector3(destination.x,floor(destination.x,destination.z,time)?.height ?? 0,destination.z));
+    marker.position.copy(goal);
+    marker.position.y+=.018;
     const index = Math.floor(time/frame + 1e-8);
     const results = fades.map((fade,i)=>{
       const rig = rigs[i]!;
@@ -201,7 +206,9 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
         camera.position.add(offset);
         camera.updateMatrixWorld();
         previous = point;
-        grid.position.set(Math.round(point.x-dx)+dx,0,0);
+        grid.position.copy(platform.world(new THREE.Vector3(Math.round(platform.local(rig.actor.position.clone()).x),0,0)));
+        grid.rotation.y = axes.rotation.y = platform.yaw;
+        axes.position.x = platform.x;
         foot.position.set(point.x,rig.actor.position.y+.012,point.z);
       }
       const measured = recordings[i];
@@ -237,7 +244,7 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
         label.textContent += ' · '+point.mix.map(m=>m.name).join(' + ');
         if (point.support.length) { label.textContent += ' · '+point.support.join(' / '); }
       }
-      const distance = current?.distanceTo(new THREE.Vector3(destination.x,0,destination.z));
+      const distance = current?.distanceTo(goal);
       return { speed, distance, current, point };
     });
     if (!split) labels[1]!.hidden = true;

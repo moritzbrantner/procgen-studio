@@ -51,6 +51,16 @@ export function fittedLayers(trace:Trace, time:number, part:{action:Action;age:n
   const phase = cycles(trace,at,available)%1;
   primary.name = gait.name;
   primary.seconds = phase*gait.duration;
+  // A change of pace or sideways direction is still a walk command.
+  // Fade at the same cyclic phase even when the action has not changed.
+  const age = at-state.cue.at;
+  if (state.walking && age<.14 && state.cue.at>0) {
+    const before = travel(trace,state.cue.at-1e-8);
+    const previous = chooseGait(before,available);
+    if (before.walking && previous.name!==gait.name) {
+      return pair(previous.name,phase*previous.duration,1-age/.14);
+    }
+  }
   if (!state.walking || gait.name!=='Walk_Loop') { return [primary]; }
   const support = phase<.5 ? 'l' : 'r';
   const pivot = Math.abs(state.error);

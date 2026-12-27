@@ -64,3 +64,20 @@ test('a guard target never redirects an outgoing walk into a strafe',()=>{
   const layers = fittedLayers(trace,1.26,{action:'walk',age:1.26,weight:.9},available,new Map());
   expect(layers[0]!.name).toBe('Walk_Loop');
 });
+
+test('matched phase carries a walk through jog into run without playing a missing gait',()=>{
+  const take = example(1);
+  take.cues = [1,2,4].map((speed,i)=>({at:i,action:'walk',speed,x:0,z:30,facing:null}));
+  const trace = compile(take);
+  const available = new Map(gaits);
+  available.set('Jog_Fwd_Loop',{name:'Jog_Fwd_Loop',stride:1.6,duration:.8});
+  const durations = new Map([...available].map(([key,g])=>[key,g.duration]));
+  for (const t of [1.07,2.07]) {
+    const mix = fittedLayers(trace,t,{action:'walk',age:t,weight:1},available,durations);
+    expect(mix).toHaveLength(2);
+    expect(mix[0]!.weight).toBeCloseTo(.5);
+    expect(mix[0]!.seconds/durations.get(mix[0]!.name)!).toBeCloseTo(mix[1]!.seconds/durations.get(mix[1]!.name)!);
+  }
+  const sparse = new Map([['Walk_Loop',available.get('Walk_Loop')!]]);
+  expect(chooseGait(travel(trace,2.5),sparse).name).toBe('Walk_Loop');
+});
