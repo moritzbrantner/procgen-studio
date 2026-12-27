@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { playbackControls } from './stock-playback.ts';
 
 // Match the local-space displacement of the Blender growth group in glTF Y-up.
 function foliage(root) {
@@ -25,7 +26,7 @@ function foliage(root) {
   return {time,wind};
 }
 
-function contacts(root,aside,render) {
+function guides(root) {
   const groups = new Map();
   root.traverse(node => {
     const {role,shape,radius} = node.userData;
@@ -39,85 +40,102 @@ function contacts(root,aside,render) {
     if (!groups.has(role)) groups.set(role,[]);
     groups.get(role).push({node,guide});
   });
-  for (const [role,items] of groups) {
+  for (const items of groups.values()) {
     for (const {node,guide} of items) node.add(guide);
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    input.onchange = () => {
-      for (const {guide} of items) guide.visible = input.checked;
-      render();
-    };
-    label.append(input,' '+(role==='hit'?'Hit':'Hurt')+' guides ('+items.length+')');
-    aside.append(label);
   }
+  return groups;
+}
+
+// The controls and clock belong to the selected asset. Only the binding changes with detail.
+function bindLevel(root,animations,resident) {
+  if (!resident) {
+    const {time,wind} = foliage(root);
+    return {sample(seconds,strength) { time.value=seconds; wind.value=strength; }};
+  }
+  const clips = new Map(animations.map(clip => [clip.name,clip]));
+  if (!clips.size || animations.some(clip => !(clip.duration>0))) throw new Error('Missing motion clips');
+  const mixer = new THREE.AnimationMixer(root);
+  let action;
+  return {
+    clips, groups:guides(root),
+    select(name) {
+      action?.stop();
+      action = mixer.clipAction(clips.get(name)).reset().play();
+    },
+    sample(seconds) {
+      // Direct sampling also permits inspecting the final pose at exactly duration.
+      action.time = seconds;
+      mixer.update(0);
+    },
+    dispose() {
+      mixer.stopAllAction();
+      mixer.uncacheRoot(root);
+      // The level owns its skin palette. Mesh and material cleanup lives in the stage.
+      root.traverse(node => node.skeleton?.dispose());
+    },
+  };
 }
 
 export function motionPanel(aside,part,root,animations,render) {
-  const heading = document.createElement('h2');
-  const info = document.createElement('p');
-  const play = document.createElement('button');
-  const slider = document.createElement('input');
-  slider.type = 'range'; slider.min = '0'; slider.max = '1000'; slider.value = '0';
-  slider.setAttribute('aria-label','Playback position');
-  play.textContent = 'Play';
-  aside.replaceChildren(heading,info);
-  let sample, duration, request, mixer;
-  const setTime = t => { sample(t); render(); };
-  if (part.kind==='resident') {
-    heading.textContent = 'Animation';
-    info.textContent = '65 joints · Switch garment detail above the preview. Guides follow the animated joints.';
-    const select = document.createElement('select');
-    select.setAttribute('aria-label','Animation clip');
-    select.append(...animations.map(a => new Option(a.name,a.name)));
-    aside.append(select);
-    mixer = new THREE.AnimationMixer(root);
-    select.onchange = () => {
-      mixer.stopAllAction();
-      const clip = animations[select.selectedIndex];
-      duration = clip.duration;
-      mixer.clipAction(clip).reset().play();
-      slider.value = '0';
-      mixer.setTime(0);
+  const resident = part.kind==='resident';
+  const panel = document.getElementById('motion-controls').content.firstElementChild.cloneNode(true);
+  const find = selector => panel.querySelector(selector);
+  const clip = find('[aria-label="Animation clip"]');
+  const wind = find('.wind input');
+  const toggles = new Map();
+  let level = bindLevel(root,animations,resident);
+  const controls = playbackControls(panel,t => level.sample(t,wind.valueAsNumber/100),render);
+  function selectClip() {
+    level.select(clip.value);
+    controls.select(level.clips.get(clip.value).duration);
+  }
+  function showGuides(binding,role) {
+    for (const {guide} of binding.groups.get(role)) guide.visible = toggles.get(role).checked;
+  }
+  if (resident) {
+    find('.wind').remove();
+    for (const name of level.clips.keys()) clip.add(new Option(name,name));
+    for (const [role,items] of level.groups) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      toggles.set(role,input);
+      input.onchange = () => { showGuides(level,role); render(); };
+      label.append(input,(role==='hit'?'Hit':'Hurt')+' guides ('+items.length+')');
+      find('.guides').append(label);
+    }
+    selectClip();
+    clip.onchange = () => { selectClip(); render(); };
+  } else {
+    find('h2').textContent = 'Shoreline';
+    clip.remove();
+    controls.select();
+    wind.oninput = () => {
+      level.sample(controls.currentTime(),wind.valueAsNumber/100);
       render();
     };
-    sample = t => mixer.setTime(t);
-    select.onchange();
-  } else {
-    heading.textContent = 'Shoreline';
-    const {time,wind} = foliage(root);
-    info.textContent = 'Shared plant meshes · Adjust gust strength and scrub time to inspect branch and leaf motion.';
-    const amount = document.createElement('input');
-    const label = document.createElement('label');
-    amount.type = 'range'; amount.min='0'; amount.max='100'; amount.value='65';
-    label.append('Wind strength',amount);
-    aside.append(label);
-    amount.oninput = () => { wind.value=Number(amount.value)/100; render(); };
-    duration = 10;
-    sample = t => time.value=t;
   }
-  aside.append(play,slider);
-  if (mixer) contacts(root,aside,render);
-  let last;
-  function tick(now) {
-    const t = (Number(slider.value)/1000*duration+(now-last)/1000)%duration;
-    last = now;
-    slider.value = String(1000*t/duration);
-    setTime(t);
-    request = requestAnimationFrame(tick);
-  }
-  function stop() {
-    cancelAnimationFrame(request);
-    request = undefined;
-    play.textContent = 'Play';
-  }
-  play.onclick = () => {
-    if (request!==undefined) return stop();
-    play.textContent = 'Pause';
-    last = performance.now();
-    request = requestAnimationFrame(tick);
+  aside.replaceChildren(panel);
+  return {
+    replace(nextRoot,nextAnimations) {
+      const next = bindLevel(nextRoot,nextAnimations,resident);
+      if (resident) {
+        for (const [name,action] of level.clips) {
+          if (next.clips.get(name)?.duration!==action.duration) throw new Error('Incompatible clip '+name);
+        }
+        for (const [role,items] of level.groups) {
+          if (next.groups.get(role)?.length!==items.length) throw new Error('Missing '+role+' guides');
+          showGuides(next,role);
+        }
+        next.select(clip.value);
+      }
+      next.sample(controls.currentTime(),wind.valueAsNumber/100);
+      level.dispose?.();
+      level = next;
+    },
+    dispose() {
+      controls.dispose();
+      level.dispose?.();
+    },
   };
-  slider.oninput = () => { stop(); setTime(Number(slider.value)/1000*duration); };
-  setTime(0);
-  return () => { stop(); mixer?.stopAllAction(); mixer?.uncacheRoot(root); };
 }

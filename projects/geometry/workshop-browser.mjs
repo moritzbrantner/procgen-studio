@@ -18,7 +18,7 @@ const local = () => profile.overrides?.[family()] ?? {};
 const options = () => ({ ...profile.defaults, ...local(), layers: {...profile.defaults?.layers, ...local().layers} });
 const title = text => text.replace(/(^|[-_])([a-z])/g, (_, space, letter) => (space ? ' ' : '') + letter.toUpperCase());
 const problem = error => { $('problem').textContent = error.message; $('state').textContent = 'Preview failed'; };
-let summary, stopMotion;
+let summary, player, displayedLevel;
 let profile = structuredClone(spec), part, root, materials, paint, atlas, generation = 0, job, timer;
 function download(file, blob) {
   const link = document.createElement('a');
@@ -199,8 +199,11 @@ function entries() {
   }
 }
 async function load(keepCamera) {
-  stopMotion?.();
-  stopMotion = undefined;
+  if (!keepCamera) {
+    player?.dispose();
+    player = undefined;
+    displayedLevel = undefined;
+  }
   const revision = ++generation;
   cancelPaint();
   paint = materials = undefined;
@@ -209,25 +212,43 @@ async function load(keepCamera) {
   $('switches').replaceChildren();
   maps();
   const level = part.levels[$('level').selectedIndex];
-  let model;
-  if (part.kind) {
-    model = Uint8Array.fromBase64(blobs[level.sha256]).buffer;
-  } else {
-    model = structuredClone(models[level.path]);
-    for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
-    for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
-  }
-  const { scene,animations } = await new GLTFLoader().parseAsync(model,'');
-  if (revision !== generation) return dispose(scene);
-  root = scene;
+  let scene;
   const used = new Set();
   let triangles = 0, vertices = 0, draws = 0;
-  root.traverse(node => {
-    if (!node.isMesh) return;
-    vertices += node.geometry.attributes.position.count;
-    triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count)/3;
-    for (const mat of [node.material].flat()) { used.add(mat); draws++; }
-  });
+  try {
+    let model;
+    if (part.kind) {
+      model = Uint8Array.fromBase64(blobs[level.sha256]).buffer;
+    } else {
+      model = structuredClone(models[level.path]);
+      for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
+      for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
+    }
+    const loaded = await new GLTFLoader().parseAsync(model,'');
+    scene = loaded.scene;
+    if (revision !== generation) return dispose(scene);
+    scene.traverse(node => {
+      if (!node.isMesh) return;
+      vertices += node.geometry.attributes.position.count;
+      triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count)/3;
+      for (const mat of [node.material].flat()) { used.add(mat); draws++; }
+    });
+    if (part.kind) {
+      if (level.triangles!==triangles) throw new Error('Triangle count changed during import');
+      if (player) player.replace(scene,loaded.animations);
+      else player = motionPanel($('itinerary'),part,scene,loaded.animations,stage.render);
+      displayedLevel = level.variant;
+    }
+  } catch (error) {
+    if (scene) dispose(scene);
+    if (revision !== generation) return;
+    if (!player) throw error;
+    $('level').value = displayedLevel;
+    $('problem').textContent = error.message;
+    $('state').textContent = 'Ready · '+part.key+' · '+displayedLevel;
+    return;
+  }
+  root = scene;
   materials = [...used];
   summary = [triangles.toLocaleString()+' triangles',vertices.toLocaleString()+' vertices',
     used.size+' materials',draws+' primitives'].join('   ·   ');
@@ -250,8 +271,6 @@ async function load(keepCamera) {
   show(root,{keepCamera:true});
   if (!keepCamera) home();
   if (part.kind) {
-    if (level.triangles!==triangles) throw new Error('Triangle count changed during import');
-    stopMotion = motionPanel($('itinerary'),part,root,animations,stage.render);
     $('stats').textContent = summary;
     $('state').textContent = 'Ready · '+part.key+' · '+level.variant;
     return;
