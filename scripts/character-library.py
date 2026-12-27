@@ -8,6 +8,8 @@ import sys
 import tempfile
 
 import bpy
+sys.path.insert(0, str(Path(__file__).parent))
+from resident_motion import DEFAULT, annotate, select_motion, transition
 from mathutils import Matrix, Quaternion, Vector
 
 library, folder, presets, output = map(lambda value: Path(value).resolve(), sys.argv[sys.argv.index("--") + 1:])
@@ -63,32 +65,17 @@ def joint_world(nodes, joint):
 def rig_actions(release, key, rig, names, grip):
     # Clip-only glTFs have no skin. Supply the verified matching joint list to
     # Blender so its importer produces pose curves with its own bone correction.
-    base = json.loads(resource(release, "scenes/" + key + "/default.gltf").read_text())
-    path = resource(release, "scenes/" + key + ".clips/base.gltf")
-    motion = json.loads(path.read_text())
-    joints = base["skins"][0]["joints"]
-    if any(base["nodes"][i] != motion["nodes"][i] for i in joints):
-        raise ValueError("Clip and skin have different rest poses")
-    motion["skins"] = [{"joints": joints}]
-    if grip:
-        fingers = next(a for a in motion["animations"] if a["name"] == grip)
-        for action in motion["animations"]:
-            if action["name"] not in names:
-                continue
-            used = [c["target"] for c in action["channels"]]
-            offset = len(action["samplers"])
-            for channel in fingers["channels"]:
-                if channel["target"] in used:
-                    raise ValueError("Clip already animates the grip")
-                action["channels"].append({**channel, "sampler": offset + channel["sampler"]})
-            action["samplers"].extend(fingers["samplers"])
-    motion["animations"] = [a for a in motion["animations"] if a["name"] in names]
-    if len(motion["animations"]) != len(names):
-        raise ValueError("Missing clip")
+    catalog = descriptor(release, "clips", "schema", "humanoid-clips-v1")
+    nodes, motion, streams, inventory = select_motion(resource, release, key, bundles[release]["hashes"],
+                                                       catalog, names, grip)
+    records = {c["name"]: c for c in catalog["clips"]}
+    bpy.context.scene.render.fps = 30
+    bpy.context.scene["motionInventory"] = json.dumps(inventory)
+    bpy.context.scene["motionBody"] = release
+    bpy.context.scene["motionBundle"] = bundles[release]["sha256"]
     before = set(bpy.data.objects)
     with tempfile.TemporaryDirectory() as work:
-        for buf in motion["buffers"]:
-            source = resource(release, path.parent / buf["uri"])
+        for buf, source in zip(motion["buffers"], streams, strict=True):
             buf["uri"] = os.path.relpath(source, work)
         file = Path(work) / "motion.gltf"
         file.write_text(json.dumps(motion))
@@ -107,7 +94,9 @@ def rig_actions(release, key, rig, names, grip):
         action = bpy.data.actions[name]
         action.use_fake_user = True
         action.asset_mark()
-    return base["nodes"]
+        action["motionSource"] = json.dumps({k:v for k,v in records[name].items() if k != "secondaryPose"})
+        action["motionBody"] = release
+    return nodes
 
 
 def control(host, name, value, low=0., high=1.):
@@ -257,7 +246,7 @@ def assemble(row):
     group.objects.link(host)
     group.objects.link(rig)
     rig.parent = host
-    nodes = rig_actions(release, key, rig, ["Idle_Loop", "Walk_Loop", "Sword_Idle"],
+    nodes = rig_actions(release, key, rig, row.get("motions", DEFAULT),
                         row.get("attachment", {}).get("grip"))
     control(host, "Height", row["height"], appearance["heights"]["min"], appearance["heights"]["max"])
     for i in range(3):
@@ -326,6 +315,14 @@ def assemble(row):
     contacts(rig, group)
     if row.get("attachment"):
         attach(row["attachment"], release, rig, nodes, group)
+    selection = list(row.get("motions", DEFAULT))
+    for spec in row.get("transitions", []):
+        selection.append(transition(bpy.context.scene, rig, spec).name)
+    bpy.context.scene["motionSelection"] = json.dumps(selection)
+    bpy.context.scene["motionAttachment"] = json.dumps(row.get("attachment"))
+    if "Walk_Loop" in row.get("motions", DEFAULT):
+        walk = bpy.data.actions["Walk_Loop"]
+        annotate(bpy.context.scene, rig, walk, json.loads(walk["motionSource"]))
     rig.animation_data_create().action = bpy.data.actions[row["clip"]]
     rig.animation_data.action_slot = rig.animation_data.action.slots[0]
     bpy.context.scene.frame_start = 0
@@ -383,7 +380,7 @@ def verify_character(row):
             raise ValueError("Broken wardrobe switch")
         triangles = sum(len(p.vertices)-2 for o in visible for p in o.data.polygons)
         counts.append(triangles)
-        for clip in ("Idle_Loop", "Walk_Loop", "Sword_Idle"):
+        for clip in json.loads(scene["motionSelection"]):
             action = bpy.data.actions[clip]
             rig.animation_data.action = action
             rig.animation_data.action_slot = action.slots[0]

@@ -40,6 +40,14 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
 .motion .guides label,.motion .rate{display:flex;gap:6px;align-items:center}
 .motion .rate{justify-content:space-between}
 @media(pointer:coarse){.motion button,.motion input,.motion select{min-height:44px}}
+.support{display:grid;gap:8px;border-top:1px solid #3c4945;padding-top:12px}
+.support h2,.support small{overflow-wrap:anywhere;letter-spacing:normal}
+.sole{display:grid;grid-template-columns:58px 1fr;align-items:center;font-size:12px;color:#b9c9c4}
+.sole.planted{color:#ffce93}
+.sole>div{height:15px;position:relative;background:#101715}
+.sole>div:after{content:"";position:absolute;left:var(--playhead);top:-2px;height:19px;border-left:2px solid white;pointer-events:none}
+.sole button{position:absolute;height:100%;padding:0;background:#448877;border:0;border-radius:2px}
+.sole.planted button{background:#bb8847}
 .live{gap:10px}
 .live h2{flex:1}
 .live h2:not(:first-child){border-top:1px solid #3c4945;padding-top:12px}

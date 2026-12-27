@@ -6,7 +6,39 @@ import struct
 import sys
 import tempfile
 import bpy
+sys.path.insert(0, str(Path(__file__).parent))
+from resident_motion import DEFAULT, annotations
 from mathutils import Vector
+
+
+def selection(scene):
+    if "motionSelection" not in scene:
+        return DEFAULT
+    return json.loads(scene["motionSelection"])
+
+
+def role(scene, doc):
+    if "motionSelection" not in scene:
+        return None
+    rig, = [obj for obj in scene.objects if obj.type == "ARMATURE"]
+    fps = scene.render.fps / scene.render.fps_base
+    body = scene["motionBody"]
+    joints = {doc["nodes"][i]["name"] for i in doc["skins"][0]["joints"]}
+    if joints != set(rig.data.bones.keys()):
+        raise ValueError("Joint identity changed during export")
+    clips = []
+    for track in doc["animations"]:
+        action = bpy.data.actions[track["name"]]
+        desc = json.loads(action["motionSource"])
+        duration = max(doc["accessors"][s["input"]]["max"][0] for s in track["samplers"])
+        if (action["motionBody"] != body or desc["name"] != track["name"] or
+                abs(desc["durationSeconds"]-duration) > .0001 or
+                any(doc["nodes"][c["target"]["node"]]["name"] not in joints for c in track["channels"])):
+            raise ValueError(f'Incompatible {body} clip {action.name} ({duration}s)')
+        clips.append({**desc, **annotations(action, fps)})
+    return {"body":body, "bundle":scene["motionBundle"], "fit":body.rsplit("-",1)[1],
+            "height":rig.parent["Height"], "attachment":json.loads(scene["motionAttachment"]),
+            "units":"m", "up":"+Y", "facing":"+Z", "clips":clips}
 
 
 def resident(scene, level):
@@ -34,7 +66,7 @@ def resident(scene, level):
             obj.hide_render = False
         obj.select_set(True)
     rig.animation_data.action = None
-    for name in ("Idle_Loop","Walk_Loop","Sword_Idle"):
+    for name in selection(scene):
         track = rig.animation_data.nla_tracks.new()
         track.name = name
         track.strips.new(name,0,bpy.data.actions[name])
@@ -171,7 +203,7 @@ def export(src, folder, kind, level):
         clips = sorted(a["name"] for a in doc.get("animations",[]))
         guides = [n for n in nodes if n.get("extras",{}).get("role")]
         print("Skin and clips", [len(s["joints"]) for s in doc.get("skins",[])],clips,len(guides))
-        if clips != ["Idle_Loop","Sword_Idle","Walk_Loop"] or len(doc["skins"])!=1 or len(doc["skins"][0]["joints"])!=65:
+        if clips != sorted(selection(scene)) or len(doc["skins"])!=1 or len(doc["skins"][0]["joints"])!=65:
             raise ValueError("Incomplete animated skin")
         if len(guides)!=sum(bool(o.get("role")) for o in scene.objects):
             raise ValueError("Lost joint contacts")
@@ -184,7 +216,7 @@ def export(src, folder, kind, level):
                 if not {"_BEND","_FLUTTER","_GUST_PHASE"} <= prim["attributes"].keys():
                     raise ValueError("Missing wind inputs")
     print("Verified",src.stem,summary,flush=True)
-    return summary
+    return summary, role(scene,doc) if character else None
 
 
 root,output = [Path(p).resolve() for p in sys.argv[sys.argv.index("--")+1:]]
@@ -199,12 +231,16 @@ with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
         for src in sorted((root/(kind+"s")).glob("*.blend")):
             folder = stage/src.stem
             folder.mkdir()
-            levels = [export(src,folder,kind,i) for i in range(3)]
+            levels, roles = zip(*(export(src,folder,kind,i) for i in range(3)))
+            levels = list(levels)
+            if roles[1:] != (roles[0], roles[0]):
+                raise ValueError("Detail levels disagree about motion")
+            metadata = {"role":roles[0]} if roles[0] else {}
             if levels[2]["sha256"] == levels[1]["sha256"] and kind=="habitat":
                 (folder/levels.pop()["path"]).unlink()
             if any(a["triangles"]<=b["triangles"] for a,b in zip(levels,levels[1:])):
                 raise ValueError("Levels must reduce geometry")
-            entries.append({"name":src.stem,"kind":kind,"levels":levels})
+            entries.append({"name":src.stem,"kind":kind,"levels":levels,**metadata})
     if not entries:
         raise ValueError("No models")
     (stage/"index.json").write_text(json.dumps({"version":1,"units":"m","up":"Y","models":entries},indent=2)+"\n")
