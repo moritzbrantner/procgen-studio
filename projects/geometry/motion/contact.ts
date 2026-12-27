@@ -45,7 +45,7 @@ function reach(first:Object3D, middle:Object3D, last:Object3D, target:Vector3, r
 }
 
 // Reconstruct the current pose from the source on every seek. No accumulated edits or transfer events.
-export function fitting(actor:Object3D, item:string, scale:number, sample:(t:number)=>void, idle:()=>void) {
+export function fitting(actor:Object3D, item:string, scale:number, sample:(t:number,elapsed?:number)=>void, idle:()=>void) {
   const bone = (name:string) => actor.getObjectByName(name)!;
   const pelvis = bone('pelvis');
   const tool = bone(PropertyBinding.sanitizeNodeName(item.replace(/^equipment\./,'')));
@@ -90,7 +90,7 @@ export function fitting(actor:Object3D, item:string, scale:number, sample:(t:num
     const table = binding.operation==='place';
     const cycle = table ? toolTime(t,event!,settings.cancel) : undefined;
     const phase = cycle?.progress ?? seatWeight(action,t);
-    sample(cycle?.source ?? t);
+    sample(cycle?.source ?? t,t);
     const center = surface.getCenter(new Vector3());
     root.scale.y = settings.height/surface.max.y;
     const x = settings.shift + (settings.moving ? Math.sin(t*3)*.035 : 0);

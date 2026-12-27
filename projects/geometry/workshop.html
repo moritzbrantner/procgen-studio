@@ -120,6 +120,14 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
     </select></label>
     <label><input type="checkbox"> Reverse</label>
   </div>
+  <div class="attention" hidden>
+    <label><input class="gesture" type="checkbox"> Small movements</label>
+    <div class="knobs" hidden>
+      <label>Gaze <input class="bearing" aria-label="Gaze angle" type="range" min="-180" max="180" value="28"><output></output></label>
+      <label><input class="alternate" type="checkbox"> Alternate sides</label>
+      <button class="portrait">Inspect face</button>
+    </div>
+  </div>
   <div class="station" hidden>
     <label><input class="use" type="checkbox"> Use furniture</label>
     <div class="knobs" hidden>

@@ -1,3 +1,4 @@
+import { expression } from './motion/expression.ts';
 import { station } from './motion/station.ts';
 import { overlayClips, orientBoundary } from './motion/overlay.ts';
 import { review, soles } from './motion/support.ts';
@@ -33,6 +34,7 @@ function bindLevel(root,animations,resident,field) {
     if (!plants) throw new Error('No bundled vegetation');
     return plants.foliage(root,field);
   }
+  const detail = expression(root);
   const clips = new Map(animations.map(clip => [clip.name,clip]));
   if (!clips.size || animations.some(clip => !(clip.duration>0))) throw new Error('Missing motion clips');
   const mixer = new THREE.AnimationMixer(root);
@@ -40,7 +42,9 @@ function bindLevel(root,animations,resident,field) {
   const overlays = new Map();
   return {
     root, clips, groups:guides(root), points:soles(root),
+    clear:detail.clear,
     select(name,mask) {
+      detail.clear();
       base?.stop();
       base = undefined;
       action?.stop();
@@ -55,6 +59,7 @@ function bindLevel(root,animations,resident,field) {
       action = mixer.clipAction(pose).reset().play();
     },
     idle() {
+      detail.clear();
       const idle = mixer.clipAction(clips.get('Idle_Loop'));
       action.enabled = false;
       idle.reset().play();
@@ -62,14 +67,17 @@ function bindLevel(root,animations,resident,field) {
       idle.stop();
       action.enabled = true;
     },
-    sample(seconds) {
+    sample(seconds,elapsed=seconds) {
+      detail.clear();
       // Direct sampling also permits inspecting the final pose at exactly duration.
       action.time = seconds;
       if (base) base.time = seconds % base.getClip().duration;
       mixer.update(0);
       orient?.(seconds);
+      if (field.allowed) detail.apply(elapsed*2.5/field.period,field.attention);
     },
     dispose() {
+      detail.clear();
       mixer.stopAllAction();
       mixer.uncacheRoot(root);
       // The level owns its skin palette. Mesh and material cleanup lives in the stage.
@@ -97,11 +105,16 @@ export function motionPanel(aside,part,root,animations,render,options) {
     level.select(clip.value,mask());
     controls.seek(controls.currentTime());
   };
-  const field = {direction:find('.direction'),pulse:-1e8};
+  const attention = {enabled:false,bearing:28,alternate:false};
+  const field = {direction:find('.direction'),pulse:-1e8,attention,allowed:false};
   let level = bindLevel(root,animations,resident,field);
   let inspection, contacts;
-  const controls = playbackControls(panel,t => {
-    if (!contacts?.draw(t)) level.sample(t,wind.valueAsNumber/100);
+  const display = (binding,t) => {
+    if (!contacts?.draw(t)) binding.sample(t,resident ? undefined : wind.valueAsNumber/100);
+  };
+  const controls = playbackControls(panel,(t,duration) => {
+    field.period = duration;
+    display(level,t);
     inspection?.update(t,level.clips.get(clip.value).duration);
   },render);
   if (resident && part.role) {
@@ -109,6 +122,9 @@ export function motionPanel(aside,part,root,animations,render,options) {
     inspection = review(panel,options.stage.scene,part.role,controls.seek,render);
   }
   function selectClip() {
+    // Full-body attacks, falls and traversals keep their authored posture.
+    field.allowed = clip.value==='Idle_Loop' || clip.value==='Walk_Loop' || !!descriptor()?.binding;
+    find('.attention').hidden = !field.allowed;
     overlay.checked = false;
     label.hidden = !descriptor()?.overlay || !level.clips.has('Walk_Loop');
     contacts?.choose(level,descriptor(),level.clips.get(clip.value).duration);
@@ -121,6 +137,26 @@ export function motionPanel(aside,part,root,animations,render,options) {
   }
   if (resident) {
     find('.weather-controls').remove();
+    const settings = find('.attention');
+    settings.oninput = () => {
+      attention.enabled = find('.gesture').checked;
+      attention.bearing = find('.bearing').valueAsNumber;
+      attention.alternate = find('.alternate').checked;
+      settings.querySelector('.knobs').hidden = !attention.enabled;
+      settings.querySelector('output').value = attention.bearing+'°';
+      if (!controls.playing()) controls.seek(controls.currentTime());
+    };
+    settings.querySelector('output').value = attention.bearing+'°';
+    find('.portrait').onclick = () => {
+      const {camera,controls:orbit} = options.stage;
+      const head = level.root.getObjectByName('Head');
+      if (!head) return;
+      head.getWorldPosition(orbit.target);
+      orbit.target.y += .10;
+      camera.position.copy(orbit.target).add(new THREE.Vector3(.05,.01,.46));
+      orbit.update();
+      render();
+    };
     for (const name of level.clips.keys()) clip.add(new Option(name,name));
     for (const [role,items] of level.groups) {
       const label = document.createElement('label');
@@ -156,6 +192,7 @@ export function motionPanel(aside,part,root,animations,render,options) {
     open.onclick = () => {
       controls.freeze();
       contacts?.restore();
+      level.clear();
       contacts?.visible(false);
       panel.hidden = true;
       inspection?.visible(false);
@@ -165,7 +202,7 @@ export function motionPanel(aside,part,root,animations,render,options) {
         options.restoreSummary();
         panel.hidden = false;
         contacts?.visible(true);
-        contacts?.draw(controls.currentTime());
+        controls.seek(controls.currentTime());
         inspection?.visible(true);
         render();
         open.focus();
@@ -189,7 +226,7 @@ export function motionPanel(aside,part,root,animations,render,options) {
         inspection?.visible(!live);
       }
       if (descriptor()?.binding) contacts?.attach(next);
-      if (live || !contacts?.draw(controls.currentTime())) next.sample(controls.currentTime(),wind.valueAsNumber/100);
+      if (!live) display(next,controls.currentTime());
       inspection?.update(controls.currentTime(),next.clips.get(clip.value).duration);
       live?.replace(nextRoot,nextAnimations);
       root = nextRoot;

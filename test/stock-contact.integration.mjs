@@ -1,3 +1,4 @@
+import {expression} from '../projects/geometry/motion/expression.ts';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -14,7 +15,7 @@ const {models} = await Bun.file(join(library,'index.json')).json();
 const {parts} = await Bun.file(join(kit,'parts.json')).json();
 let checks=0, transfers=0, rejected=0;
 for(const {role,name,levels} of models.filter(m=>m.role)){
-  for(const level of levels){
+  for(const enabled of [false,true]) for(const level of levels){
     const file = Bun.file(join(library,name,level.path));
     const bytes = Buffer.from(await file.arrayBuffer());
     checkResident(bytes,role);
@@ -30,9 +31,12 @@ for(const {role,name,levels} of models.filter(m=>m.role)){
     const hand = tool.parent;
     const mixer = new AnimationMixer(scene);
     let action, idle;
-    const solver = fitting(scene,role.attachment.item,role.height,t=>{
+    const movement=expression(scene);
+    const solver = fitting(scene,role.attachment.item,role.height,(t,elapsed)=>{
+      movement.clear();
       action.time=t;
       mixer.update(0);
+      movement.apply(elapsed,{enabled,alternate:true,bearing:52});
     },()=>{idle=true;});
     for(const clip of role.clips.filter(c=>c.binding)){
       const b=clip.binding;
@@ -76,6 +80,7 @@ for(const {role,name,levels} of models.filter(m=>m.role)){
           solver.restore();
         }
       }
+      movement.clear();
       action.stop();
     }
   }

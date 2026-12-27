@@ -16,10 +16,43 @@ async function shot(name){
   }
 }
 try {
+  await page.addInitScript(()=>{
+    window.__THREE_DEVTOOLS__=new EventTarget();
+    window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
+      if (detail.isScene) window.scene ??= detail;
+    });
+  });
+  const facialPose=()=>page.evaluate(()=>{
+    const channels={};
+    window.scene.traverse(n=>{
+      for(const [key,index] of Object.entries(n.morphTargetDictionary??{})) {
+        channels[key]=n.morphTargetInfluences[index];
+      }
+    });
+    const bone=name=>window.scene.getObjectByName(name).quaternion.toArray();
+    return {channels,head:bone('Head'),chest:bone('spine_03'),finger:bone('index_02_l')};
+  });
   await page.goto(pathToFileURL(resolve(process.argv[2])).href);
   for (const actor of ['Canal watch','Locksmith']) {
     await button(actor).click();
     await page.getByText('Ready · '+actor+' · lod0').waitFor();
+    const gestures=page.getByLabel('Small movements');
+    await clip.selectOption('Idle_Loop');
+    await time.fill('.81');
+    await time.press('Enter');
+    const beforeLook=await facialPose();
+    assert.deepEqual(beforeLook.channels,{Blink:0,BrowRaise:0});
+    await gestures.check();
+    await page.getByLabel('Alternate sides').check();
+    const glance=await facialPose();
+    assert.equal(glance.channels.Blink,1);
+    for(const key of ['head','chest','finger']) assert.notDeepEqual(glance[key],beforeLook[key]);
+    await page.getByLabel('Gaze angle').fill('180');
+    assert.deepEqual((await facialPose()).head,beforeLook.head);
+    await page.getByLabel('Gaze angle').fill('28');
+    assert.deepEqual(await facialPose(),glance);
+    await gestures.uncheck();
+    assert.deepEqual(await facialPose(),beforeLook);
     await clip.selectOption('Walk_Loop');
     assert.equal(await page.locator('.sole').count(),6);
     await page.getByLabel(/Moving ground/).check();
@@ -33,6 +66,7 @@ try {
     const before = await page.locator('.support').innerText();
     await page.getByLabel('Detail level').selectOption('lod2');
     await page.getByText('Ready · '+actor+' · lod2').waitFor();
+    assert.deepEqual((await facialPose()).channels,{});
     assert.equal(await page.locator('.support').innerText(),before);
     assert.equal(await time.inputValue(),'0.1');
     await clip.selectOption('Idle_Loop');
@@ -62,6 +96,7 @@ try {
       const check = async text=>page.locator('.station output').filter({hasText:text}).waitFor();
       await use.check();
       await check('Table owns tool · 0.0 cm');
+      await gestures.check();
       await page.getByLabel('Moving surface').check();
       await page.getByLabel('Detail level').selectOption('lod0');
       await page.getByText('Ready · Locksmith · lod0').waitFor();
