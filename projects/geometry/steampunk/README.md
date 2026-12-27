@@ -179,6 +179,18 @@ heavy --gpu bun test/stock-district.browser.mjs /work/Workshop.html
 
 The Worldgen review stages two copies of the block around its adaptive focus. The terrain, lighting and camera differ from the Blender scene. Static blocks use full-detail meshes. Each batch trades per-object culling for fewer draws. Check both frame times and submitted triangles before choosing a cell size.
 
+## Inspect a mechanism
+
+Pack the Workshop with the usual kit. **Gear drive** and **Hinged door** appear alongside the source assemblies when their stock parts are available. Choose the tooth counts at the top. Changing the driver speed, reversing playback and seeking all sample the same crank. One loop ends when both wheels return to their starting rotation. The valve oscillates within its travel limit. The piston follows a fixed-length rod. For the door, try **Mirror hinge** and follow the handle coordinates in metres.
+
+[Mechanisms](mechanisms.json) supplies the stock keys, axes, pitch, source diameters, ratios by tooth count, hinge pivot and handle point in Y-up metres. To add another pair, list its cog geometry and pair of tooth counts. Use the same rectangular tooth recipe as kit.py. The preview refits tooth corners for clearance while retaining the UVs and vertex count. Door leaf materials must be distinct from the fixed surround, threshold and cap. The preview fits a smaller leaf inside the frame. Only the diagnostic copies move. The standalone Door and Gears assemblies retain their original meshes and collision data. No automatic doorway is added to a building.
+
+```sh
+bun test test/stock-mechanisms.test.ts
+bun test/stock-mechanisms.integration.mjs /work/kit
+heavy --gpu bun test/stock-mechanisms.browser.mjs /work/Workshop.html
+```
+
 ## Export animated characters and wind inputs
 
 For a Workshop with habitats, fetch the wind shader with `bun run producers render-engine` or set GEOMETRY_RENDER_ENGINE to a matching checkout. Put the generated Blender files under /work/models/residents and /work/models/habitats. Use a fresh destination. The first step exports every displayed level, leaving the original Blender files intact. The second checks GLB hashes and glTF conformance before embedding the assets in the offline Workshop.

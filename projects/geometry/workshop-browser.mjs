@@ -1,3 +1,4 @@
+import {machine,machinePanel,mechanisms} from './stock-mechanisms.mjs';
 import {contactSurface} from './motion/fixture.mjs';
 import { motionPanel } from './stock-motion.mjs';
 import { roomControls, slidingPanels } from './stock-rooms.mjs';
@@ -9,6 +10,7 @@ import { createGeometryStage, dispose } from './draw.mjs';
 
 const $ = id => document.getElementById(id);
 const { parts, districts, motion, models, blobs, spec, worker } = JSON.parse($('library').textContent);
+motion.push(...mechanisms(parts));
 const workerURL = URL.createObjectURL(new Blob([worker], { type:'text/javascript' }));
 const { show, stage, fit } = createGeometryStage($('stage'), 'Assembly preview');
 stage.scene.background.set('#343c3c');
@@ -246,7 +248,9 @@ async function load(keepCamera) {
   const used = new Set();
   let triangles = 0, vertices = 0, draws = 0;
   try {
-    const loaded = await loadModel(level,part.kind);
+    const loaded = part.rig
+      ? await machine(part.rig,level,async key=>(await loadModel(parts.find(p=>p.key===key).levels[0],false)).scene,dispose)
+      : await loadModel(level,part.kind);
     scene = loaded.scene;
     if (revision !== generation) return dispose(scene);
     scene.traverse(node => {
@@ -255,7 +259,11 @@ async function load(keepCamera) {
       triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count)/3;
       for (const mat of [node.material].flat()) { used.add(mat); draws++; }
     });
-    if (part.kind) {
+    if (part.rig) {
+      if (player) player.replace(loaded);
+      else player = machinePanel($('itinerary'),loaded,stage.render);
+      displayedLevel = level.variant;
+    } else if (part.kind) {
       if (level.triangles!==triangles) throw new Error('Triangle count changed during import');
       if (player) player.replace(scene,loaded.animations);
       else player = motionPanel($('itinerary'),part,scene,loaded.animations,stage.render,preview);
@@ -307,7 +315,8 @@ async function load(keepCamera) {
 }
 function choose(next) {
   part = next;
-  $('level').hidden = Boolean(part.stops);
+  $('level').hidden = Boolean(part.stops || part.rig && part.levels.length===1);
+  $('level').setAttribute('aria-label',part.rig?'Gear teeth':'Detail level');
   $('legend').hidden = true;
   $('profile').hidden = $('reset').hidden = $('save').hidden = Boolean(part.stops || part.kind);
   $('itinerary').hidden = !(part.stops || part.kind);
@@ -316,7 +325,7 @@ function choose(next) {
   for (const button of $('districts').querySelectorAll('button'))
     button.setAttribute('aria-pressed',String(button.dataset.seed === String(part.seed)));
   $('title').textContent = title(part.key);
-  $('level').replaceChildren(...part.levels.map((l,i) => new Option('LOD '+i,l.variant)));
+  $('level').replaceChildren(...part.levels.map((l,i) => new Option(part.rig?l.variant:'LOD '+i,l.variant)));
   for (const button of $('results').children) button.setAttribute('aria-pressed',String(button.textContent === title(part.key)));
   $('scrub').hidden = !part.chain;
   $('distance').max = (part.chain?.levels.at(-2)?.referenceMaxDistance ?? 1)*1.3;

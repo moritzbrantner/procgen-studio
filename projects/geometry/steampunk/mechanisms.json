@@ -1,0 +1,16 @@
+[
+  {
+    "key":"Gear drive", "type":"drive", "period":2, "phase":0,
+    "stock":["pipe-1","bolt","valve","flange"],
+    "gears":[{"teeth":10,"diameter":0.22},{"teeth":16,"diameter":0.48},{"teeth":24,"diameter":0.88},{"teeth":32,"diameter":1.42}],
+    "pairs":[[16,24],[10,16],[24,32]],
+    "pitch":0.062, "crank":0.16, "rod":0.95, "valveLimit":1.2,
+    "axis":[0,1,0], "pivot":[0,0,0], "slide":[-1,0,0]
+  },
+  {
+    "key":"Hinged door", "type":"hinge", "period":4, "phase":0,
+    "stock":["door"], "leaf":["Stock Walnut","Stock Amber","Stock Tarnish"],
+    "axis":[0,1,0], "pivot":[-0.577,0,0.155], "limit":-1.675516,
+    "handle":[0.43,1.127,0.167], "scale":[0.9459,0.929,1], "lift":0.11
+  }
+]
