@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 export type Interval = {point: string; start: number; end: number};
 type Descriptor = {
-  name: string; strideMeters?: number; support?: Interval[];
+  name: string; travelAxis?:[number,number]; strideMeters?: number; support?: Interval[];
   strike?: {windupEnd:number; contactSeconds:number; recoveryStart:number};
   social?: {seatedSeconds?:number; standSeconds?:number};
   markers?: Record<string,number>;
@@ -40,7 +40,7 @@ export function soles(root: THREE.Object3D) {
 }
 
 export function maximumDrift(intervals: Interval[], duration: number, stride: number,
-  sample: (name:string, time:number)=>THREE.Vector3 | undefined) {
+  sample: (name:string, time:number)=>THREE.Vector3 | undefined, axis:[number,number]=[0,1]) {
   let worst: {distance:number; time:number; point:string} | undefined;
   for (const span of intervals) {
     const end = span.end < span.start ? span.end+duration : span.end;
@@ -54,7 +54,8 @@ export function maximumDrift(intervals: Interval[], duration: number, stride: nu
       if (!position) {
         return undefined;
       }
-      position.z += stride*i/60/duration;
+      position.x += axis[0]*stride*i/60/duration;
+      position.z += axis[1]*stride*i/60/duration;
       const distance = position.distanceTo(origin);
       if (!worst || distance>worst.distance) {
         worst = {distance,time,point:span.point};
@@ -82,6 +83,7 @@ export function review(panel: HTMLElement, scene: THREE.Scene, role: Role,
   toggle.onchange = () => { helpers.visible = toggle.checked; render(); };
   let spans: Interval[] = [];
   let rate = 0;
+  let direction:[number,number] = [0,1];
   let binding: Binding;
   const bars = new Map<string,HTMLElement>();
   function choose(level: Binding, name:string, duration:number) {
@@ -90,6 +92,7 @@ export function review(panel: HTMLElement, scene: THREE.Scene, role: Role,
     view.replaceChildren();
     const clip = role.clips.find(c=>c.name===name);
     spans = clip?.support ?? [];
+    direction = clip?.travelAxis ?? [0,1];
     rate = (clip?.strideMeters ?? 0)/duration;
     const label = document.createElement('small');
     label.textContent = role.attachment
@@ -166,7 +169,7 @@ export function review(panel: HTMLElement, scene: THREE.Scene, role: Role,
       level.sample(t);
       const p = level.points.get(key);
       return p?.bone.localToWorld(p.offset.clone());
-    });
+    },direction);
     if (worst) {
       jump('Peak drift · '+(worst.distance*100).toFixed(1)+' cm · '+worst.point,worst.time);
     } else {
@@ -175,7 +178,7 @@ export function review(panel: HTMLElement, scene: THREE.Scene, role: Role,
   }
   function update(t:number, duration:number) {
     if (!spans.length) { return; }
-    grid.position.z = -(t*rate%0.2);
+    grid.position.set(-direction[0]*(t*rate%0.2),0,-direction[1]*(t*rate%0.2));
     for (const [key,dot] of dots) {
       const p = binding.points.get(key);
       dot.visible = !!p && spans.some(s=>s.point===key && contains(s,t));

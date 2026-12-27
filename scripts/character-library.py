@@ -341,9 +341,10 @@ def assemble(row):
         action["reachMeters"] = binding["reach"]
     bpy.context.scene["motionSelection"] = json.dumps(selection)
     bpy.context.scene["motionAttachment"] = json.dumps(row.get("attachment"))
-    if "Walk_Loop" in row.get("motions", DEFAULT):
-        walk = bpy.data.actions["Walk_Loop"]
-        annotate(bpy.context.scene, rig, walk, json.loads(walk["motionSource"]))
+    for name in row.get("motions", DEFAULT):
+        if name.startswith(("Walk_", "Jog_", "Run_")) and name.endswith("_Loop"):
+            gait = bpy.data.actions[name]
+            annotate(bpy.context.scene, rig, gait, json.loads(gait["motionSource"]))
     rig.animation_data_create().action = bpy.data.actions[row["clip"]]
     rig.animation_data.action_slot = rig.animation_data.action.slots[0]
     bpy.context.scene.frame_start = 0

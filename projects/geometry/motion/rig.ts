@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {fittedLayers,gaitLibrary} from './gait.ts';
 import {placement} from './placement.ts';
-import {offset,surfaces,type Ground} from './surface.ts';
+import {deck,surfaces,type Ground} from './surface.ts';
 import {travel} from './travel.ts';
 import type {Interval} from './support.ts';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -63,11 +63,13 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
   const boots = placement(body,source);
   const available = gaitLibrary(animations,role);
   const durations = new Map(animations.map(a=>[a.name,a.duration]));
-  const spans = role?.clips.find(c=>c.name===clips.walk)?.support ?? [];
-  const walk = bank.get(clips.walk);
-  if (walk && spans.length) {
-    const action = mixer.clipAction(walk.clip).play();
-    boots.bind(spans,t=>{ action.time=t; mixer.update(0); });
+  const intervals = new Map<string,Interval[]>();
+  for (const clip of role?.clips ?? []) {
+    const entry = bank.get(clip.name);
+    if (!entry || !available.has(clip.name) || !clip.support?.length) continue;
+    const action = mixer.clipAction(entry.clip).play();
+    intervals.set(clip.name,clip.support);
+    boots.bind(clip.support,t=>{ action.time=t; mixer.update(0); });
     action.stop();
   }
   let fitted = false;
@@ -80,9 +82,9 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
     boots.restore();
     const state = fitted ? travel(trace,time) : pose(trace,time);
     const surface = surfaces[ground];
-    const x = state.x+offset(ground,time);
-    actor.position.set(x,surface(x,state.z,time)?.height ?? 0,state.z);
-    actor.rotation.y = state.yaw;
+    const platform = deck(ground,time);
+    platform.world(actor.position.set(state.x,surface(state.x,state.z,time)?.height ?? 0,state.z));
+    actor.rotation.y = state.yaw+platform.yaw;
     for (const entry of bank.values()) {
       entry.used = 0;
       for (const action of entry.actions) {
@@ -103,9 +105,12 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
       action.setEffectiveWeight(part.weight);
     }
     mixer.update(0);
-    const contact = fitted && mix.some(c=>c.name===clips.walk && c.weight>.98)
-      ? boots.solve(trace,time,available,spans,surface,ground) : {locked:[],releases:['unmarked']};
-    return {...state,x,support:contact.locked,releases:contact.releases,mix};
+    const planted = mix.find(c=>intervals.has(c.name) && c.weight>.98);
+    const contact = fitted && planted && mix.length===1
+      ? boots.solve(trace,time,available,intervals.get(planted.name)!,surface,ground)
+      : {locked:[],releases:['unmarked']};
+    return {...state,x:actor.position.x,z:actor.position.z,yaw:actor.rotation.y,
+      support:contact.locked,releases:contact.releases,mix};
   }
   function position(name: string) {
     const probe = points.get(name);
@@ -130,7 +135,7 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
       }
       for (const key of state.support) {
         const sample = boots.landmark(key)!;
-        sample.x -= offset(ground,i*frame);
+        deck(ground,i*frame).local(sample);
         const first = anchors.get(key);
         if (first) { peakDrift = Math.max(peakDrift ?? 0,sample.distanceTo(first)); }
         else { anchors.set(key,sample); }

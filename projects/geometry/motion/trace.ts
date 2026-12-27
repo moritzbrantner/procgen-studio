@@ -142,7 +142,7 @@ export function readTake(json: string, scene: string): Take {
   const cues = take.cues.map((cue: Cue) => {
     const { at, action, x, z, speed, facing } = cue;
     if (!Object.hasOwn(clips,action) || typeof action !== 'string' || !coordinate(x) || !coordinate(z) ||
-        at > take.duration || speed < .05 || speed > 5 || (facing !== null && Math.abs(facing)>360)) {
+        at > take.duration || speed < .05 || speed > 8 || (facing !== null && Math.abs(facing)>360)) {
       throw new Error('Invalid take input');
     }
     return { at, action, x, z, speed, facing };

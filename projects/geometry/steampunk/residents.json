@@ -14,7 +14,8 @@
     "firstLevel": { "leather.apron": 1 },
     "correctives": ["Blink", "BrowRaise"],
     "motions": ["Idle_Loop", "Walk_Loop", "Sword_Idle", "Walk_Start", "Walk_Stop", "Turn_Left", "Turn_Right",
-      "Walk_Bwd_Loop", "Walk_Strafe_Left_Loop", "Walk_Strafe_Right_Loop", "Run_Fwd_Loop", "Jump_Land",
+      "Walk_Bwd_Loop", "Walk_Strafe_Left_Loop", "Walk_Strafe_Right_Loop",
+      "Jog_Fwd_Loop", "Jog_Bwd_Loop", "Jog_Strafe_Left_Loop", "Jog_Strafe_Right_Loop", "Run_Fwd_Loop", "Jump_Land",
       "Carry_Hang_Walk_Loop", "Sit_Chair_Enter", "Sit_Chair_Loop", "Sit_Chair_Exit", "Door_Push"],
     "transitions": [
       { "name": "Hammer_Set_Down", "from": "Carry_Hang_Walk_Loop", "to": "Door_Push", "toPhase": 0.48,
@@ -29,7 +30,8 @@
     "attachment": { "item": "equipment.sword.arming", "socket": "hand_r.weapon", "grip": "Grip_Weapon_R", "blade": [0.12, 0.84, 0.035] },
     "correctives": ["Blink", "BrowRaise"],
     "motions": ["Idle_Loop", "Walk_Loop", "Sword_Idle", "Walk_Start", "Walk_Stop", "Turn_Left", "Turn_Right",
-      "Walk_Bwd_Loop", "Walk_Strafe_Left_Loop", "Walk_Strafe_Right_Loop", "Run_Fwd_Loop", "Jump_Land",
+      "Walk_Bwd_Loop", "Walk_Strafe_Left_Loop", "Walk_Strafe_Right_Loop",
+      "Jog_Fwd_Loop", "Jog_Bwd_Loop", "Jog_Strafe_Left_Loop", "Jog_Strafe_Right_Loop", "Run_Fwd_Loop", "Jump_Land",
       "Sword_Draw", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Parry"],
     "transitions": [
       { "name": "Guard_Enter", "from": "Idle_Loop", "to": "Sword_Idle", "frames": 9,

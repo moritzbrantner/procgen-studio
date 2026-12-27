@@ -86,6 +86,10 @@ export function checkResident(bytes,role) {
       if (!valid || !role.clips.some(c=>c.name==='Idle_Loop') || !Number.isFinite(target.reach) || target.reach<=0 || target.reach>.3 ||
           !target.part || clip.strike || clip.overlay) throw new Error('Invalid contact binding on '+clip.name);
     }
+    if (clip.travelAxis!==undefined && (!Array.isArray(clip.travelAxis) || clip.travelAxis.length!==2 ||
+        !clip.travelAxis.every(Number.isFinite) || Math.abs(Math.hypot(...clip.travelAxis)-1)>.0001)) {
+      throw new Error('Invalid travel axis for '+clip.name);
+    }
     if (clip.support && (!Number.isFinite(clip.strideMeters) || clip.strideMeters<=0 ||
         clip.support.some(s=>!/^[lr]\.(heel|ball|toe)$/.test(s.point) || s.start===s.end ||
           ![s.start,s.end].every(v=>Number.isFinite(v) && v>=0 && v<=clip.durationSeconds+.0001)))) {

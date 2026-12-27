@@ -1,11 +1,11 @@
-import {offset,type Ground} from './surface.ts';
+import {deck,type Ground} from './surface.ts';
 import {Object3D, Quaternion, Vector3} from 'three';
 import {contains, soles, type Interval} from './support.ts';
-import {cycles, travel, type Gait} from './travel.ts';
+import {chooseGait,cycles, travel, type Gait} from './travel.ts';
 import type {Trace} from './trace.ts';
 
 const up = new Vector3(0,1,0);
-const forward = new Vector3(0,0,1);
+
 type Contact = {height:number; normal:Vector3; id:string};
 export type Surface = (x:number,z:number,t:number)=>Contact | undefined;
 const flat: Surface = ()=>({height:0,normal:up,id:'floor'});
@@ -68,10 +68,11 @@ export function placement(body:Object3D,source:Object3D) {
     return point?.bone.localToWorld(point.offset.clone());
   }
   function solve(trace:Trace,time:number,gaits:Map<string,Gait>,spans:Interval[],surface:Surface=flat,ground:Ground='Level') {
-    const gait = gaits.get('Walk_Loop')!;
+    const state = travel(trace,time);
+    if (!state.walking || Math.abs(state.error)>.05) return {locked:[],releases:['turn or stop']};
+    const gait = chooseGait(state,gaits);
     const cycle = cycles(trace,time,gaits);
     const seconds = cycle%1*gait.duration;
-    const state = travel(trace,time);
     const legs = [];
     let drop = 0;
     const releases:string[] = [];
@@ -81,65 +82,107 @@ export function placement(body:Object3D,source:Object3D) {
       const heel = landmark(side+'.heel'), toe = landmark(side+'.toe');
       if (!foot || !shin || !thigh || !heel || !toe || !pelvis) { continue; }
       const floor = foothold(surface,heel,toe,time);
-      const active = spans.filter(s=>s.point.startsWith(side+'.') && contains(s,seconds));
-      const span = active.find(s=>s.point.endsWith('.ball')) ?? active[0];
+      const candidates = spans.filter(s=>s.point.startsWith(side+'.'));
+      const active = candidates.filter(s=>contains(s,seconds));
+      const current = active.find(s=>s.point.endsWith('.ball')) ?? active[0];
+      // Blend during flight. Moving the anchor during the marked interval
+      // produces visible skating, particularly on the shorter sprint steps.
+      const window = Math.min(.07,gait.duration*.1);
+      const gap = (a:number,b:number)=>(a-b+gait.duration)%gait.duration;
+      const nearby = candidates.flatMap(span=>[
+        {span,gap:gap(span.start,seconds),before:true},
+        {span,gap:gap(seconds,span.end),before:false},
+      ]).filter(t=>t.gap<window).sort((a,b)=>a.gap-b.gap)[0];
+      const span = current ?? nearby?.span;
       if (!span || !floor) {
         releases.push(side+(span ? ' lost surface' : ' lift'));
         continue;
       }
       const point = landmark(span.point);
       if (!point) { continue; }
-      const age = (seconds-span.start+gait.duration)%gait.duration;
-      const remain = (span.end-seconds+gait.duration)%gait.duration;
-      const weight = Math.min(1,age*18,remain*18);
+      const age = !current && nearby?.before ? -nearby.gap : gap(seconds,span.start);
+      const weight = current ? 1 : 1-nearby!.gap/window;
       const footAt = foot.getWorldPosition(new Vector3());
       const target = footAt.clone();
-      const contact = surface(point.x,point.z,time);
-      if (!contact) { continue; }
-      const pointAfterTilt = point.clone().sub(footAt).applyQuaternion(new Quaternion().setFromUnitVectors(up,floor.normal)).add(footAt);
-      target.y += weight*(contact.height-point.y) + point.y-pointAfterTilt.y;
-      // Resolve the anchor from the beginning of this exact support on every seek.
-      const distance = age/gait.duration*gait.stride;
-      const start = time-distance/state.cue.speed;
-      if (start>=state.cue.at && Math.abs(state.error)<.05) {
-        const first = travel(trace,start);
-        const here = forward.clone().applyAxisAngle(up,state.yaw);
-        const actual = (state.x-first.x)*here.x+(state.z-first.z)*here.z;
-        if (Math.abs(actual-distance)<.002) {
-          const anchor = startPoints.get(span);
-          if (anchor) {
-            const desired = anchor.clone().applyAxisAngle(up,first.yaw).add(new Vector3(first.x+offset(ground,time),0,first.z));
-            const delta = desired.sub(pointAfterTilt);
-            delta.y = 0;
-            if (delta.length()<.22) { target.addScaledVector(delta,weight); }
+      const tilt = new Quaternion().setFromUnitVectors(up,floor.normal);
+      const ball = body.getObjectByName('ball_'+side);
+      let roll:Quaternion|undefined;
+      if (span.point.endsWith('.ball') && ball) {
+        // Rotate the forefoot around its joint. The sole marker lies below
+        // this pivot, so include its displacement in the ankle solve.
+        const pivot = ball.getWorldPosition(new Vector3());
+        const from = toe.clone().sub(point).normalize();
+        const normal = floor.normal.clone().applyQuaternion(tilt.clone().invert());
+        const flat = from.clone().projectOnPlane(normal);
+        if (flat.lengthSq()>1e-8) {
+          const correction = new Quaternion().setFromUnitVectors(from,flat.normalize());
+          const angle = correction.angleTo(new Quaternion());
+          if (angle>1e-6) {
+            roll = new Quaternion().slerp(correction,weight*Math.min(1,.35/angle));
+            point.sub(pivot).applyQuaternion(roll).add(pivot);
           }
         }
       }
+      const pointAfterTilt = point.clone().sub(footAt).applyQuaternion(tilt).add(footAt);
+      // Reconstruct the start of this support directly from accepted distance.
+      // Never reuse an anchor across a turn, support boundary or teleport.
+      const distance = age/gait.duration*gait.stride;
+      const start = time-distance/state.cue.speed;
+      const anchor = startPoints.get(span);
+      if (!anchor || start<state.cue.at-1e-7) {
+        releases.push(side+' new path');
+        continue;
+      }
+      const first = travel(trace,Math.max(start,state.cue.at));
+      const local = anchor.clone().applyAxisAngle(up,first.yaw).add(new Vector3(first.x,0,first.z));
+      const desired = deck(ground,time).world(local);
+      const contact = surface(desired.x,desired.z,time);
+      if (!contact || contact.id!==floor.id) {
+        releases.push(side+' lost surface');
+        continue;
+      }
+      desired.y = contact.height;
       const hip = thigh.getWorldPosition(new Vector3()), bend = shin.getWorldPosition(new Vector3());
       const length = hip.distanceTo(bend)+bend.distanceTo(footAt);
-      drop = Math.max(drop, hip.distanceTo(target)-length+.003);
-      const orientation = new Quaternion().setFromUnitVectors(up,floor.normal).multiply(foot.getWorldQuaternion(new Quaternion()));
-      legs.push({foot,shin,thigh,target,orientation,side,point:span.point});
+      const delta = desired.sub(pointAfterTilt);
+      if (Math.hypot(delta.x,delta.z)>length*.25 || Math.abs(first.error)>.05) {
+        releases.push(side+' stride limit');
+        continue;
+      }
+      target.addScaledVector(delta,weight);
+      const reach = (length-.003)**2-(hip.x-target.x)**2-(hip.z-target.z)**2;
+      if (reach<=0 || hip.y-target.y-Math.sqrt(reach)>.12) {
+        releases.push(side+' unreachable');
+        continue;
+      }
+      drop = Math.max(drop, hip.y-target.y-Math.sqrt(reach));
+      const orientation = tilt.multiply(foot.getWorldQuaternion(new Quaternion()));
+      legs.push({foot,shin,thigh,target,orientation,roll,ball,point:current?.point});
     }
-    if (pelvis && drop>0 && drop<.12) {
+    if (pelvis && drop>0 && drop<=.12) {
       remember(pelvis);
       const world = pelvis.getWorldPosition(new Vector3());
       world.y -= drop;
       pelvis.position.copy(pelvis.parent!.worldToLocal(world));
     }
     const locked = [];
-    for (const {foot,shin,thigh,target,orientation,point} of legs) {
+    for (const {foot,shin,thigh,target,orientation,roll,ball,point} of legs) {
       const joint = knee(thigh.getWorldPosition(new Vector3()),shin.getWorldPosition(new Vector3()),
         foot.getWorldPosition(new Vector3()),target);
       if (!joint) {
-        releases.push(point+' unreachable');
+        releases.push((point ?? foot.name)+' unreachable');
         continue;
       }
       for (const bone of [thigh,shin,foot]) { remember(bone); }
+      if (roll && ball) {
+        remember(ball);
+        rotate(ball,roll.multiply(ball.getWorldQuaternion(new Quaternion())));
+      }
       aim(thigh,shin,joint);
       aim(shin,foot,target);
       rotate(foot,orientation);
-      locked.push(point);
+      if (point) locked.push(point);
+      else releases.push(foot.name+' lift');
     }
     return {locked,releases};
   }
