@@ -316,7 +316,9 @@ Use the [waterfront recipe](https://github.com/moritzbrantner/procgen-studio/blo
 
 Use the [runtime exporter](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/stock-runtime.py) to freeze the selected fit and preserve the common skeleton, hand attachments and joint guides. A plant patch carries one shared mesh per prototype with its placement transforms. The [motion inspector](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-motion.mjs) reads these GLBs directly. Its wind uses the same local bend, flutter and phase inputs as the [growth graph](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/plant-habitat.py).
 
-**Check** that the Workshop build accepts each GLB without validator errors or warnings. The [playback test](https://github.com/moritzbrantner/procgen-studio/blob/main/test/stock-motion.browser.mjs) switches detail levels and compares rendered frames at different times. A named wind field filled with zeros can pass file validation and still produce a static stand.
+Use seconds to compare poses. The [playhead](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/stock-playback.ts) samples elapsed time directly. Feeding the rounded scrubber back into the clock made idle advance by 18% at 120 Hz and 21.6% at 144 Hz over the same half second. A plant’s ten-second scrub window repeats while its wind continues. Resetting that wind at the boundary can move a reed tip by over 20 cm in one step.
+
+**Check** that each GLB passes validation. Run the [playback test](https://github.com/moritzbrantner/procgen-studio/blob/main/test/stock-motion.browser.mjs) on a freshly packed Workshop. Idle should reach 20% after half a second at all four tested rates. Pause a walk, turn on its guides and switch garment detail. Check that the pose, guides and camera persist. Inspect moving plants on both sides of ten seconds. An all-zero wind field can pass file validation and still produce a static stand.
 
 ### Where should I put a reusable surface technique?
 

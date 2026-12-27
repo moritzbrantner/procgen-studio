@@ -27,6 +27,19 @@ input[type=range]{width:100%}output{text-align:right;font-variant-numeric:tabula
 #switches label{display:flex;gap:4px;align-items:center}
 footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{display:none}
 @media(max-width:850px){main{grid-template-columns:1fr;height:auto}section{height:620px}#results{max-height:140px}#maps{max-width:380px}}
+.motion{display:grid;gap:14px;min-width:0}
+.motion .transport{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+#itinerary .transport button{text-align:center}
+.motion .time{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.motion input[type=number]{background:#101715;border:1px solid #56605b;border-radius:5px;padding:7px;min-width:0;width:8.5em}
+.motion input:focus-visible,.motion select:focus-visible{outline:2px solid #eaba7d;outline-offset:2px}
+.motion select{max-width:100%}
+.motion .steps{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.motion small{color:#b4c6be}
+.motion .guides{display:grid;gap:10px}
+.motion .guides label,.motion .rate{display:flex;gap:6px;align-items:center}
+.motion .rate{justify-content:space-between}
+@media(pointer:coarse){.motion button,.motion input,.motion select{min-height:44px}}
 </style>
 <header><strong>ProcGen Studio</strong><span>Material workshop</span><button id="reset">Reset profile</button><button id="save">Save profile</button></header>
 <main>
@@ -49,5 +62,28 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
 <footer>Choose a map to save its PNG. Packed channels store occlusion, roughness and metalness.</footer>
 </aside>
 </main>
+<template id="motion-controls">
+<div class="motion">
+  <h2>Animation</h2>
+  <select aria-label="Animation clip"></select>
+  <label class="wind">Wind strength <input type="range" min="0" max="100" value="65"></label>
+  <div class="transport">
+    <button class="play">Play</button><button class="restart">Restart</button><button class="end">End</button>
+  </div>
+  <input class="position" type="range" min="0" max="1000" value="0" aria-label="Playback position">
+  <div class="time"><input type="number" step="any" required aria-label="Time in seconds"><span>s</span><small></small></div>
+  <div class="steps">
+    <button class="backward" aria-label="Step backward">− 1/60 s</button><button class="forward" aria-label="Step forward">+ 1/60 s</button>
+  </div>
+  <div class="rate">
+    <label>Speed <select aria-label="Playback speed">
+      <option value="0.25">0.25×</option><option value="0.5">0.5×</option>
+      <option value="1" selected>1×</option><option value="2">2×</option>
+    </select></label>
+    <label><input type="checkbox"> Reverse</label>
+  </div>
+  <div class="guides"></div>
+</div>
+</template>
 <!-- workshop -->
 </html>

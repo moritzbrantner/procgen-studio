@@ -188,6 +188,16 @@ The [resident presets](residents.json) and [habitats](../../foliage/habitats.jso
 
 The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The Y-up shader in [stock-motion.mjs](../stock-motion.mjs) demonstrates the three scalar vertex attributes _BEND, _FLUTTER and _GUST_PHASE. Other renderers need to read them to animate wind. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
 
+### Inspect a moment in the Workshop
+
+Select a resident or habitat. Play advances from elapsed seconds. Pause holds the pose. Choose a speed from 0.25× through 2× and toggle Reverse independently. Hiding the tab pauses playback until you press Play again.
+
+Drag the scrubber or enter seconds and press Enter. Escape discards an edit. The two step buttons move by 1/60 s regardless of source key spacing or playback rate. Restart pauses at zero. End holds the last clip pose, then Play resumes looping. Selecting another clip starts it at zero.
+
+The wind scrubber covers ten seconds at a time. Only the displayed range wraps. Use the seconds field to jump to another window, including negative times. Switch detail while playing or paused to inspect the same motion and camera with another mesh. On an unsuccessful switch, the previous level remains usable.
+
+Run `bun test ./test/stock-playback.test.mjs` for elapsed time, hitches and reverse playback. The browser check above also exercises actual pose sampling, the GPU wind uniforms, failed and overlapping level loads, keyboard editing and touch scrubbing.
+
 ## Edit surface and mesh techniques
 
 Choose **Surface and mesh techniques** in the Geometry palette. To include three worked examples in an existing stock library, add `--techniques` after the output directory. With the pinned producers and Blender configured, run from Studio's root.
