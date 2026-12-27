@@ -91,8 +91,8 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
         action.enabled = false;
       }
     }
-    const blend = fitted ? Math.max(fade,durations.get('Guard_Enter') ?? 0) : fade;
-    const mix = layers(trace,time,fade,blend).flatMap(part=>fitted
+    const entry = fitted ? durations.get('Guard_Enter') ?? 0 : 0;
+    const mix = layers(trace,time,fade,Math.max(entry,fade),entry).flatMap(part=>fitted
       ? fittedLayers(trace,time,part,available,durations)
       : [{name:clips[part.action],seconds:part.age,weight:part.weight}]);
     for (const part of mix) {

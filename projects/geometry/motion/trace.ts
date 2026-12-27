@@ -70,7 +70,7 @@ export function pose(trace: Trace, time: number) {
 }
 
 // Compose remaining contributions backwards so interrupting a fade preserves the outgoing mix.
-export function layers(trace: Trace, time: number, fade: number, guardFade = fade) {
+export function layers(trace: Trace, time: number, fade: number, guardFade = fade, entry = 0) {
   const result = [];
   let remaining = 1;
   for (let i = trace.changes.length - 1; i >= 0 && remaining > 0; i--) {
@@ -79,9 +79,18 @@ export function layers(trace: Trace, time: number, fade: number, guardFade = fad
       continue;
     }
     const span = action==='guard' ? guardFade : fade;
-    const weight = i && span ? Math.min(1, (time - at) / span) : 1;
+    const next = trace.changes[i+1];
+    let age = time-at;
+    if (action==='guard' && next && next.at<at+entry && time>=next.at) {
+      // Preserve the entry velocity at release, then reduce it to zero
+      // before the fade ends. Never reach the guard pose after cancellation.
+      const window = Math.min(.08,fade,next.at-at,2*(at+entry-next.at));
+      const u = window>0 ? Math.min(1,(time-next.at)/window) : 0;
+      age = next.at-at + window*(1-(1-u)**3)/3;
+    }
+    const weight = i && span ? Math.min(1, age / span) : 1;
     if (weight > 0) {
-      result.push({ action, age: time - at, weight: remaining * weight });
+      result.push({ action, age, weight: remaining * weight });
     }
     remaining *= 1 - weight;
   }

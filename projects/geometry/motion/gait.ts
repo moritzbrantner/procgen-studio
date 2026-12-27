@@ -40,7 +40,8 @@ export function fittedLayers(trace:Trace, time:number, part:{action:Action;age:n
   }
   if (part.action==='stop') {
     const previous = trace.changes[trace.changes.findIndex(c=>Math.abs(c.at-(time-part.age))<1e-7 && c.action===part.action)-1];
-    if (previous?.action==='guard' && durations.has('Guard_Exit')) {
+    const entered = previous?.action==='guard' && time-part.age-previous.at+1e-7>=(durations.get('Guard_Enter') ?? 0);
+    if (entered && durations.has('Guard_Exit')) {
       const duration = durations.get('Guard_Exit')!;
       primary.seconds = Math.max(0,part.age-duration);
       if (part.age<duration) { return pair('Guard_Exit',part.age,1); }

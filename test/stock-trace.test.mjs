@@ -93,3 +93,17 @@ test('only validated input is replayed, never reported observations',()=>{
   take.cues[1].at=45;
   expect(()=>readTake(JSON.stringify(saved),'grid')).toThrow('Invalid');
 });
+
+test('cancelling an entry releases the partial pose and a same-time stop never raises the blade',()=>{
+  const take = example(1);
+  take.cues[3].at = 1.33;
+  const trace = compile(take);
+  const guard = t=>layers(trace,t,.2,.3,.3).find(c=>c.action==='guard');
+  expect(guard(1.33).age).toBeCloseTo(.08);
+  expect(guard(1.330001).age).toBeCloseTo(.080001,8);
+  expect(guard(1.48).age).toBeLessThan(.11);
+  expect(guard(1.55)).toBeUndefined();
+  expect(guard(1.33).age).toBeCloseTo(.08);
+  take.cues[3].at = 1.25;
+  expect(layers(compile(take),1.3,.2,.3,.3).some(c=>c.action==='guard')).toBe(false);
+});
