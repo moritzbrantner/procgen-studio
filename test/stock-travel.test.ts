@@ -81,3 +81,13 @@ test('matched phase carries a walk through jog into run without playing a missin
   const sparse = new Map([['Walk_Loop',available.get('Walk_Loop')!]]);
   expect(chooseGait(travel(trace,2.5),sparse).name).toBe('Walk_Loop');
 });
+
+test('only a completed guard needs its authored exit',()=>{
+  const durations = new Map([['Guard_Enter',.3],['Guard_Exit',.3]]);
+  for (const delay of [.08,.24,.3,1]) {
+    const take = example(1);
+    const stop = take.cues[3]!.at = 1.25+delay;
+    const mix = fittedLayers(compile(take),stop+.1,{action:'stop',age:.1,weight:.5},gaits,durations);
+    expect(mix[0]!.name).toBe(delay<.3?'Idle_Loop':'Guard_Exit');
+  }
+});

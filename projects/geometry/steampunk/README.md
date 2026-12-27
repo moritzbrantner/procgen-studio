@@ -244,6 +244,8 @@ bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-92/layou
 
 Enable **Fitted movement** to compare the baseline on the left with travel-driven movement on the right, or turn off split view for just the fitted side. Each supported walk advances by accepted distance divided by the fitted stride. Steering eases into a turn. Use a fixed facing for lateral or backward steps. Increasing speed past twice the fitted walk speed selects a run where available. **Land** uses the actual landing clip when present. The watch has keyed guard entry and exit. It takes 300 ms to reach the guard pose even with a shorter requested fade.
 
+Try stopping 80 ms after the guard input. The blade should slow from the partial entry and return to idle. Only a completed entry needs the keyed exit. Run `bun test/stock-guard.integration.mjs "$STOCK_RUNTIME"` to compare cuts, three fades and the fitted transition across a full cycle of walk phases. The check uses the sword and body guides on the exported resident.
+
 On the grid choose Level, Slope, Steps, Ledge or Moving deck. These are inspection surfaces. Lift, a missing or split surface and unreachable targets release support. The label shows active contacts. Export a take for the release reasons, unmarked frame count and peak drift within each uninterrupted lock. The step test has deliberately discontinuous surfaces. Trials that lose support can have fewer marked frames, so always read coverage with drift. Raw action inspection remains available for checking the original walk. The Studio solver currently corrects marked forward walk spans only.
 
 ```sh
