@@ -386,6 +386,10 @@ Use **Workflow node** in the selection bar for these operations.
 - **Save as reusable node** names a copy, links the current instance to it and saves it in this browser under **My workflows**. Use **Save workflow** for a portable copy containing the complete nested definition.
 - **Group upstream as workflow** wraps the selected output and its exclusively owned inputs. Wires from sources used elsewhere become input ports. For a hand-picked selection use **Compose**. **Unpack workflow** restores one level.
 
+![The seven controls on Town House and its workflow node commands](review/workflow-node.png)
+
+![A window inside the cloned house with its Blender preview](review/workflow-window.png)
+
 The live Studio previews the part you select. An ordinary workflow node forwards the result node's outputs. A selection made with Compose keeps its distinct output ports and previews the first exported result. Open it to inspect individual outputs. Wires override exposed settings. Disconnect external wires before removing their ports.
 
 The [module adapter](modules.mjs) expands definitions for the geometry compiler, Blender and the preview session. It preserves the authored graph for saving and replay. Nesting is limited to 24 levels and 8,192 nodes including wrappers. Add another built-in by pairing a part graph with explicit input bindings, then check its output against the producer at the same settings. The Town House uses [the house list](house.list.json) and Blender's float32 window dimensions. Existing single-group houses keep their fast path through the producer until edited internally.
