@@ -53,6 +53,10 @@ export function checkResident(bytes,role) {
       (role.attachment && !socket?.children?.some(i=>doc.nodes[i].name===role.attachment.item.replace(/^equipment\./,'')))) {
     throw new Error('Mismatched resident body, height or socket');
   }
+  if (role.attachment?.rest && !['pelvisOffset','secondGrip'].every(key=>{
+    const point = role.attachment.rest[key];
+    return Array.isArray(point) && point.length===3 && point.every(Number.isFinite) && Math.hypot(...point)<1;
+  })) throw new Error('Invalid supporting grip');
   for (const clip of role.clips) {
     if (clip.overlay) {
       const allowed = new Set();
@@ -77,6 +81,10 @@ export function checkResident(bytes,role) {
       const timed = seconds => Number.isFinite(seconds) && seconds>0 && seconds<clip.durationSeconds;
       const valid = target.operation==='place'
         ? role.attachment && Number.isFinite(marker) && marker>0 && marker<=clip.durationSeconds+.0001
+        : target.operation==='push'
+        ? clip.role==='interact.door.push' && clip.social?.doorDistanceMeters>0 &&
+          Array.isArray(clip.social.doorPushSeconds) && clip.social.doorPushSeconds.length===2 &&
+          clip.social.doorPushSeconds.every(timed) && clip.social.doorPushSeconds[0]<clip.social.doorPushSeconds[1]
         : Object.hasOwn(approved,target.operation) && approved[target.operation]===clip.role &&
           Number.isFinite(clip.social?.seatHeightMeters) && clip.social.seatHeightMeters>0 &&
           Array.isArray(clip.social.seatPelvis) && clip.social.seatPelvis.length===3 &&

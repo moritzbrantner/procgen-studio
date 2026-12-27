@@ -1,5 +1,5 @@
 import {assemble} from './motion/resources.mjs';
-import {machine,machinePanel,mechanisms} from './stock-mechanisms.mjs';
+import {doorContact,machine,machinePanel,mechanisms} from './stock-mechanisms.mjs';
 import {contactSurface} from './motion/fixture.mjs';
 import { motionPanel } from './stock-motion.mjs';
 import { roomControls, slidingPanels } from './stock-rooms.mjs';
@@ -221,10 +221,11 @@ const routes = districts.flatMap(district=>district.stops.filter(stop=>stop.key!
 const preview = {
   stage, routes, release:dispose, save:download,
   restoreSummary() { $('stats').textContent = summary; },
-  async fixture(key,surface) {
+  async fixture(key,surface,operation) {
     const {part,box} = contactSurface(parts,key,surface);
     const {scene} = await loadModel(part.levels[0],false);
-    return {root:scene,surface:new THREE.Box3(new THREE.Vector3(...box.min),new THREE.Vector3(...box.max))};
+    const target = operation==='push' ? doorContact(key,scene) : {root:scene};
+    return {...target,surface:new THREE.Box3(new THREE.Vector3(...box.min),new THREE.Vector3(...box.max))};
   },
   async load(route) {
     const district = districts.find(item=>item.key===route.scene);

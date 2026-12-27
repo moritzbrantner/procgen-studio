@@ -326,3 +326,33 @@ Run `bun test/stock-travel.integration.mjs /work/motion` on both stock
 exports to check direction, acquired support, the rotating deck and an
 11 metre position change. Run `bun test/stock-travel.browser.mjs /work/Workshop.html`
 to include the rendered slope, steps, ledge and guard transition.
+
+### Approach a chair and reach for a handle
+
+Choose Locksmith, Sit_Chair_Enter and Use furniture. Enable Walk in, sit and
+leave. The half-stride approach and turn lead into the entry, seated loop,
+exit and a step away. Scrub to 3 seconds. Adjust the height or shift the
+chair. Interrupt before sitting reverses the action before contact. Block
+exit holds the seated clip. Interruptions and clearance switches are replay
+inputs, so changing one rebuilds the whole take at the current time.
+
+The chair uses its seat collision box and the linked social clips. For
+another fit, select the matching loop in the entry's `next` and name the
+same loop in the exit's `startsFrom`. Use the same part for all three.
+Supply the tool's optional `rest` with a pelvis-relative offset in metres
+and a second grip in tool space for a horizontal handle along local Y.
+The original socket owns the only copy. Check hand clearance on the lap
+and the apron as well as marker distances.
+
+Choose Door_Push and enable Use furniture. The camera moves around to
+the actor's side. The working hand carries the tool while the free palm
+reaches the fixed handle over the authored push interval. Toggle Mirror
+door and try a small offset. For another door, associate the part with a
+hinge in mechanisms.json and author its handle on the moving leaf. The
+separate Hinged door inspection checks the sweep. The contact inspection
+keeps it closed. Neither grants passage.
+
+Run `bun test/stock-chair.integration.mjs /work/motion /work/kit` and
+`bun test/stock-contact.integration.mjs /work/motion /work/kit` after
+re-exporting. The checks include all garment levels, moving supports,
+interruptions, both hinge sides and the return to the original socket.

@@ -1,3 +1,5 @@
+import {loadStock} from './stock-fixture.mjs';
+import {doorContact} from '../projects/geometry/stock-mechanisms.mjs';
 import {expression} from '../projects/geometry/motion/expression.ts';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
@@ -13,6 +15,8 @@ globalThis.createImageBitmap=async()=>({width:1,height:1});
 const [library,kit] = process.argv.slice(2);
 const {models} = await Bun.file(join(library,'index.json')).json();
 const {parts} = await Bun.file(join(kit,'parts.json')).json();
+globalThis.ProgressEvent ??= class {};
+let holds=0;
 let checks=0, transfers=0, rejected=0;
 for(const {role,name,levels} of models.filter(m=>m.role)){
   for(const enabled of [false,true]) for(const level of levels){
@@ -43,6 +47,32 @@ for(const {role,name,levels} of models.filter(m=>m.role)){
       const {box}=contactSurface(parts,b.part,b.surface);
       const fixture={root:new Group(),surface:new Box3(new Vector3(...box.min),new Vector3(...box.max))};
       action=mixer.clipAction(animations.find(a=>a.name===clip.name)).play();
+      if (b.operation==='push') {
+        Object.assign(fixture,doorContact(b.part,await loadStock(kit,parts,b.part)));
+        const at=node=>node.getWorldPosition(new Vector3());
+        const [start,end]=clip.social.doorPushSeconds;
+        for (const mirror of [false,true]) for (const shift of [-.04,0,.04]){
+          const settings={mirror,shift,blocked:false,cancel:false,moving:false,height:1};
+          for(let i=0;i<=36;i++){
+            const t=i/60;
+            const state=solver.sampleAt(clip,fixture,t,settings);
+            assert.ok(!state.startsWith('Unavailable'),[mirror,shift,t,state].join(' '));
+            if(t>=start && t<=end) {
+              const palm=at(scene.getObjectByName('hand_l')).lerp(at(scene.getObjectByName('middle_01_l')),.78);
+              assert.ok(palm.distanceTo(at(fixture.handle))<.002);
+              assert.ok(Math.abs(at(fixture.handle).x-(mirror ? .1 : .24)*role.height-shift)<1e-5);
+              holds++;
+            }
+            assert.equal(tool.parent,hand);
+          }
+          assert.match(solver.sampleAt(clip,fixture,start,{...settings,blocked:true}),/blocked/);
+          assert.match(solver.sampleAt(clip,fixture,end,{...settings,shift:.5}),/out of reach/);
+        }
+        solver.restore();
+        movement.clear();
+        action.stop();
+        continue;
+      }
       const place=b.operation==='place';
       const event=clip.markers?.[b.marker];
       const duration=place?4*event:clip.durationSeconds;
@@ -85,5 +115,5 @@ for(const {role,name,levels} of models.filter(m=>m.role)){
     }
   }
 }
-assert.ok(checks>0 && transfers>0 && rejected>0);
-console.log({checks,transfers,rejected});
+assert.ok(holds>0 && checks>0 && transfers>0 && rejected>0);
+console.log({holds,checks,transfers,rejected});
