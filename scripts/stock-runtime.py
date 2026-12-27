@@ -7,6 +7,7 @@ import sys
 import tempfile
 import bpy
 sys.path.insert(0, str(Path(__file__).parent))
+import resident_expression
 from resident_motion import DEFAULT, annotations
 from mathutils import Vector
 
@@ -69,12 +70,7 @@ def resident(scene, level):
     keep = [obj for obj in scene.objects if obj.type != "MESH" or not obj.hide_render]
     for obj in keep:
         if obj.type == "MESH" and obj.data.shape_keys:
-            fitted = obj.shape_key_add(name="Fitted",from_mix=True)
-            coords = [v.co.copy() for v in fitted.data]
-            obj.shape_key_clear()
-            for v,co in zip(obj.data.vertices,coords,strict=True):
-                v.co = co
-            obj.data.update()
+            resident_expression.fit(obj, json.loads(scene.get("motionCorrectives", "[]")) if level == 0 else [])
         if obj.get("role"):
             obj["shape"] = "sphere" if obj["role"] == "hurt" else "box"
             obj["units"] = "m"
@@ -203,7 +199,7 @@ def export(src, folder, kind, level):
     target = folder/name
     bpy.ops.export_scene.gltf(filepath=str(target),export_format="GLB",use_selection=True,
         export_animations=character,export_animation_mode="NLA_TRACKS",export_force_sampling=True,
-        export_frame_range=False,export_morph=False,export_extras=True,export_attributes=True,
+        export_frame_range=False,export_morph=character and level==0,export_extras=True,export_attributes=True,
         export_skins=character,export_yup=True,export_tangents=True)
     data,doc = portable_glb(target)
     nodes, meshes = doc["nodes"],doc["meshes"]
@@ -217,6 +213,10 @@ def export(src, folder, kind, level):
     summary = {"path":name,"sha256":hashlib.sha256(data).hexdigest(),"bytes":len(data),
                "triangles":tris,"meshes":len(meshes),"instances":len(instances)}
     if character:
+        wanted = set(json.loads(scene.get("motionCorrectives", "[]"))) if level == 0 else set()
+        found = {key for m in meshes for key in m.get("extras", {}).get("targetNames", [])}
+        if wanted != found:
+            raise ValueError(f"Incorrect facial channels {found} expected {wanted}")
         clips = sorted(a["name"] for a in doc.get("animations",[]))
         guides = [n for n in nodes if n.get("extras",{}).get("role")]
         print("Skin and clips", [len(s["joints"]) for s in doc.get("skins",[])],clips,len(guides))

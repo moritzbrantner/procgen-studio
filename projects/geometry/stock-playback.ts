@@ -49,7 +49,7 @@ const windWindow = 10;
 const step = 1 / 60;
 
 // One transport lives for the selected asset, including while a replacement mesh loads.
-export function playbackControls(panel: HTMLElement, sample: (time: number) => void, render: () => void) {
+export function playbackControls(panel: HTMLElement, sample: (time: number, duration?: number) => void, render: () => void) {
   const play = panel.querySelector<HTMLButtonElement>('.play')!;
   const slider = panel.querySelector<HTMLInputElement>('.position')!;
   const seconds = panel.querySelector<HTMLInputElement>('.time input')!;
@@ -69,7 +69,7 @@ export function playbackControls(panel: HTMLElement, sample: (time: number) => v
     }
     slider.value = String(1000 * (t - windowStart) / (clock.duration ?? windWindow));
     seconds.value = String(clock.playing ? Number(t.toFixed(6)) : t);
-    sample(t);
+    sample(t,clock.duration);
   }
 
   function draw(now: number) {

@@ -285,3 +285,19 @@ Open Assemblies.html, select the enamel panel and follow the two branches from C
 Add another entry in [techniques.mjs](techniques.mjs) with stock settings and an ordered sequence of groups. Enable the bounds branch only for a solid object. The examples share the normal graph compiler and build cache. See the [producer's node reference](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#use-technique-nodes) for material and visibility constraints.
 
 For the Workshop texture check, include the examples in the kit configuration with family `Techniques`. Set roles to `["collision"]` for the panel and sleeve and `[]` for the reed. Build with the same paint profile as the Workshop and pass the examples' models directory as the final argument to `test/stock-workshop.browser.mjs`. The test compares decoded PNGs for the panel and sleeve with the active texture canvases and checks that the inspector identifies node overrides.
+
+### Inspect a resident up close
+
+Choose **Idle_Loop**, pause, click **Inspect face** and enable **Small movements**.
+Scrub to 32% to close the lids. Aim behind the shoulders to release the head or
+choose **Alternate sides** to scan. Compare the same phase at each garment level.
+Only the closest level includes face shapes. Hand placement runs after the
+breath and finger adjustments. Full-body attacks keep their original tracks.
+
+For another resident using the same fitted head, list the desired subset of
+`Blink` and `BrowRaise` in `correctives` in the resident recipe. Omit the list
+to skip them. Rebuild the library, inspect the shape keys on the face, export
+and repack. The lid fit uses the common eye mesh and the original heavy lid
+sculpt. Check closure on each new head. Run `bun test/stock-support.browser.mjs
+/work/Workshop.html` and `bun test/stock-contact.integration.mjs /work/motion
+/work/kit` to check the face and both sides of the tool transfer.

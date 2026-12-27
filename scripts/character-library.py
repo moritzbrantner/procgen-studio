@@ -9,6 +9,7 @@ import tempfile
 
 import bpy
 sys.path.insert(0, str(Path(__file__).parent))
+import resident_expression
 from resident_motion import DEFAULT, annotate, select_motion, transition
 from mathutils import Matrix, Quaternion, Vector
 
@@ -303,6 +304,10 @@ def assemble(row):
     for obj in body.all_objects:
         if obj.type == "MESH" and obj.name not in hidden:
             group.objects.link(obj)
+            if obj.name == "Eyebrows" and row.get("correctives"):
+                # The brow and lash texture is an untinted mask.
+                for mat in obj.data.materials:
+                    dye(mat, palette[row.get("hairTint", "walnut")])
             skin.append(obj)
     if row.get("hair"):
         for obj in collection("textured-hair-kit", "hair." + row["hair"], fit).all_objects:
@@ -312,6 +317,7 @@ def assemble(row):
                     dye(mat, palette[row.get("hairTint", "walnut")])
                 skin.append(obj)
     morphs(host, appearance, skin, row["controls"])
+    resident_expression.author(bpy.context.scene, skin, row.get("correctives", []))
     contacts(rig, group)
     if row.get("attachment"):
         attach(row["attachment"], release, rig, nodes, group)
