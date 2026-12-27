@@ -345,3 +345,9 @@ Place a **Surface and mesh techniques** node on the display branch. Split solid 
 Use the [fitted travel inspection](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#check-fitted-travel) to compare a walk on a stationary floor and a rotating deck. Carry targets and measured support points in deck coordinates. Measure drift only during held intervals and report how much of the walk they cover. A split stair or a missing ledge should release the foot.
 
 **Check** each direction on both body fits before adding a new gait.
+
+## Carry a tool while using furniture
+
+[Inspect the Locksmith](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/README.md#approach-a-chair-and-reach-for-a-handle) at the chair and door. Give one socket ownership of the tool and bring the supporting hand to a target in tool space. The contact interval belongs to the role. The handle belongs to the leaf.
+
+**Check** that reversing before seat contact leaves the actor standing and blocking the exit keeps the actor seated. Measure the second palm on the actual tool. Mirror the door and move it out of reach to expose stale world targets.

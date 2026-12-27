@@ -14,6 +14,13 @@ export function mechanisms(parts) {
   });
 }
 
+export function doorContact(key,part) {
+  const rig=catalog.find(c=>c.type==='hinge' && c.stock.includes(key));
+  if (!rig) throw new Error('No hinged assembly for '+key);
+  const {scene}=panelDoor(rig,part);
+  return {root:scene,handle:scene.getObjectByName('Handle target')};
+}
+
 function panelDoor(rig,part) {
   const scene = new Group(), leaf = new Group();
   leaf.name = 'Hinge';

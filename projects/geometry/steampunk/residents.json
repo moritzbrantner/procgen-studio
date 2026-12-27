@@ -3,12 +3,14 @@
     "name": "Locksmith", "fit": "male", "height": 1.035, "hair": "short-coils",
     "garments": { "peasant.shirt": "woad", "peasant.trousers": "charcoal", "peasant.boots": "walnut", "leather.apron": "saddle" },
     "controls": { "frame": 0.69, "shoulderWidth": 0.63, "faceWidth": 0.71, "eyeSize": 0.48, "age.middle": 0.72 },
-    "attachment": { "item": "equipment.tool.hammer", "socket": "hand_r.weapon", "grip": "Grip_Weapon_R" },
+    "attachment": { "item": "equipment.tool.hammer", "socket": "hand_r.weapon", "grip": "Grip_Weapon_R",
+      "rest": { "pelvisOffset": [-0.105, 0.255, 0.34], "secondGrip": [0, 0.165, 0] } },
     "overlays": { "Carry_Hang_Walk_Loop": ["clavicle_r", "clavicle_l"] },
     "bindings": {
       "Sit_Chair_Enter": { "part": "household-chair", "surface": "seat-frame-box", "operation": "sit", "reach": 0.12 },
       "Sit_Chair_Loop": { "part": "household-chair", "surface": "seat-frame-box", "operation": "seated", "reach": 0.12 },
       "Sit_Chair_Exit": { "part": "household-chair", "surface": "seat-frame-box", "operation": "stand", "reach": 0.12 },
+      "Door_Push": { "part": "door", "operation": "push", "reach": 0.18 },
       "Hammer_Set_Down": { "part": "household-table", "operation": "place", "marker": "Place tool", "reach": 0.18 }
     },
     "firstLevel": { "leather.apron": 1 },

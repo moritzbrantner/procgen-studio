@@ -3,14 +3,15 @@ import {aim,knee,rotate} from './placement.ts';
 import {soles} from './support.ts';
 
 export type Binding = {
-  part:string; surface?:string; operation:'sit'|'stand'|'seated'|'place'; reach:number; marker?:string;
+  part:string; surface?:string; operation:'push'|'sit'|'stand'|'seated'|'place'; reach:number; marker?:string;
 };
 export type BoundAction = {
   binding:Binding; markers?:Record<string,number>; durationSeconds:number;
-  social?:{seatPelvis:[number,number,number]; seatHeightMeters:number; seatedSeconds?:number; standSeconds?:number};
+  social?:{doorDistanceMeters?:number;doorPushSeconds?:[number,number];seatPelvis:[number,number,number]; seatHeightMeters:number; seatedSeconds?:number; standSeconds?:number};
 };
-export type Fixture = {root:Object3D; surface:Box3};
-export type Settings = {shift:number; height:number; blocked:boolean; cancel:boolean; moving:boolean};
+export type Rest = {pelvisOffset:[number,number,number];secondGrip:[number,number,number]};
+export type Fixture = {root:Object3D; surface:Box3; handle?:Object3D};
+export type Settings = {shift:number; height:number; blocked:boolean; cancel:boolean; moving:boolean; mirror?:boolean};
 const smooth = (t:number) => {const a=Math.min(1,Math.max(0,t));return a*a*(3-2*a);};
 const at = (bone:Object3D) => bone.getWorldPosition(new Vector3());
 const turn = (bone:Object3D) => bone.getWorldQuaternion(new Quaternion());
@@ -48,7 +49,7 @@ function reach(first:Object3D, middle:Object3D, last:Object3D, target:Vector3, r
 export function fitting(actor:Object3D, item:string, scale:number, sample:(t:number,elapsed?:number)=>void, idle:()=>void) {
   const bone = (name:string) => actor.getObjectByName(name)!;
   const pelvis = bone('pelvis');
-  const tool = bone(PropertyBinding.sanitizeNodeName(item.replace(/^equipment\./,'')));
+  const tool = item ? bone(PropertyBinding.sanitizeNodeName(item.replace(/^equipment\./,''))) : undefined;
   const parent = tool?.parent;
   tool?.updateMatrix();
   const grip = tool?.matrix.clone();
@@ -82,8 +83,42 @@ export function fitting(actor:Object3D, item:string, scale:number, sample:(t:num
     }
     return true;
   }
+  function palm() {
+    return at(bone('hand_l')).lerp(at(bone('middle_01_l')),.78);
+  }
+  function push(action:BoundAction,fixture:Fixture,t:number,settings:Settings) {
+    const {root,handle}=fixture;
+    const {doorDistanceMeters,doorPushSeconds}=action.social!;
+    if (!handle || !doorDistanceMeters || !doorPushSeconds) throw new Error('Missing door contact');
+    const [start,end]=doorPushSeconds;
+    root.rotation.y=Math.PI;
+    root.scale.x=settings.mirror ? -1 : 1;
+    root.position.set(0,0,0);
+    const local=at(handle);
+    const x=(settings.mirror ? .1 : .24)*scale+settings.shift;
+    root.position.set(x-local.x,0,doorDistanceMeters*scale-local.z);
+    const goal=at(handle);
+    function reject(reason:string) { restore(); idle(); return 'Unavailable · '+reason; }
+    if (settings.blocked) return reject('blocked approach');
+    if (Math.abs(settings.shift)>action.binding.reach) return reject('out of reach');
+    sample(t,t);
+    const weight=smooth(Math.min(t/start,(action.durationSeconds-t)/(action.durationSeconds-end)));
+    // Keep the tool in its original socket and reach with the free palm.
+    for (const side of ['r','l']) {
+      const arm=bone('upperarm_'+side), forearm=bone('lowerarm_'+side), hand=bone('hand_'+side);
+      const q=turn(hand);
+      const target = side==='l' ? at(hand).add(goal.clone().sub(palm()).multiplyScalar(weight))
+        : new Vector3(-.31,1.05,.015).multiplyScalar(scale);
+      for (const node of [arm,forearm,hand]) remember(node);
+      if (!reach(arm,forearm,hand,target,q)) return reject('wrist reach');
+    }
+    const error = palm().distanceTo(goal);
+    if (weight===1 && error>.002) return reject('palm mismatch');
+    return (weight===1?'Holding':'Reaching')+' · '+(error*100).toFixed(1)+' cm to handle';
+  }
   function solve(action:BoundAction, fixture:Fixture, t:number, settings:Settings) {
     restore();
+    if (action.binding.operation==='push') return push(action,fixture,t,settings);
     const {root,surface} = fixture;
     const {binding,social} = action;
     const event = action.markers?.[binding.marker ?? ''];
@@ -177,5 +212,25 @@ export function fitting(actor:Object3D, item:string, scale:number, sample:(t:num
     }
     return solve(action,fixture,t,settings);
   }
-  return {sampleAt,restore};
+  // The working grip owns the whole object. Bring the free palm to its
+  // handle only after the working arm has placed the tool above the lap.
+  function cradle(weight:number,rest:Rest) {
+    if (!tool) return false;
+    const goal = at(pelvis).add(new Vector3(...rest.pelvisOffset).multiplyScalar(scale));
+    const orientation = new Quaternion().setFromAxisAngle(new Vector3(0,0,1),-Math.PI/2);
+    const delta = orientation.multiply(turn(tool).invert());
+    for (const side of ['r','l']) {
+      const arm=bone('upperarm_'+side), forearm=bone('lowerarm_'+side), hand=bone('hand_'+side);
+      const q=turn(hand);
+      const target = side==='r'
+        ? goal.clone().add(at(hand).sub(at(tool)).applyQuaternion(delta))
+        : tool.localToWorld(new Vector3(...rest.secondGrip)).sub(at(bone('middle_01_l')).sub(at(hand)).multiplyScalar(.78));
+      if (side==='r') q.slerp(delta.clone().multiply(q),weight);
+      const end=at(hand).lerp(target,weight);
+      for (const node of [arm,forearm,hand]) remember(node);
+      if (!reach(arm,forearm,hand,end,q)) return false;
+    }
+    return true;
+  }
+  return {sampleAt,restore,cradle};
 }

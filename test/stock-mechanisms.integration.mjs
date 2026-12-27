@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {loadStock} from './stock-fixture.mjs';
 import {Box3,Vector3} from 'three';
 import {machine,mechanisms} from '../projects/geometry/stock-mechanisms.mjs';
 import {hinge} from '../projects/geometry/motion/mechanism.ts';
@@ -11,16 +11,7 @@ globalThis.ProgressEvent ??= class {};
 const dir=process.argv[2];
 const {parts}=await Bun.file(join(dir,'parts.json')).json();
 const contacts=JSON.stringify(parts.map(p=>p.contacts));
-async function load(key){
-  const level=parts.find(p=>p.key===key).levels[0];
-  const model=await Bun.file(join(dir,level.path)).json();
-  for(const entry of [...model.buffers,...model.images]){
-    const {path}=level.resources.find(r=>r.uri===entry.uri);
-    const file=await Bun.file(join(dir,path)).arrayBuffer();
-    entry.uri='data:application/octet-stream;base64,'+Buffer.from(file).toString('base64');
-  }
-  return (await new GLTFLoader().parseAsync(model,'')).scene;
-}
+const load=key=>loadStock(dir,parts,key);
 
 // Recover the outer corners of the rectangular teeth from the loaded geometry.
 // Test each tooth against its neighbours using the separating axis theorem.
