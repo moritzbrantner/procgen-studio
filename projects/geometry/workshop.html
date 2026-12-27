@@ -36,6 +36,7 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
 .motion select{max-width:100%}
 .motion .steps{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .motion small{color:#b4c6be}
+.station,.knobs{display:grid;gap:8px}.station output{color:#ffce93;font-size:13px}.knobs label{display:flex;align-items:center;gap:6px}.knobs input[type=range]{width:120px}
 .motion .guides{display:grid;gap:10px}
 .motion .guides label,.motion .rate{display:flex;gap:6px;align-items:center}
 .motion .rate{justify-content:space-between}
@@ -114,6 +115,17 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
       <option value="1" selected>1×</option><option value="2">2×</option>
     </select></label>
     <label><input type="checkbox"> Reverse</label>
+  </div>
+  <div class="station" hidden>
+    <label><input class="use" type="checkbox"> Use furniture</label>
+    <div class="knobs" hidden>
+      <label>Height (cm) <input class="height" aria-label="Furniture height in cm" type="range"></label>
+      <label>Offset (cm) <input class="shift" aria-label="Furniture offset in cm" type="range" min="-30" max="30" value="0"></label>
+      <label><input type="checkbox" class="moving"> Moving surface</label>
+      <label><input type="checkbox" class="blocked"> Block approach</label>
+      <label><input type="checkbox" class="cancel"> Cancel pickup</label>
+    </div>
+    <output></output>
   </div>
   <div class="guides"></div>
 </div>

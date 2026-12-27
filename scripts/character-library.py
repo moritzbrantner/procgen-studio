@@ -318,6 +318,21 @@ def assemble(row):
     selection = list(row.get("motions", DEFAULT))
     for spec in row.get("transitions", []):
         selection.append(transition(bpy.context.scene, rig, spec).name)
+    for name, roots in row.get("overlays", {}).items():
+        if name not in selection or not roots:
+            raise ValueError("Missing overlay action or joints " + name)
+        mask = rig.data.collections.new("Overlay " + name)
+        for root in roots:
+            bone = rig.data.bones[root]
+            for member in [bone, *bone.children_recursive]:
+                mask.assign(member)
+        bpy.data.actions[name]["motionMask"] = mask.name
+    for name, binding in row.get("bindings", {}).items():
+        if name not in selection:
+            raise ValueError("Missing contact action " + name)
+        action = bpy.data.actions[name]
+        action["motionBinding"] = json.dumps(binding)
+        action["reachMeters"] = binding["reach"]
     bpy.context.scene["motionSelection"] = json.dumps(selection)
     bpy.context.scene["motionAttachment"] = json.dumps(row.get("attachment"))
     if "Walk_Loop" in row.get("motions", DEFAULT):

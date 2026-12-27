@@ -4,6 +4,13 @@
     "garments": { "peasant.shirt": "woad", "peasant.trousers": "charcoal", "peasant.boots": "walnut", "leather.apron": "saddle" },
     "controls": { "frame": 0.69, "shoulderWidth": 0.63, "faceWidth": 0.71, "eyeSize": 0.48, "age.middle": 0.72 },
     "attachment": { "item": "equipment.tool.hammer", "socket": "hand_r.weapon", "grip": "Grip_Weapon_R" },
+    "overlays": { "Carry_Hang_Walk_Loop": ["clavicle_r", "clavicle_l"] },
+    "bindings": {
+      "Sit_Chair_Enter": { "part": "household-chair", "surface": "seat-frame-box", "operation": "sit", "reach": 0.12 },
+      "Sit_Chair_Loop": { "part": "household-chair", "surface": "seat-frame-box", "operation": "seated", "reach": 0.12 },
+      "Sit_Chair_Exit": { "part": "household-chair", "surface": "seat-frame-box", "operation": "stand", "reach": 0.12 },
+      "Hammer_Set_Down": { "part": "household-table", "operation": "place", "marker": "Place tool", "reach": 0.18 }
+    },
     "firstLevel": { "leather.apron": 1 },
     "motions": ["Idle_Loop", "Walk_Loop", "Sword_Idle", "Walk_Start", "Walk_Stop", "Turn_Left", "Turn_Right",
       "Walk_Bwd_Loop", "Walk_Strafe_Left_Loop", "Walk_Strafe_Right_Loop", "Run_Fwd_Loop", "Jump_Land",
@@ -28,6 +35,7 @@
       { "name": "Guard_Exit", "from": "Sword_Idle", "to": "Idle_Loop", "frames": 12,
         "arc": { "upperarm_r": ["Z", -8] } }
     ],
+    "overlays": { "Sword_Idle": ["spine_02"] },
     "clip": "Sword_Idle", "budget": 15000
   }
 ]

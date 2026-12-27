@@ -25,11 +25,11 @@ export function knee(hip:Vector3, bend:Vector3, foot:Vector3, target:Vector3) {
     .addScaledVector(pole.normalize(),Math.sqrt(Math.max(0,upper*upper-along*along)));
 }
 
-function rotate(bone:Object3D, world:Quaternion) {
+export function rotate(bone:Object3D, world:Quaternion) {
   const parent = bone.parent!.getWorldQuaternion(new Quaternion());
   bone.quaternion.copy(parent.invert().multiply(world));
 }
-function aim(bone:Object3D, child:Object3D, destination:Vector3) {
+export function aim(bone:Object3D, child:Object3D, destination:Vector3) {
   const origin = bone.getWorldPosition(new Vector3());
   const a = child.getWorldPosition(new Vector3()).sub(origin).normalize();
   const b = destination.clone().sub(origin).normalize();

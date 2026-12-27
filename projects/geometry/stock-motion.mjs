@@ -1,3 +1,5 @@
+import { station } from './motion/station.ts';
+import { overlayClips, orientBoundary } from './motion/overlay.ts';
 import { review, soles } from './motion/support.ts';
 import { liveMotion } from './motion/live.ts';
 import * as THREE from 'three';
@@ -57,17 +59,38 @@ function bindLevel(root,animations,resident) {
   const clips = new Map(animations.map(clip => [clip.name,clip]));
   if (!clips.size || animations.some(clip => !(clip.duration>0))) throw new Error('Missing motion clips');
   const mixer = new THREE.AnimationMixer(root);
-  let action;
+  let action, base, orient;
+  const overlays = new Map();
   return {
-    clips, groups:guides(root), points:soles(root),
-    select(name) {
+    root, clips, groups:guides(root), points:soles(root),
+    select(name,mask) {
+      base?.stop();
+      base = undefined;
       action?.stop();
-      action = mixer.clipAction(clips.get(name)).reset().play();
+      let pose = clips.get(name);
+      orient = mask && orientBoundary(root,pose,mask);
+      if (mask) {
+        if (!overlays.has(name)) overlays.set(name,overlayClips(clips.get('Walk_Loop'),pose,mask));
+        const [walk,upper] = overlays.get(name);
+        base = mixer.clipAction(walk).reset().play();
+        pose = upper;
+      }
+      action = mixer.clipAction(pose).reset().play();
+    },
+    idle() {
+      const idle = mixer.clipAction(clips.get('Idle_Loop'));
+      action.enabled = false;
+      idle.reset().play();
+      mixer.update(0);
+      idle.stop();
+      action.enabled = true;
     },
     sample(seconds) {
       // Direct sampling also permits inspecting the final pose at exactly duration.
       action.time = seconds;
+      if (base) base.time = seconds % base.getClip().duration;
       mixer.update(0);
+      orient?.(seconds);
     },
     dispose() {
       mixer.stopAllAction();
@@ -85,16 +108,32 @@ export function motionPanel(aside,part,root,animations,render,options) {
   const clip = find('[aria-label="Animation clip"]');
   const wind = find('.wind input');
   const toggles = new Map();
+  const overlay = document.createElement('input');
+  overlay.type = 'checkbox';
+  const label = document.createElement('label');
+  label.append(overlay,' Overlay on walk');
+  label.hidden = true;
+  clip.after(label);
+  const descriptor = () => part.role?.clips.find(c=>c.name===clip.value);
+  const mask = () => overlay.checked ? descriptor()?.overlay : undefined;
+  overlay.onchange = () => {
+    level.select(clip.value,mask());
+    controls.seek(controls.currentTime());
+  };
   let level = bindLevel(root,animations,resident);
-  let inspection;
+  let inspection, contacts;
   const controls = playbackControls(panel,t => {
-    level.sample(t,wind.valueAsNumber/100);
+    if (!contacts?.draw(t)) level.sample(t,wind.valueAsNumber/100);
     inspection?.update(t,level.clips.get(clip.value).duration);
   },render);
   if (resident && part.role) {
+    contacts = station(panel,options,part.role,controls);
     inspection = review(panel,options.stage.scene,part.role,controls.seek,render);
   }
   function selectClip() {
+    overlay.checked = false;
+    label.hidden = !descriptor()?.overlay || !level.clips.has('Walk_Loop');
+    contacts?.choose(level,descriptor(),level.clips.get(clip.value).duration);
     level.select(clip.value);
     inspection?.choose(level,clip.value,level.clips.get(clip.value).duration);
     controls.select(level.clips.get(clip.value).duration);
@@ -132,6 +171,8 @@ export function motionPanel(aside,part,root,animations,render,options) {
     open.textContent = 'Live motion';
     open.onclick = () => {
       controls.freeze();
+      contacts?.restore();
+      contacts?.visible(false);
       panel.hidden = true;
       inspection?.visible(false);
       live = liveMotion(aside,part,root,animations,options,()=>{
@@ -139,6 +180,8 @@ export function motionPanel(aside,part,root,animations,render,options) {
         live = undefined;
         options.restoreSummary();
         panel.hidden = false;
+        contacts?.visible(true);
+        contacts?.draw(controls.currentTime());
         inspection?.visible(true);
         render();
         open.focus();
@@ -157,11 +200,12 @@ export function motionPanel(aside,part,root,animations,render,options) {
           if (next.groups.get(role)?.length!==items.length) throw new Error('Missing '+role+' guides');
           showGuides(next,role);
         }
-        next.select(clip.value);
+        next.select(clip.value,mask());
         inspection?.choose(next,clip.value,next.clips.get(clip.value).duration);
         inspection?.visible(!live);
       }
-      next.sample(controls.currentTime(),wind.valueAsNumber/100);
+      if (descriptor()?.binding) contacts?.attach(next);
+      if (live || !contacts?.draw(controls.currentTime())) next.sample(controls.currentTime(),wind.valueAsNumber/100);
       inspection?.update(controls.currentTime(),next.clips.get(clip.value).duration);
       live?.replace(nextRoot,nextAnimations);
       root = nextRoot;
@@ -172,6 +216,7 @@ export function motionPanel(aside,part,root,animations,render,options) {
     get live() { return Boolean(live); },
     dispose() {
       live?.dispose();
+      contacts?.release();
       inspection?.dispose();
       controls.dispose();
       level.dispose?.();
