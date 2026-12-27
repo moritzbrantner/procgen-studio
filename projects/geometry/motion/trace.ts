@@ -1,9 +1,9 @@
 // Inputs are in metres, seconds and degrees from +Z. Equal timestamps keep insertion order.
 export type Point = { x: number; z: number };
-export type Action = 'walk' | 'guard' | 'stop';
+export type Action = keyof typeof clips;
 export type Cue = Point & { at: number; action: Action; speed: number; facing: number | null };
 export type Take = { origin: Point; cues: Cue[]; duration: number };
-export const clips = { walk: 'Walk_Loop', guard: 'Sword_Idle', stop: 'Idle_Loop' };
+export const clips = { walk: 'Walk_Loop', guard: 'Sword_Idle', stop: 'Idle_Loop', land:'Jump_Land' };
 export const frame = 1 / 60;
 export const maxSeconds = 30;
 
@@ -70,7 +70,7 @@ export function pose(trace: Trace, time: number) {
 }
 
 // Compose remaining contributions backwards so interrupting a fade preserves the outgoing mix.
-export function layers(trace: Trace, time: number, fade: number) {
+export function layers(trace: Trace, time: number, fade: number, guardFade = fade) {
   const result = [];
   let remaining = 1;
   for (let i = trace.changes.length - 1; i >= 0 && remaining > 0; i--) {
@@ -78,7 +78,8 @@ export function layers(trace: Trace, time: number, fade: number) {
     if (at > time) {
       continue;
     }
-    const weight = i && fade ? Math.min(1, (time - at) / fade) : 1;
+    const span = action==='guard' ? guardFade : fade;
+    const weight = i && span ? Math.min(1, (time - at) / span) : 1;
     if (weight > 0) {
       result.push({ action, age: time - at, weight: remaining * weight });
     }

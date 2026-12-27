@@ -20,7 +20,10 @@ export function contains(span: Interval, time: number) {
 
 // Resolve soles in the imported rest pose, before the first action is applied.
 // Offsets in glTF bone space can differ from the source Blender bone axes.
+const rest = new WeakMap<THREE.Object3D,Map<string,Landmark>>();
 export function soles(root: THREE.Object3D) {
+  const cached = rest.get(root);
+  if (cached) { return cached; }
   const points = new Map<string,Landmark>();
   for (const side of ['l','r']) {
     for (const [key,name] of [['heel','foot'],['ball','ball'],['toe','ball_leaf']] as const) {
@@ -32,6 +35,7 @@ export function soles(root: THREE.Object3D) {
       }
     }
   }
+  rest.set(root,points);
   return points;
 }
 

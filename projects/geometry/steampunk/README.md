@@ -212,7 +212,7 @@ On the metre grid, drag the gold ring or enter X and Z and press **Walk**. Facin
 
 Select a joint, socket or guide to follow its world position. During recording the trail samples display frames. Finished takes measure at 60 Hz. Each peak button jumps to the end of the largest displacement between consecutive samples. The guard step runs from just before the first guard input to one frame after it. The saved guard peak covers up to 0.4 seconds from that input. Guard blend measures time to full clip weight. A dash means that the take never reached full weight or had no guard. These are preview inputs and visual measurements. Games own movement acceptance, collision response, damage and guard timing.
 
-Choose a district entrance under **Ground** for a fixed exterior-to-interior path. This uses the same ground-floor points as the producer's crossing check. Run that check separately for collision evidence. The preview has no foot solver, stride adjustment or live collision controller.
+Choose a district entrance under **Ground** for a fixed exterior-to-interior path. This uses the same ground-floor points as the producer's crossing check. Run that check separately for collision evidence. The district preview has no live collision controller.
 
 Pack the example with the verified release library, runtime models and two district folders. Set PLAYWRIGHT_MODULE to the installed Playwright module if needed.
 
@@ -225,6 +225,15 @@ heavy --gpu bun test/stock-support.browser.mjs /work/Workshop.html
 heavy --gpu bun test/stock-live.browser.mjs /work/Workshop.html
 bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-71/layout.json
 bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-92/layout.json
+```
+
+Enable **Fitted movement** to compare the baseline on the left with travel-driven movement on the right, or turn off split view for just the fitted side. Each supported walk advances by accepted distance divided by the fitted stride. Steering eases into a turn. Use a fixed facing for lateral or backward steps. Increasing speed past twice the fitted walk speed selects a run where available. **Land** uses the actual landing clip when present. The watch has keyed guard entry and exit. It takes 300 ms to reach the guard pose even with a shorter requested fade.
+
+On the grid choose Level, Slope, Steps, Ledge or Moving deck. These are inspection surfaces. Lift, a missing or split surface and unreachable targets release support. The label shows active contacts. Export a take for the release reasons, unmarked frame count and peak drift within each uninterrupted lock. The step test has deliberately discontinuous surfaces. Trials that lose support can have fewer marked frames, so always read coverage with drift. Raw action inspection remains available for checking the original walk. The Studio solver currently corrects marked forward walk spans only.
+
+```sh
+bun test test/stock-travel.test.ts
+heavy --gpu bun test/stock-travel.browser.mjs /work/Workshop.html
 ```
 
 For another fitted resident, supply a matching entry in [residents.json](residents.json) or set STOCK_RESIDENTS to an alternate preset file. The packer reads the selected in-place clip descriptions from STOCK_LIBRARY and checks body, height, equipment socket and clip durations at each level. Without a matching preset or release library, the Workshop can still inspect GLBs. Live preview requires Idle_Loop, Walk_Loop and Sword_Idle. Without source descriptors it defaults to 1 m/s and looping playback.
