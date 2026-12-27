@@ -13,6 +13,9 @@ import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloa
 import { dependents, editFamily, expandFamilies, focusBranch, mergeBranch } from "../projects/geometry/family-document.mjs";
 import { AssemblyBrowser, useWorkspace, PreviewSettings, StudioCommands, usePictures, pictureLabel } from "./workspace";
 import { categoryColour, nodeFields, type Finish } from "./node-fields";
+import { useModuleEditor } from "./module-editor";
+import { layoutWorkflowEditorDocument } from "@moritzbrantner/workflow-editor/layout";
+import { adoptCompositions, expandModules, modularStock } from "../projects/geometry/modules.mjs";
 import { PreviewPane } from "./preview-pane";
 import { VariationsPanel } from "./variations-panel";
 
@@ -33,6 +36,7 @@ const { nodeKinds, nodeTemplates, upgradeDocument } = catalog;
 // producer still opens) and may review a document, returning messages to show when it is opened.
 const optional = catalog as {
   stockFinishes?: Finish[];
+  houseParts?: () => WorkflowEditorDocument;
   familyGraph?: (part: unknown) => WorkflowFile;
   knownKind?: (kind: string) => boolean;
   reviewDocument?: (document: WorkflowEditorDocument) => string[];
@@ -47,13 +51,17 @@ const messageFor = (error: unknown) => (error instanceof Error ? error.message :
 
 function parseProjectFile(text: string): WorkflowFile {
   const file = parseWorkflowEditorDocumentFile<WorkflowData, WorkflowData>(text);
-  const unsupported = file.document.nodes.find(
+  const loaded = optional.familyGraph ? adoptCompositions(file.document) : file.document;
+  const unsupported = loaded.nodes.find(
     (node) => !knownKind(node.kind),
   );
   if (unsupported) {
     throw new Error(`The ${project.catalogName} catalog does not have a node called ${unsupported.kind}.`);
   }
-  return { ...file, document: upgradeDocument(file.document) };
+  const document = upgradeDocument(loaded);
+  if (!optional.familyGraph) return { ...file, document };
+  expandModules(document);
+  return { ...file, document: modularStock(document, layoutWorkflowEditorDocument) };
 }
 
 function saveFile(file: WorkflowFile) {
@@ -175,7 +183,7 @@ function StudioEditor({
   const [revision, setRevision] = useState(0);
   const [families, setFamilies] = useState<FamilyLibrary | undefined>(linked);
   const workspace = useWorkspace(project.title, hosted && Boolean(families));
-  const pictures = usePictures(document);
+
   const [message, setMessage] = useState(
     hosted ? project.hostedHint : project.offlineHint,
   );
@@ -230,7 +238,11 @@ function StudioEditor({
   }
 
   const [trail, setTrail] = useState<string[]>([]);
-  const branch = focusBranch(document, trail.at(-1));
+  const modules = useModuleEditor({ document, setDocument, houseParts: optional.houseParts, templates: nodeTemplates, navigate, setError });
+  const branch = focusBranch(modules.scope, trail.at(-1));
+  const previewDocument = modules.preview?.document ?? document;
+  const previewId = (id: string) => modules.preview?.ids.get(id) ?? id;
+  const pictures = usePictures(previewDocument);
   const assembly = families?.assemblies.find(item => item.id === file.documentId);
   const dependency = assembly?.instances.find(item => item.id === (selectedNode?.id ?? trail.at(-1)))?.definition;
   const uses = dependency && families ? dependents(families, dependency) : [];
@@ -249,7 +261,7 @@ function StudioEditor({
   function applyEdits(scope: "local" | "shared", nextId = file.documentId, saveLibrary = false) {
     if (!families || !nextId) return;
     try {
-      const updated = editFamily(families, file.documentId, file.document, document, scope);
+      const updated = editFamily(families, file.documentId, expandModules(file.document).document, expandModules(document).document, scope);
       const note = scope === "shared" ? "Updated shared settings. Local overrides stay in place." : "Kept changes in this assembly.";
       showAssembly(updated, nextId, saveLibrary ? "Saved the linked library." : nextId === file.documentId ? note : "Opened " + nextId);
       if (saveLibrary) download(new Blob([JSON.stringify(updated)], { type: "application/json" }), "families.json");
@@ -262,6 +274,7 @@ function StudioEditor({
   function loadFile(restored: WorkflowFile, message: string) {
     restoreRef.current?.abort();
     pictures.clear();
+    modules.reset();
     setView("graph");
     setTrail([]);
     setFile(restored);
@@ -413,12 +426,14 @@ function StudioEditor({
   const running = outcome?.status === "running";
   const nodeViewer =
     viewer && project.nodeViewerAction && selectedNode && submitted === document
-      ? `${viewer}#node=${encodeURIComponent(selectedNode.id)}`
+      ? `${viewer}#node=${encodeURIComponent(previewId(selectedNode.id))}`
       : undefined;
   return (
     <div className="r077-shell" data-focus={focus || undefined}>
       {focus && <button className="r077-leave" type="button" onClick={() => workspace.setFocus(false)}>Exit focus · Esc</button>}
       {workspace.settings}
+      {modules.partList}
+      {modules.menus(branch.nodes.find(node => node.id === selectedNode?.id))}
       {families && <AssemblyBrowser assemblies={families.assemblies} definitions={families.definitions}
         current={file.documentId} onChoose={id => applyEdits("local", id)} />}
       <header className="r077-header">
@@ -436,9 +451,11 @@ function StudioEditor({
           onClick={event => {
             if (workspace.compact && event.target instanceof HTMLButtonElement) event.currentTarget.hidePopover();
           }}>
+          {modules.breadcrumbs}
+          {modules.picker}
           {trail.length > 0 && <button className="r077-crumb" type="button" onClick={() => navigate([])}>Whole assembly</button>}
           {trail.map((id, i) => <button className="r077-crumb" key={id} type="button" onClick={() => navigate(trail.slice(0,i+1))}
-            disabled={i === trail.length-1}>{document.nodes.find(n => n.id === id)?.label}</button>)}
+            disabled={i === trail.length-1}>{modules.scope.nodes.find(n => n.id === id)?.label}</button>)}
           {families && <>
             <button type="button" disabled={running || exchanging} popoverTarget="assembly-browser">Browse</button>
             <button type="button" onClick={() => applyEdits("local", file.documentId, true)}>Save library</button>
@@ -542,7 +559,7 @@ function StudioEditor({
         {hosted && (
           <VariationsPanel
             document={document}
-            templates={nodeTemplates}
+            templates={modules.palette}
             workflow={saved}
             busy={running || variationsBusy}
             onBusyChange={setVariationsBusy}
@@ -567,7 +584,7 @@ function StudioEditor({
           }}>{id}</button>)}
         </nav>
       )}
-      <section className="r077-canvas" aria-label={project.graphLabel} data-overview={branch.nodes.length > 4} data-view={focus ? "graph" : view}>
+      <section className="r077-canvas" onDoubleClickCapture={modules.doubleClick} aria-label={project.graphLabel} data-overview={branch.nodes.length > 4} data-view={focus ? "graph" : view}>
         <style>{branch.nodes.map(node => {
           const colour = categories.get(node.kind);
           if (!colour) return "";
@@ -587,10 +604,10 @@ function StudioEditor({
           } : undefined}
           formatExecutionLabel={snapshot => snapshot.outputSummary ?? "Preview"}
           renderExecutionDetails={({ node }) => {
-            const picture = pictures.current.get(node.id);
+            const picture = pictures.current.get(previewId(node.id));
             return picture ? <img src={picture.thumbnail} alt={"Last preview of " + node.label} /> : null;
           }}
-          nodeTemplates={nodeTemplates}
+          nodeTemplates={modules.palette}
           renderNodeTemplate={template => (
             <span className="r077-template" style={{borderColor: categories.get(template.kind)}} title={template.description || template.label}>
               <span className="sr-only">Add </span>
@@ -602,7 +619,7 @@ function StudioEditor({
             try {
               if (trail.some(id => branch.nodes.some(n => n.id === id) && !next.nodes.some(n => n.id === id)))
                 throw new Error("Return to the parent before deleting this branch.");
-              setDocument(mergeBranch(document, branch, next));
+              modules.change(mergeBranch(modules.scope, branch, next));
               setError(undefined);
             } catch (reason) { setError(messageFor(reason)); }
           }}
@@ -619,7 +636,7 @@ function StudioEditor({
           renderToolbarActions={({ selection }) => {
             const count = selection.nodeIds.length + selection.edgeIds.length + (selection.groupIds?.length ?? 0);
             const single = count === 1 && selectedNode;
-            const picture = single && pictures.current.get(single.id);
+            const picture = single && pictures.current.get(previewId(single.id));
             const finishId = single && branch.nodes.find(node => node.id === single.id)?.data?.finish;
             const finish = single && typeof finishId === "number" &&
               !branch.edges.some(edge => edge.targetNodeId === single.id && edge.targetPortId === "finish") &&
@@ -627,6 +644,7 @@ function StudioEditor({
             return (
               <div className="r077-selection" data-active={count > 0} role="group" aria-label="Current selection">
                 <span>{single ? single.label : count ? count + " selected" : "No selection"}</span>
+                {single && modules.controls(branch.nodes.find(node => node.id === single.id))}
                 {finish && <span className="r077-finish"><span style={{backgroundColor: finish.colour}} />{finish.name}</span>}
                 {picture && <button className="r077-picture" type="button" onClick={() => setView("preview")}>
                   <img src={picture.thumbnail} alt={"Preview " + single.label} />{pictureLabel(picture)}
@@ -651,7 +669,10 @@ function StudioEditor({
           showShortcutHint={false}
         />
         {view !== "graph" && (
-          <PreviewPane document={document} onPicture={pictures.record} selected={selectedNode} workflow={saved} onClose={() => setView("graph")} />
+          <PreviewPane key={JSON.stringify(modules.path)} document={previewDocument} onPicture={pictures.record}
+            selected={selectedNode && { ...selectedNode, id: previewId(selectedNode.id) }}
+            workflow={modules.preview ? () => buildWorkflowEditorDocumentFile(previewDocument) : saved}
+            onClose={() => setView("graph")} />
         )}
       </section>
     </div>

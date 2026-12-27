@@ -375,6 +375,23 @@ On an unshared host without heavy, run the viewer directly. The preview lays mes
 
 For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
 
+## Open and reuse a workflow node
+
+New Town House nodes show seven controls for the seed, dimensions, floors, windows and roof. Double-click **Town House** or select it and choose **Open parts** for the full graph. The first internal edit makes a local copy. Select a child and choose **Parameters** to expose an input in the parent inspector. The output node also appears here. Use **Root** or the breadcrumbs to return to a parent. **Parts** jumps to a subworkflow without having to locate it on the canvas.
+
+Use **Workflow node** in the selection bar for these operations.
+
+- **Make local** detaches the current instance immediately. **Clone workflow** adds an independent copy alongside it.
+- **Edit shared definition** edits linked instances in the open workflow and the matching browser template. Instance values that differ from the old default stay local. Previously downloaded files are independent snapshots.
+- **Save as reusable node** names a copy, links the current instance to it and saves it in this browser under **My workflows**. Use **Save workflow** for a portable copy containing the complete nested definition.
+- **Group upstream as workflow** wraps the selected output and its exclusively owned inputs. Wires from sources used elsewhere become input ports. For a hand-picked selection use **Compose**. **Unpack workflow** restores one level.
+
+The live Studio previews the part you select. An ordinary workflow node forwards the result node's outputs. A selection made with Compose keeps its distinct output ports and previews the first exported result. Open it to inspect individual outputs. Wires override exposed settings. Disconnect external wires before removing their ports.
+
+The [module adapter](modules.mjs) expands definitions for the geometry compiler, Blender and the preview session. It preserves the authored graph for saving and replay. Nesting is limited to 24 levels and 8,192 nodes including wrappers. Add another built-in by pairing a part graph with explicit input bindings, then check its output against the producer at the same settings. The Town House uses [the house list](house.list.json) and Blender's float32 window dimensions. Existing single-group houses keep their fast path through the producer until edited internally.
+
+The [library builder](steampunk/library.mjs) writes **House.html**, **House.workflow.json**, linked **Assemblies.html**, flat files under **graphs** and grouped copies under **modules**. It compares every migrated node, setting and connection against the source, including hit and collision branches. **Save library** preserves linked part settings. Save structural changes and new parameter interfaces with **Save workflow**.
+
 ## A house from its parts
 
 [House](house.workflow.json) builds a town house from fourteen nodes of the Geometry Nodes library alone. They are the parts Asset Tooling's Town House is made of ([the parts of a house](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#the-parts-of-a-house)): the one Town House node is those same groups wired together inside Blender, so for the same settings the graph's House and the one node give the same mesh. Asset Tooling's `test/blender/recipes/town-house-parts.test.ts` checks that.

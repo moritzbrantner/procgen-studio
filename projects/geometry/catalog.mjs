@@ -4,6 +4,9 @@
 // into palette templates, typed ports and inspector fields, reports interface drift in saved graphs, and builds the
 // request one node sends to runGeometryNodeGroup.
 
+import house from './house.list.json' with { type: 'json' };
+import { expandModules, isModule } from './modules.mjs';
+export { expandModules, isModule };
 export const listingSchema = 'geometry-nodes-library-v1';
 export const libraryKey = '$library';
 export const groupKindPrefix = 'geometry-nodes.group.';
@@ -493,14 +496,15 @@ export function groupRequest(group, node, inputs = {}, blenderVersion) {
 /** The catalog as the browser editor's module source (see src/author.mjs `catalogSource`). */
 export function geometryCatalogSource(catalog, catalogModule) {
   const embedded = JSON.stringify({ library: catalog.library, templates: catalog.templates, groups: catalog.groups, unsupported: catalog.unsupported });
-  return `import { graphFromList, catalogNotices, geometryConnectionErrors, groupKindPrefix, reviewGeometryDocument, upgradeGeometryDocument } from ${JSON.stringify(catalogModule)};
+  return `import { expandModules, isModule, graphFromList, catalogNotices, geometryConnectionErrors, groupKindPrefix, reviewGeometryDocument, upgradeGeometryDocument } from ${JSON.stringify(catalogModule)};
 const catalog = ${embedded};
 export const stockFinishes = ${JSON.stringify(catalog.finishes ?? [])};
+export const houseParts = () => graphFromList(${JSON.stringify(house)}, catalog).document;
 export const familyGraph = list => graphFromList(list, catalog);
 export const nodeTemplates = catalog.templates;
 export const nodeKinds = nodeTemplates.map(template => template.kind);
 // A saved group node whose group left the library still opens, so its drift can be reported with its values.
-export const knownKind = kind => nodeKinds.includes(kind) || kind.startsWith(groupKindPrefix);
+export const knownKind = kind => isModule({kind}) || nodeKinds.includes(kind) || kind.startsWith(groupKindPrefix);
 // The editor upgrades an opened document, then reviews the upgraded one: the review shows the upgrade's notices.
 const upgraded = new WeakMap();
 export const upgradeDocument = document => {
@@ -509,6 +513,7 @@ export const upgradeDocument = document => {
   return result.document;
 };
 export const reviewDocument = document => {
+  document = expandModules(document).document;
   const { errors, notices } = reviewGeometryDocument(document, catalog);
   return [...errors, ...geometryConnectionErrors(document, catalog), ...(upgraded.get(document) ?? []), ...notices, ...catalogNotices(catalog)];
 };`;

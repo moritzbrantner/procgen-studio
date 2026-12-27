@@ -117,8 +117,10 @@ export function editFamily(source, id, before, after, scope) {
     const node = current.get(instance.id), previous = old.get(instance.id);
     if (!node || !previous || node.kind !== previous.kind || node.label !== previous.label)
       throw new Error('Save renamed or replaced nodes as a standalone workflow first.');
-    instance.x = node.x;
-    instance.y = node.y;
+    // A module lays its members out in local coordinates. Merely opening it
+    // must not overwrite the original full-assembly layout.
+    if (previous.x !== node.x) instance.x = node.x;
+    if (previous.y !== node.y) instance.y = node.y;
     const shared = library.definitions[instance.definition];
     for (const key of Object.keys(node.data)) {
       if (key === '$library' || same(node.data[key], previous.data[key])) continue;
