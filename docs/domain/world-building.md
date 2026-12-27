@@ -51,9 +51,15 @@ Open the [Geometry Nodes adapter](https://github.com/moritzbrantner/procgen-stud
 
 **Check** identical inputs first. Compare actual transforms, geometry and materials, then vary one meaningful input with [Studio variations](https://github.com/moritzbrantner/procgen-studio/blob/main/src/variations.mjs). A changed filename proves nothing. If a node socket changed, review the group interface and reconnect affected links before replay.
 
+## Modify one instance or a shared workflow
+
+In [Studio's Geometry editor](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md#open-and-reuse-a-workflow-node), double-click a workflow node for local edits. Use **Workflow node → Edit shared definition** to update linked instances in the same file. **Parameters** exposes child settings on the parent. Studio owns these bindings and [expands the graph](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/modules.mjs) before the producer evaluates the groups.
+
+**Check** a linked pair and a local copy with different widths. Save and reopen the workflow, then preview a nested window. Run `bun test test/geometry-modules.test.mjs` and, with the Geometry browser prerequisites, `heavy --gpu bun test/modules.browser.mjs`.
+
 ## See what a node makes while changing its values
 
-In the [Geometry project](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md), **Show preview** draws the selected node beside the graph and makes it again when a value or a wire it depends on changes. Pin the last node of a chain to watch the result while editing a node before it. The first preview of a large group, such as Town House, builds its nodes for about half a minute; later changes take under a second. Asset Tooling's [preview session](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md) keeps the built nodes and owns the geometry.
+In the [Geometry project](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/README.md), **Split** draws the selected node beside the graph and makes it again when a value or a wire it depends on changes. Choose **Preview** for a larger model alongside its parameters, or **Graph** to stop preview work. [Studio](https://github.com/moritzbrantner/procgen-studio/blob/main/src/workspace.tsx) keeps panel preferences and favorites in the browser. Pin the last node of a chain to watch the result while editing a node before it. The first preview of a large group, such as Town House, builds its nodes for about half a minute; later changes take under a second. Asset Tooling's [preview session](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md) keeps the built nodes and owns the geometry.
 
 **Check** that a preview is not taken for the result: it has no receipt and no run ID. Use **Run workflow** for the verified output; for the same graph its files have the preview's bytes, which `bun test ./test/preview.integration.mjs` compares. If the pane shows an error, the picture is the last geometry that worked, not the current graph.
 

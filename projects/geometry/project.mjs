@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { expandModules, isModule, modularStock } from './modules.mjs';
 import { createBlendExchange } from './blend.mjs';
 import { buildAuthor } from '../../src/author.mjs';
 import { openProducers } from '../../src/producers.mjs';
@@ -59,12 +60,19 @@ export async function openProject(values, studio) {
   const out = resolve(values.out ?? join(studio, 'artifacts/geometry'));
   // Asset Tooling's generation cache: an unchanged node is reused from here across runs.
   const cache = resolve(values['producer-cache'] ?? join(out, '.geometry-cache'));
-  const [persistence, compiler, core, runtime, producer] = await Promise.all([
-    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'), loadProducer(assets),
+  const [persistence, compiler, core, runtime, producer, layout] = await Promise.all([
+    load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'), loadProducer(assets), load(editor, 'layout'),
   ]);
   await mkdir(cache, { recursive: true });
   const listing = await producer.list({ cacheDirectory: cache });
-  const catalog = createGeometryCatalog(listing);
+  // Older or alternate producers may have no stock palette. Keep their numeric controls.
+  const source = join(assets, 'adapters/blender/geometry_nodes/stock.py');
+  let finishes = [];
+  if (await Bun.file(source).exists() && Bun.which('python3')) {
+    const read = Bun.spawnSync(['python3', '-I', join(import.meta.dir, 'stock-colours.py'), source]);
+    if (read.exitCode === 0 && read.stdout.length) finishes = JSON.parse(read.stdout.toString());
+  }
+  const catalog = createGeometryCatalog(listing, finishes);
   const templates = new Map(catalog.templates.map(template => [template.kind, template]));
   const groups = new Map(catalog.groups.map(group => [group.kind, group]));
   const blend = process.env.ASSET_TOOLING_BLENDER && createBlendExchange({ out, assets, catalog, bake, compile });
@@ -89,7 +97,7 @@ export async function openProject(values, studio) {
     const restored = persistence.restoreWorkflowEditorDocumentFile(file).document;
     if (restored.triggers?.length) throw new Error('Geometry workflows run on demand');
     // A graph saved before geometry ports had kinds is typed from the library, with a notice, like the editor does.
-    const upgrade = upgradeGeometryDocument(restored, catalog);
+    const upgrade = upgradeGeometryDocument(expandModules(restored).document, catalog);
     const nodes = new Map(upgrade.document.nodes.map(node => [node.id, node]));
     if (nodes.size !== upgrade.document.nodes.length) throw new Error('Duplicate geometry node ID');
     return { file, document: upgrade.document, nodes, notices: upgrade.notices };
@@ -155,10 +163,10 @@ export async function openProject(values, studio) {
         producer.check({ ...group, supported: true, diagnostics: [] }, groupRequest(group, node, connected));
       } catch (error) { throw new Error(`${name(node)}: ${error.message}`); }
     }
-    return { file: { ...file, document }, graph: compiler.compileWorkflowEditorDocument(document), notices: [...upgraded, ...review.notices] };
+    return { file: file.document.nodes.some(isModule) ? file : { ...file, document }, expanded: document, graph: compiler.compileWorkflowEditorDocument(document), notices: [...upgraded, ...review.notices] };
   }
 
-  async function bake({ file, graph, notices = [] }, id, notify = () => {}, { signal } = {}) {
+  async function bake({ file, expanded = file.document, graph, notices = [] }, id, notify = () => {}, { signal } = {}) {
     checkRunId(id);
     signal?.throwIfAborted();
     const stage = join(out, '.building-' + id), target = join(out, 'runs', id);
@@ -166,8 +174,8 @@ export async function openProject(values, studio) {
     await mkdir(join(stage, 'outputs'), { recursive: true });
     try {
       for (const notice of notices) notify('Library: ' + notice);
-      const order = new Map(file.document.nodes.map((node, index) => [node.id, index]));
-      const saved = new Map(file.document.nodes.map(node => [node.id, node]));
+      const order = new Map(expanded.nodes.map((node, index) => [node.id, index]));
+      const saved = new Map(expanded.nodes.map(node => [node.id, node]));
       const stem = nodeId => `${String(order.get(nodeId) + 1).padStart(2, '0')}-${nodeId.replace(/[^A-Za-z0-9_-]+/g, '-')}`;
       const records = new Map();
       const runner = runtime.createWorkflowRunner();
@@ -244,7 +252,7 @@ export async function openProject(values, studio) {
       signal?.throwIfAborted();
       if (result.status !== 'succeeded') throw new Error(result.error?.message ?? 'Geometry workflow failed');
       await rm(join(stage, 'nodes'), { recursive: true, force: true });
-      const nodes = file.document.nodes.filter(node => records.has(node.id)).map(node => records.get(node.id));
+      const nodes = expanded.nodes.filter(node => records.has(node.id)).map(node => records.get(node.id));
       const manifest = { schema: manifestSchema, library: catalog.library, blenderVersion: catalog.blenderVersion,
         producer: producer.identity, notices, nodes };
       await save(join(stage, 'geometry.json'), manifest);
@@ -369,6 +377,7 @@ export async function openProject(values, studio) {
 
   return {
     out, workflow: join(import.meta.dir, 'workflow.json'), maxDocumentBytes, supportsCancellation: true,
+    organize: document => modularStock(document, layout.layoutWorkflowEditorDocument),
     blend, author, compile, bake, completed, publish, metrics, catalog, geometrySources: producer.sources, notices: catalogNotices(catalog),
     ...(previewer ? { preview: previewer.preview, previews, previewViewer: buildGeometryPreviewViewer, closePreview: previewer.close } : {}),
   };

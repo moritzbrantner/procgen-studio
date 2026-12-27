@@ -31,8 +31,9 @@ export async function buildAuthor(config) {
         path === generatedPath ? { contents: config.catalogSource, loader: 'ts' } : undefined);
       build.onResolve({ filter: /^procgen:project$/ }, () => ({ path: 'presentation', namespace: 'procgen-project' }));
       build.onLoad({ filter: /.*/, namespace: 'procgen-project' }, () => ({ contents: 'export default ' + JSON.stringify(project), loader: 'js' }));
-      build.onResolve({ filter: /^@moritzbrantner\/workflow-editor\/(core|react|persistence)$/ },
+      build.onResolve({ filter: /^@moritzbrantner\/workflow-editor\/(core|react|persistence|layout)$/ },
         ({ path }) => ({ path: join(config.editor, 'dist', path.split('/').pop() + '.js') }));
+      build.onResolve({ filter: /^@moritzbrantner\/ui$/ }, ({ path }) => ({ path: Bun.resolveSync(path, config.editor) }));
       build.onResolve({ filter: /^(react|react-dom)(\/.*)?$/ }, ({ path }) => ({ path: require.resolve(path) }));
     } }],
   });

@@ -78,7 +78,13 @@ try {
   const sources = page.getByRole('region', { name: 'World assets' });
   const world = await sources.locator('.r077-template > span:not(.sr-only)').allTextContents();
   const operations = await page.getByRole('region', { name: 'Mesh operations' }).locator('.r077-template > span:not(.sr-only)').allTextContents();
-  assert.deepEqual([...groups, ...world, ...operations].sort(), project.catalog.groups.map(group => group.name).sort());
+  const otherGroups = [];
+  for (const name of ['Materials','Surface and mesh techniques']) {
+    const labels = await page.getByRole('region', {name,exact:true}).locator('.r077-template > span:not(.sr-only)').allTextContents();
+    assert.deepEqual(labels, project.catalog.templates.filter(t => t.category === name).map(t => t.label));
+    otherGroups.push(...labels);
+  }
+  assert.deepEqual([...groups, ...world, ...operations, ...otherGroups].sort(), project.catalog.groups.map(group => group.name).sort());
   // Each section shows the producer's steps of its kind, in the producer's order. A fixed list here went stale with
   // every group the library gained, so the sections are checked against the catalog and by one known member each.
   const section = name => project.catalog.templates.filter(item => item.category === name).map(item => item.label);
@@ -316,6 +322,7 @@ try {
   const spiralLink = page.getByRole('link', { name: 'Inspect the selected node in 3D: Spiral' });
   const spiralHref = await spiralLink.getAttribute('href');
   assert.ok(spiralHref.endsWith(`/runs/${id}/explore.html#node=spiral`), spiralHref);
+  await page.getByRole('button', {name:'Results',exact:true}).click();
   await page.getByText('Run events', { exact: false }).click();
   await shoot(page, 'geometry-studio-run.png');
 

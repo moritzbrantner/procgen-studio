@@ -56,7 +56,7 @@ export function createBlendExchange({ out, assets, catalog, bake, compile }) {
 
   const supported = new Set(catalog.groups.filter(g => ['stock','radial','techniques'].includes(g.family)).map(g => g.kind));
   async function write(compiled) {
-    const { nodes, edges } = compiled.file.document;
+    const { nodes, edges } = compiled.expanded ?? compiled.file.document;
     const native = nodes.some(n => n.id === 'display') && nodes.every(n => supported.has(n.kind));
     const run = await bake(compiled, crypto.randomUUID());
     return temporary(async dir => {
@@ -64,7 +64,7 @@ export function createBlendExchange({ out, assets, catalog, bake, compile }) {
       if (native) {
         const { finishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
         await finishStock(run, join(dir, 'models/model'));
-        await writeFile(join(dir, 'model.workflow.json'), JSON.stringify(compiled.file));
+        await writeFile(join(dir, 'model.workflow.json'), JSON.stringify({ ...compiled.file, document: { nodes, edges } }));
         await blender(stock, assets, join(dir, 'models'), result, dir);
       } else {
         const manifest = Bun.file(join(run, 'manifest.json'));

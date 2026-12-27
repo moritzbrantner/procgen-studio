@@ -4,6 +4,9 @@
 // into palette templates, typed ports and inspector fields, reports interface drift in saved graphs, and builds the
 // request one node sends to runGeometryNodeGroup.
 
+import house from './house.list.json' with { type: 'json' };
+import { expandModules, isModule } from './modules.mjs';
+export { expandModules, isModule };
 export const listingSchema = 'geometry-nodes-library-v1';
 export const libraryKey = '$library';
 export const groupKindPrefix = 'geometry-nodes.group.';
@@ -125,16 +128,25 @@ function port(socket) {
   };
 }
 
-function field(socket) {
+function vectorField(type) {
+  return type === 'VECTOR' ? { renderer: 'xyz' } : type === 'RGBA' ? { renderer: 'rgba' } : {};
+}
+
+function field(socket, family, finishes) {
   const kind = socketTypes[socket.type].field;
+  const finish = family === 'stock' && socket.name === 'Finish' && socket.type === 'INT' &&
+    finishes.length && socket.max === finishes.length - 1;
+  const advanced = ['Taper', 'Tile', 'Inset', 'Tolerance', 'Phase', 'Seed'].includes(socket.name);
   return {
-    path: socketKey(socket.name), label: socket.name, kind, required: true, section: 'Group inputs',
-    ...(['number', 'boolean'].includes(kind) ? { inlinePort: { direction: 'input', id: socketKey(socket.name) } } : {}),
+    path: socketKey(socket.name), label: socket.name, kind, required: true, section: advanced ? 'Advanced' : 'Group inputs',
+    ...vectorField(socket.type),
+    ...(finish ? { renderer: 'stockFinish' } : {}),
+    ...(!finish && ['number', 'boolean'].includes(kind) ? { inlinePort: { direction: 'input', id: socketKey(socket.name) } } : {}),
     ...(socket.type === 'INT' ? { integer: true } : {}),
     ...(socket.default === null || socket.default === undefined ? {} : { defaultValue: socket.default }),
     ...(kind === 'number' && Number.isFinite(socket.min) ? { min: socket.min } : {}),
     ...(kind === 'number' && Number.isFinite(socket.max) ? { max: socket.max } : {}),
-    description: [socket.description, socket.type === 'INT' ? 'A whole number.' : '',
+    description: finish ? 'Stock material before surface treatments.' : [socket.description, socket.type === 'INT' ? 'A whole number.' : '',
       socket.type === 'VECTOR' || socket.type === 'RGBA' ? `A list of ${Array.isArray(socket.default) ? socket.default.length : socket.type === 'RGBA' ? 4 : 3} numbers.` : ''].filter(Boolean).join(' '),
   };
 }
@@ -187,7 +199,7 @@ function checkListing(listing) {
  * and value nodes. A group the producer marks unsupported, or whose sockets Studio cannot type, is left out of the
  * palette and listed in `unsupported` with every diagnostic, so it is reported rather than dropped.
  */
-export function createGeometryCatalog(listing) {
+export function createGeometryCatalog(listing, finishes = []) {
   checkListing(listing);
   const library = { id: listing.library.id, version: listing.library.version, sha256: listing.library.sha256 };
   const templates = [];
@@ -208,7 +220,7 @@ export function createGeometryCatalog(listing) {
     templates.push({
       id: kind, kind, label: group.name, category: Object.hasOwn(familyCategories, group.family) ? familyCategories[group.family] : category, description: group.description, data,
       inputs: group.inputs.map(port), outputs: group.outputs.map(socket => port({ ...socket, direction: 'output' })),
-      inspectorFields: values.map(field),
+      inspectorFields: values.map(socket => field(socket, group.family, finishes)),
     });
     groups.push({ kind, family: group.family, name: group.name, inputs: group.inputs, outputs: group.outputs });
   }
@@ -229,12 +241,12 @@ export function createGeometryCatalog(listing) {
       id: valueKind(value.type), kind: valueKind(value.type), label: value.label, category: 'Values',
       description: `A ${badge} for one or more group inputs of that type.`, data: { value: value.defaultValue }, inputs: [],
       outputs: [{ id: 'value', label: value.label, type, badge }],
-      inspectorFields: [{ path: 'value', label: value.label, kind, required: true, defaultValue: value.defaultValue,
+      inspectorFields: [{ path: 'value', label: value.label, kind, required: true, defaultValue: value.defaultValue, ...vectorField(value.type),
         ...(['number', 'boolean'].includes(kind) ? { inlinePort: { direction: 'output', id: 'value' } } : {}),
         ...(value.type === 'INT' ? { integer: true } : {}) }],
     });
   }
-  return { library, blenderVersion: listing.blenderVersion, templates, groups, unsupported };
+  return { library, blenderVersion: listing.blenderVersion, templates, groups, unsupported, finishes };
 }
 
 const portSignature = port => JSON.stringify([port.label, port.badge, port.type]);
@@ -484,13 +496,15 @@ export function groupRequest(group, node, inputs = {}, blenderVersion) {
 /** The catalog as the browser editor's module source (see src/author.mjs `catalogSource`). */
 export function geometryCatalogSource(catalog, catalogModule) {
   const embedded = JSON.stringify({ library: catalog.library, templates: catalog.templates, groups: catalog.groups, unsupported: catalog.unsupported });
-  return `import { graphFromList, catalogNotices, geometryConnectionErrors, groupKindPrefix, reviewGeometryDocument, upgradeGeometryDocument } from ${JSON.stringify(catalogModule)};
+  return `import { expandModules, isModule, graphFromList, catalogNotices, geometryConnectionErrors, groupKindPrefix, reviewGeometryDocument, upgradeGeometryDocument } from ${JSON.stringify(catalogModule)};
 const catalog = ${embedded};
+export const stockFinishes = ${JSON.stringify(catalog.finishes ?? [])};
+export const houseParts = () => graphFromList(${JSON.stringify(house)}, catalog).document;
 export const familyGraph = list => graphFromList(list, catalog);
 export const nodeTemplates = catalog.templates;
 export const nodeKinds = nodeTemplates.map(template => template.kind);
 // A saved group node whose group left the library still opens, so its drift can be reported with its values.
-export const knownKind = kind => nodeKinds.includes(kind) || kind.startsWith(groupKindPrefix);
+export const knownKind = kind => isModule({kind}) || nodeKinds.includes(kind) || kind.startsWith(groupKindPrefix);
 // The editor upgrades an opened document, then reviews the upgraded one: the review shows the upgrade's notices.
 const upgraded = new WeakMap();
 export const upgradeDocument = document => {
@@ -499,6 +513,7 @@ export const upgradeDocument = document => {
   return result.document;
 };
 export const reviewDocument = document => {
+  document = expandModules(document).document;
   const { errors, notices } = reviewGeometryDocument(document, catalog);
   return [...errors, ...geometryConnectionErrors(document, catalog), ...(upgraded.get(document) ?? []), ...notices, ...catalogNotices(catalog)];
 };`;

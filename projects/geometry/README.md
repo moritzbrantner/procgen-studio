@@ -63,7 +63,11 @@ The producer's generation cache is kept in `out/.geometry-cache` (or `--producer
 
 ## Preview a node while you edit
 
-Choose **Show preview**, then select a node. The pane beside the graph shows what the node makes: meshes shaded, curves as lines and points as dots, as the run's inspector draws them. Under the picture it names the node, says what its group does, lists the output (vertices, triangles, points, curves) and says what ran and how long it took.
+In the local Studio choose **Split**, then select a node. Use **Preview** to work on its parameters beside a larger model. Return to **Graph** to close the preview. The downloadable HTML editor works offline and needs the local Studio for Blender previews. The pane beside the graph shows what the node makes: meshes shaded, curves as lines and points as dots, as the run's inspector draws them. Under the picture it names the node, says what its group does, lists the output (vertices, triangles, points, curves) and says what ran and how long it took.
+
+The selection bar recalls the most recent matching thumbnail, visible mesh triangle count including instances, and time for that node or a cache hit. Changes to upstream inputs invalidate it. Studio keeps up to twelve previews in memory. Selecting a thumbnail reopens the large view.
+
+Use the inspector for XYZ vectors, RGBA values and stock finish swatches. Click **Apply** to commit. The swatch represents the base colour before surface treatments. The adapter reads the stock palette from the configured producer with Python. Without a matching palette you can still enter the numeric finish. To add another typed control, assign its renderer in [the catalog](catalog.mjs) and register it in [node fields](../../src/node-fields.tsx). Keep the original value type so saved graphs still replay.
 
 ![A Town House in the preview pane with Windows at 0.2: few windows](review/preview-windows-0.2.png)
 
@@ -370,6 +374,27 @@ heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run" --no-f
 On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.mjs` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions. It also checks the table's four legs against a pedestal, the chair's slats against a panel back, and how much of the ground the plants of Groundcover and Woodland cover against the same plants at the scale they had before.
 
 For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
+
+## Open and reuse a workflow node
+
+New Town House nodes show seven controls for the seed, dimensions, floors, windows and roof. Double-click **Town House** or select it and choose **Open parts** for the full graph. The first internal edit makes a local copy. Select a child and choose **Parameters** to expose an input in the parent inspector. The output node also appears here. Use **Root** or the breadcrumbs to return to a parent. **Parts** jumps to a subworkflow without having to locate it on the canvas.
+
+Use **Workflow node** in the selection bar for these operations.
+
+- **Make local** detaches the current instance immediately. **Clone workflow** adds an independent copy alongside it.
+- **Edit shared definition** edits linked instances in the open workflow and the matching browser template. Instance values that differ from the old default stay local. Previously downloaded files are independent snapshots.
+- **Save as reusable node** names a copy, links the current instance to it and saves it in this browser under **My workflows**. Use **Save workflow** for a portable copy containing the complete nested definition.
+- **Group upstream as workflow** wraps the selected output and its exclusively owned inputs. Wires from sources used elsewhere become input ports. For a hand-picked selection use **Compose**. **Unpack workflow** restores one level.
+
+![The seven controls on Town House and its workflow node commands](review/workflow-node.png)
+
+![A window inside the cloned house with its Blender preview](review/workflow-window.png)
+
+The live Studio previews the part you select. An ordinary workflow node forwards the result node's outputs. A selection made with Compose keeps its distinct output ports and previews the first exported result. Open it to inspect individual outputs. Wires override exposed settings. Disconnect external wires before removing their ports.
+
+The [module adapter](modules.mjs) expands definitions for the geometry compiler, Blender and the preview session. It preserves the authored graph for saving and replay. Nesting is limited to 24 levels and 8,192 nodes including wrappers. Add another built-in by pairing a part graph with explicit input bindings, then check its output against the producer at the same settings. The Town House uses [the house list](house.list.json) and Blender's float32 window dimensions. Existing single-group houses keep their fast path through the producer until edited internally.
+
+The [library builder](steampunk/library.mjs) writes **House.html**, **House.workflow.json**, linked **Assemblies.html**, flat files under **graphs** and grouped copies under **modules**. It compares every migrated node, setting and connection against the source, including hit and collision branches. **Save library** preserves linked part settings. Save structural changes and new parameter interfaces with **Save workflow**.
 
 ## A house from its parts
 
