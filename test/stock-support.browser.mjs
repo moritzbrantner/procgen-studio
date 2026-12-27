@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {resolve,join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const {chromium} = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
+const page = await browser.newPage({viewport:{width:1460,height:950}});
+page.setDefaultTimeout(10000);
+const errors=[];
+page.on('pageerror',error=>errors.push(error.message));
+const button = name=>page.getByRole('button',{name,exact:true});
+const clip = page.getByLabel('Animation clip');
+const time = page.getByLabel('Time in seconds');
+async function shot(name){
+  if (process.env.FAMILY_SCREENSHOTS) {
+    await page.screenshot({path:join(process.env.FAMILY_SCREENSHOTS,name+'.png')});
+  }
+}
+try {
+  await page.goto(pathToFileURL(resolve(process.argv[2])).href);
+  for (const actor of ['Canal watch','Locksmith']) {
+    await button(actor).click();
+    await page.getByText('Ready · '+actor+' · lod0').waitFor();
+    await clip.selectOption('Walk_Loop');
+    assert.equal(await page.locator('.sole').count(),6);
+    await page.getByLabel(/Moving ground/).check();
+    const jump = page.getByRole('button',{name:/Peak drift/});
+    console.log(actor,await jump.textContent());
+    await jump.click();
+    assert.ok(Number(await time.inputValue())>0);
+    await page.locator('.sole button').first().click();
+    assert.equal(await time.inputValue(),'0.1');
+    await shot(actor==='Canal watch'?'contact':'worker');
+    const before = await page.locator('.support').innerText();
+    await page.getByLabel('Detail level').selectOption('lod2');
+    await page.getByText('Ready · '+actor+' · lod2').waitFor();
+    assert.equal(await page.locator('.support').innerText(),before);
+    assert.equal(await time.inputValue(),'0.1');
+    await clip.selectOption('Idle_Loop');
+    await page.getByText('Support unknown').waitFor();
+    assert.equal(await jump.count(),0);
+    if(actor==='Canal watch'){
+      await clip.selectOption('Guard_Enter');
+      await button('Guard pose · 0.300 s').click();
+      assert.ok(Math.abs(Number(await time.inputValue())-.3)<.00001);
+      await shot('guard');
+      await clip.selectOption('Sword_Regular_A');
+      await button('Blade contact · 0.400 s').click();
+      assert.equal(await time.inputValue(),'0.4');
+      await shot('strike');
+    }else{
+      await clip.selectOption('Hammer_Set_Down');
+      await button('Place tool · 0.700 s').click();
+      await shot('hammer');
+      await clip.selectOption('Sit_Chair_Enter');
+      await button('Seat contact · 0.680 s').click();
+      assert.equal(await time.inputValue(),'0.68');
+      await shot('seat');
+    }
+  }
+  assert.deepEqual(errors,[]);
+} finally { await browser.close(); }

@@ -135,7 +135,13 @@ heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --p
   --python scripts/character-library.py -- /path/to/releases /path/to/blender projects/geometry/steampunk/residents.json /path/to/new-residents
 ```
 
-Open a character and select its controls object. In Object Properties, change the custom properties for height, frame, facial features, age and garment level (0, 1 or 2). The active action plays on the common armature. Use the Action Editor for Idle_Loop, Walk_Loop or Sword_Idle. The hand grip is included on the finger tracks. Choose a matching stance for held items. A walk authored for an empty hand can swing a sword through clothing.
+Open a character and select its controls object. In Object Properties, change the custom properties for height, frame, facial features, age and garment level (0, 1 or 2). The active action plays on the common armature. Choose the action in the Action Editor. The hand grip is included on the finger tracks. Choose a matching stance for held items. A walk authored for an empty hand can swing a sword through clothing.
+
+Choose clip names in `motions`. The [selection code](../../../scripts/resident_motion.py) checks the fitted skeleton against each source family, imports selected actions, and gives the grip control of the matching finger channels. Each optional transition specifies two poses, their normalized phases, the frame count at 30 Hz and per-bone arc offsets in degrees. Edit the resulting full-body keys in Blender. Actions without a mask retain the whole body. Keep the transition parents in the selection. The Locksmith's hammer pose marks a placement intent. A consumer must supply the actual target and approve the handoff.
+
+To inspect the fit, open Walk_Loop in Blender’s Action Editor and show pose markers. Each heel, ball or toe has paired `support.l.heel.0.down` and `.up` markers. An end before the start wraps past phase zero. The initial intervals use local sole height and velocity relative to moving ground. The median travel speed over sustained intervals estimates the stride. Adjust both the pose markers and the action’s `strideMeters` property when changing fit or gait. Save and reopen the .blend before exporting. A missing pair is rejected. Removing both markers removes the interval. Keep the scene’s motion selection, rig, source and socket identity together.
+
+In the Workshop, select Walk_Loop and enable **Moving ground**. Each bar jumps to contact onset. **Peak drift** finds the greatest displacement of a marked point relative to the moving floor, in centimetres, over its own interval at 60 Hz. A brief pivot with no second sample has no measured drift. Use the source clip menu for strike, seat and fitted transition markers. Unmarked events and support remain unknown. Ground contact candidates need visual review, particularly at the heel-to-toe transfer.
 
 The builder checks covered body regions, fitted joints, per-level triangle costs, control response, garment movement and hand attachment after reopening each file. A cap combined with a hairstyle that the cap excludes must fail. The level control changes garments only. Hit and hurt guides are bone-parented Blender empties, for inspection with overlays enabled. They carry no damage rules. The two example outfits use different coverage, clips and equipment. Garment clearance throughout every clip and game runtime export remain separate checks.
 
@@ -184,7 +190,7 @@ STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs /work/kit pr
 heavy --gpu bun test/stock-motion.browser.mjs /work/Workshop.html
 ```
 
-The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and three motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
+The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and the selected motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
 
 The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The Y-up shader in [stock-motion.mjs](../stock-motion.mjs) demonstrates the three scalar vertex attributes _BEND, _FLUTTER and _GUST_PHASE. Other renderers need to read them to animate wind. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
 
@@ -214,7 +220,8 @@ Pack the example with the verified release library, runtime models and two distr
 STOCK_LIBRARY=/work/releases STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs \
   /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html /work/seed-71 /work/seed-92
 bun run typecheck:motion
-bun test test/stock-trace.test.mjs
+bun test test/stock-trace.test.mjs test/stock-support.test.ts
+heavy --gpu bun test/stock-support.browser.mjs /work/Workshop.html
 heavy --gpu bun test/stock-live.browser.mjs /work/Workshop.html
 bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-71/layout.json
 bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-92/layout.json

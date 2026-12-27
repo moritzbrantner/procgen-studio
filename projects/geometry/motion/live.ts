@@ -39,7 +39,7 @@ export function liveMotion(aside: HTMLElement, part: {key: string; role?: Role},
   const nominal = role?.clips.find(c => c.name===clips.walk)?.groundSpeedMetersPerSecond;
   speed.value = String(nominal ?? 1);
   panel.querySelector('small.role')!.textContent = role
-    ? role.body+' · '+role.attachment.item+' · '+(nominal ?? 'Unknown')+' m/s source gait'
+    ? role.body+' · '+(role.attachment?.item ?? 'No prop')+' · '+(nominal ?? 'Unknown')+' m/s source gait'
     : 'Raw GLB · Source gait unavailable';
   const world = preview(stage,root,animations,role,drag,release);
   for (const [key,point] of world.points) {

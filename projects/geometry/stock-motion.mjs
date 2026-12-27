@@ -1,3 +1,4 @@
+import { review, soles } from './motion/support.ts';
 import { liveMotion } from './motion/live.ts';
 import * as THREE from 'three';
 import { playbackControls } from './stock-playback.ts';
@@ -58,7 +59,7 @@ function bindLevel(root,animations,resident) {
   const mixer = new THREE.AnimationMixer(root);
   let action;
   return {
-    clips, groups:guides(root),
+    clips, groups:guides(root), points:soles(root),
     select(name) {
       action?.stop();
       action = mixer.clipAction(clips.get(name)).reset().play();
@@ -85,9 +86,17 @@ export function motionPanel(aside,part,root,animations,render,options) {
   const wind = find('.wind input');
   const toggles = new Map();
   let level = bindLevel(root,animations,resident);
-  const controls = playbackControls(panel,t => level.sample(t,wind.valueAsNumber/100),render);
+  let inspection;
+  const controls = playbackControls(panel,t => {
+    level.sample(t,wind.valueAsNumber/100);
+    inspection?.update(t,level.clips.get(clip.value).duration);
+  },render);
+  if (resident && part.role) {
+    inspection = review(panel,options.stage.scene,part.role,controls.seek,render);
+  }
   function selectClip() {
     level.select(clip.value);
+    inspection?.choose(level,clip.value,level.clips.get(clip.value).duration);
     controls.select(level.clips.get(clip.value).duration);
   }
   function showGuides(binding,role) {
@@ -124,11 +133,14 @@ export function motionPanel(aside,part,root,animations,render,options) {
     open.onclick = () => {
       controls.freeze();
       panel.hidden = true;
+      inspection?.visible(false);
       live = liveMotion(aside,part,root,animations,options,()=>{
         live.dispose();
         live = undefined;
         options.restoreSummary();
         panel.hidden = false;
+        inspection?.visible(true);
+        render();
         open.focus();
       });
     };
@@ -146,8 +158,11 @@ export function motionPanel(aside,part,root,animations,render,options) {
           showGuides(next,role);
         }
         next.select(clip.value);
+        inspection?.choose(next,clip.value,next.clips.get(clip.value).duration);
+        inspection?.visible(!live);
       }
       next.sample(controls.currentTime(),wind.valueAsNumber/100);
+      inspection?.update(controls.currentTime(),next.clips.get(clip.value).duration);
       live?.replace(nextRoot,nextAnimations);
       root = nextRoot;
       animations = nextAnimations;
@@ -157,6 +172,7 @@ export function motionPanel(aside,part,root,animations,render,options) {
     get live() { return Boolean(live); },
     dispose() {
       live?.dispose();
+      inspection?.dispose();
       controls.dispose();
       level.dispose?.();
     },

@@ -5,6 +5,13 @@
     "controls": { "frame": 0.69, "shoulderWidth": 0.63, "faceWidth": 0.71, "eyeSize": 0.48, "age.middle": 0.72 },
     "attachment": { "item": "equipment.tool.hammer", "socket": "hand_r.weapon", "grip": "Grip_Weapon_R" },
     "firstLevel": { "leather.apron": 1 },
+    "motions": ["Idle_Loop", "Walk_Loop", "Sword_Idle", "Walk_Start", "Walk_Stop", "Turn_Left", "Turn_Right",
+      "Walk_Bwd_Loop", "Walk_Strafe_Left_Loop", "Walk_Strafe_Right_Loop", "Run_Fwd_Loop", "Jump_Land",
+      "Carry_Hang_Walk_Loop", "Sit_Chair_Enter", "Sit_Chair_Loop", "Sit_Chair_Exit", "Door_Push"],
+    "transitions": [
+      { "name": "Hammer_Set_Down", "from": "Carry_Hang_Walk_Loop", "to": "Door_Push", "toPhase": 0.48,
+        "frames": 21, "arc": { "upperarm_r": ["Z", -9], "spine_02": ["X", 9] }, "marker": "Place tool" }
+    ],
     "clip": "Idle_Loop", "budget": 15000
   },
   {
@@ -12,6 +19,15 @@
     "garments": { "commoner.shirt": "forest", "peasant.trousers": "charcoal", "peasant.boots": "walnut", "belt": "walnut", "commoner.cap": "charcoal" },
     "controls": { "frame": 0.44, "faceWidth": 0.36, "eyeSize": 0.58, "cheekbones": 0.62, "age.old": 0.38 },
     "attachment": { "item": "equipment.sword.arming", "socket": "hand_r.weapon", "grip": "Grip_Weapon_R", "blade": [0.12, 0.84, 0.035] },
+    "motions": ["Idle_Loop", "Walk_Loop", "Sword_Idle", "Walk_Start", "Walk_Stop", "Turn_Left", "Turn_Right",
+      "Walk_Bwd_Loop", "Walk_Strafe_Left_Loop", "Walk_Strafe_Right_Loop", "Run_Fwd_Loop", "Jump_Land",
+      "Sword_Draw", "Sword_Regular_A", "Sword_Regular_A_Rec", "Sword_Parry"],
+    "transitions": [
+      { "name": "Guard_Enter", "from": "Idle_Loop", "to": "Sword_Idle", "frames": 9,
+        "arc": { "upperarm_r": ["Z", -12], "lowerarm_r": ["X", 10] }, "marker": "Guard pose" },
+      { "name": "Guard_Exit", "from": "Sword_Idle", "to": "Idle_Loop", "frames": 12,
+        "arc": { "upperarm_r": ["Z", -8] } }
+    ],
     "clip": "Sword_Idle", "budget": 15000
   }
 ]

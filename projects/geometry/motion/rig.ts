@@ -5,7 +5,7 @@ import { clips, frame, guardDelay, layers, pose, type Trace } from './trace.ts';
 export type Role = {
   body: string;
   height: number;
-  attachment: { item: string; socket: string };
+  attachment?: { item: string; socket: string };
   clips: { name: string; loop: boolean; groundSpeedMetersPerSecond?: number }[];
 };
 
@@ -22,8 +22,8 @@ export function probes(root: THREE.Object3D, role?: Role) {
       offset.y = halfExtents[1];
     } else if (guide === 'hurt') {
       label = 'Guide · ' + node.name.replace(/^Hurt_?/, '');
-    } else if (node.name === THREE.PropertyBinding.sanitizeNodeName(role?.attachment.socket ?? 'hand_r.weapon')) {
-      label = 'Socket · ' + (role?.attachment.socket ?? 'hand_r.weapon');
+    } else if (node.name === THREE.PropertyBinding.sanitizeNodeName(role?.attachment?.socket ?? 'hand_r.weapon')) {
+      label = 'Socket · ' + (role?.attachment?.socket ?? 'hand_r.weapon');
     } else if (node instanceof THREE.Bone) {
       label = 'Joint · ' + node.name;
     }

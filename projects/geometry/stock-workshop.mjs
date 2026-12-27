@@ -31,11 +31,18 @@ if (runtime) {
   if (index.version!==1 || index.up!=='Y' || index.units!=='m') throw new Error('Expected Y-up runtime models');
   const library = process.env.STOCK_LIBRARY;
   const presets = library ? await Bun.file(process.env.STOCK_RESIDENTS ?? join(import.meta.dir,'steampunk/residents.json')).json() : [];
-  for (const {name,kind,levels} of index.models) {
+  for (const {name,kind,levels,role:exported} of index.models) {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/.test(name) || !['resident','habitat'].includes(kind))
       throw new Error('Invalid runtime model');
     const preset = presets.find(p=>p.name===name);
-    const role = kind==='resident' && preset ? await residentRole(library,preset,levels) : undefined;
+    const original = kind==='resident' && preset ? await residentRole(library,preset,levels,exported) : undefined;
+    if (original && exported && (original.bundle!==exported.bundle || original.body!==exported.body ||
+        original.height!==exported.height || original.attachment?.item!==exported.attachment?.item ||
+        original.attachment?.socket!==exported.attachment?.socket || original.clips.some(clip=>
+          !exported.clips.some(c=>c.name===clip.name && c.source.animationSha256===clip.source.animationSha256)))) {
+      throw new Error('Resident source mismatch for '+name);
+    }
+    const role = exported ?? original;
     for (const [i,level] of levels.entries()) {
       level.variant = 'lod'+i;
       const bytes = await checked({...level, byteLength:level.bytes},join(runtime,name));
