@@ -198,6 +198,30 @@ The wind scrubber covers ten seconds at a time. Only the displayed range wraps. 
 
 Run `bun test ./test/stock-playback.test.mjs` for elapsed time, hitches and reverse playback. The browser check above also exercises actual pose sampling, the GPU wind uniforms, failed and overlapping level loads, keyboard editing and touch scrubbing.
 
+### Compare live movement
+
+Select **Canal watch → Live motion**. The example turns at 0.65 s, interrupts the walk with guard at 1.25 s and stops at 2.25 s. Both sides share an orbit camera, equipment, root motion and clock. Change the baseline, fade time or garment detail at any frame. **Clip inspection** returns to the previous raw pose and camera.
+
+On the metre grid, drag the gold ring or enter X and Z and press **Walk**. Facing is in degrees from +Z toward +X. Clear it for automatic turning. **Record** starts at rest at the origin. Steer, change speed, guard or stop, then **Finish** and **Replay**. Acting from a paused frame replaces later inputs. **Save take** exports up to 30 seconds and 512 timestamped inputs with the comparison and measurements. **Open take** replays just the inputs on the selected resident and ground. Choose the matching ground first. Try the same take on the Locksmith and select the right hand instead of the unavailable blade.
+
+Select a joint, socket or guide to follow its world position. During recording the trail samples display frames. Finished takes measure at 60 Hz. Each peak button jumps to the end of the largest displacement between consecutive samples. The guard step runs from just before the first guard input to one frame after it. The saved guard peak covers up to 0.4 seconds from that input. Guard blend measures time to full clip weight. A dash means that the take never reached full weight or had no guard. These are preview inputs and visual measurements. Games own movement acceptance, collision response, damage and guard timing.
+
+Choose a district entrance under **Ground** for a fixed exterior-to-interior path. This uses the same ground-floor points as the producer's crossing check. Run that check separately for collision evidence. The preview has no foot solver, stride adjustment or live collision controller.
+
+Pack the example with the verified release library, runtime models and two district folders. Set PLAYWRIGHT_MODULE to the installed Playwright module if needed.
+
+```sh
+STOCK_LIBRARY=/work/releases STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs \
+  /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html /work/seed-71 /work/seed-92
+bun run typecheck:motion
+bun test test/stock-trace.test.mjs
+heavy --gpu bun test/stock-live.browser.mjs /work/Workshop.html
+bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-71/layout.json
+bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-92/layout.json
+```
+
+For another fitted resident, supply a matching entry in [residents.json](residents.json) or set STOCK_RESIDENTS to an alternate preset file. The packer reads the selected in-place clip descriptions from STOCK_LIBRARY and checks body, height, equipment socket and clip durations at each level. Without a matching preset or release library, the Workshop can still inspect GLBs. Live preview requires Idle_Loop, Walk_Loop and Sword_Idle. Without source descriptors it defaults to 1 m/s and looping playback.
+
 ## Edit surface and mesh techniques
 
 Choose **Surface and mesh techniques** in the Geometry palette. To include three worked examples in an existing stock library, add `--techniques` after the output directory. With the pinned producers and Blender configured, run from Studio's root.

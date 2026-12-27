@@ -1,5 +1,6 @@
 // Bundle a portable inspector for a checked runtime kit. Keep each shared buffer
 // and image once, even when different families and distance levels use it.
+import { checkResident, residentRole } from './motion/catalog.mjs';
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
@@ -28,9 +29,13 @@ if (runtime) {
   const { validateBytes } = createRequire(join(assets,'package.json'))('gltf-validator');
   const index = await Bun.file(join(runtime,'index.json')).json();
   if (index.version!==1 || index.up!=='Y' || index.units!=='m') throw new Error('Expected Y-up runtime models');
+  const library = process.env.STOCK_LIBRARY;
+  const presets = library ? await Bun.file(process.env.STOCK_RESIDENTS ?? join(import.meta.dir,'steampunk/residents.json')).json() : [];
   for (const {name,kind,levels} of index.models) {
     if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/.test(name) || !['resident','habitat'].includes(kind))
       throw new Error('Invalid runtime model');
+    const preset = presets.find(p=>p.name===name);
+    const role = kind==='resident' && preset ? await residentRole(library,preset,levels) : undefined;
     for (const [i,level] of levels.entries()) {
       level.variant = 'lod'+i;
       const bytes = await checked({...level, byteLength:level.bytes},join(runtime,name));
@@ -39,9 +44,10 @@ if (runtime) {
         const issues = report.issues.messages.filter(item => item.severity<2).map(item => item.message);
         throw new Error(name+' '+level.variant+' failed validation. '+issues.join(', '));
       }
+      if (role) checkResident(bytes,role);
       blobs[level.sha256] = bytes.toString('base64');
     }
-    motion.push({ key:name, kind, levels, contacts:[], options:{family:kind} });
+    motion.push({ key:name, kind, role, levels, contacts:[], options:{family:kind} });
   }
 }
 const districts = [];

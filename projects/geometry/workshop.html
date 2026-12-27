@@ -40,6 +40,31 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
 .motion .guides label,.motion .rate{display:flex;gap:6px;align-items:center}
 .motion .rate{justify-content:space-between}
 @media(pointer:coarse){.motion button,.motion input,.motion select{min-height:44px}}
+.live{gap:10px}
+.live h2{flex:1}
+.live h2:not(:first-child){border-top:1px solid #3c4945;padding-top:12px}
+.live>label:not(:has([type=checkbox])){display:flex;align-items:center;justify-content:space-between}
+.live .ground{width:178px}
+.live .steer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.steer label{font-size:12px;color:#c2d0c8}
+.live .steer input{margin-top:4px;width:100%;font-size:14px;color:#f5f2e4}
+.live button,.take button{padding:6px 7px}
+.live button:disabled,.take button:disabled{opacity:.55;cursor:default}
+.live .record[aria-pressed=true]{color:#ffb08d;border-color:#ffb08d}
+.view-label{position:absolute;top:12px;left:12px;background:#131c1bea;padding:5px 9px;border-radius:4px;color:#ffcd8e;pointer-events:none}
+.view-label.side-1{left:calc(50% + 12px);color:#92edd7}
+#stage:has(.side-1:not([hidden])):after{content:"";position:absolute;inset:0 auto 0 50%;border-left:1px solid #81958c;pointer-events:none}
+.take,.readings{font-variant-numeric:tabular-nums}
+.take .row,.take .cues{gap:6px}
+.take .stamp{width:6.5em;background:#101715;border:1px solid #56605b;border-radius:5px;padding:6px}
+.take .timeline{margin:10px 0}
+.take .cues{display:flex;overflow-x:auto}
+.take .cues button{font-size:12px;white-space:nowrap;min-width:max-content}
+.take-state{margin-left:auto;color:#b9d8c8;font-size:13px}
+.readings{font-size:13px;line-height:1.55;display:grid;gap:6px}
+.readings button{white-space:pre-line;font-size:12px;color:#ffcd8e;line-height:1.5}
+.readings button+button{color:#92edd7}
+@media(max-width:850px){section:has(.take){height:auto}section:has(.take) #stage{flex:none;height:55vh}}
 </style>
 <header><strong>ProcGen Studio</strong><span>Material workshop</span><button id="reset">Reset profile</button><button id="save">Save profile</button></header>
 <main>
@@ -83,6 +108,46 @@ footer{font-size:13px;color:#b4c6be}#problem{color:#f3a292}#problem:empty{displa
     <label><input type="checkbox"> Reverse</label>
   </div>
   <div class="guides"></div>
+</div>
+</template>
+<template id="live-controls">
+<div class="motion live">
+  <div class="row"><h2>Preview input</h2><button class="inspect">Clip inspection</button></div>
+  <label>Ground <select aria-label="Ground" class="ground"><option value="">Metre grid</option></select></label>
+  <div class="transport actions"><button>Walk</button><button>Guard</button><button>Stop</button></div>
+  <div class="transport"><button class="record">Record</button><button class="clear">Reset</button><button class="example">Example</button></div>
+  <div class="steer">
+    <label>Target X (m)<input type="number" step="any" min="-50" max="50" value="0" required></label>
+    <label>Target Z (m)<input type="number" step="any" min="-50" max="50" value="2" required></label>
+    <label>Speed (m/s)<input type="number" step="any" min=".05" max="5" value="1" required></label>
+    <label>Facing (°)<input type="number" step="any" min="-360" max="360" placeholder="Auto"></label>
+  </div>
+  <small class="help">Drag the gold ring or enter a target. Walk steers toward it. Clear facing for automatic turns.</small>
+  <h2>Transition</h2>
+  <label>Baseline <select aria-label="Baseline" class="baseline"><option value="cut">Cut</option><option value="fade">Crossfade</option></select></label>
+  <label>Fade (ms) <input class="fade" type="number" min="1" max="1000" value="200" required></label>
+  <label><input class="split" type="checkbox" checked> Compare side by side</label>
+  <h2>World motion</h2>
+  <select aria-label="Tracked point" class="probe"></select>
+  <label><input class="overlay" type="checkbox" checked> Show overlays</label>
+  <div class="readings"></div>
+  <div class="transport"><button class="save-take">Save take</button><button class="open-take">Open take</button></div>
+  <input class="take-file" type="file" accept=".json" hidden>
+  <small class="role"></small>
+</div>
+</template>
+<template id="take-controls">
+<div class="take">
+  <div class="row">
+    <button class="replay">Replay</button>
+    <button class="hold">Resume</button>
+    <button class="prev" aria-label="Previous take frame">− 1/60</button>
+    <button class="next" aria-label="Next take frame">+ 1/60</button>
+    <label><input class="stamp" type="number" aria-label="Take seconds" min="0" step="any" required> s</label>
+    <span class="take-state"></span>
+  </div>
+  <input class="timeline" aria-label="Take position" type="range" min="0" step="any" value="0">
+  <div class="cues"></div>
 </div>
 </template>
 <!-- workshop -->
