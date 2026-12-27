@@ -176,6 +176,10 @@ export function playbackControls(panel: HTMLElement, sample: (time: number) => v
       update(now);
     },
     currentTime: () => clock.at(performance.now()),
+    freeze() {
+      pause();
+      update(performance.now());
+    },
     dispose() {
       pause();
       document.removeEventListener('visibilitychange', visibility);

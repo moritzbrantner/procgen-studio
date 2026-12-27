@@ -198,6 +198,30 @@ function entries() {
     $('results').append(button);
   }
 }
+function loadModel(level,binary) {
+  let model;
+  if (binary) {
+    model = Uint8Array.fromBase64(blobs[level.sha256]).buffer;
+  } else {
+    model = structuredClone(models[level.path]);
+    for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
+    for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
+  }
+  return new GLTFLoader().parseAsync(model,'');
+}
+const routes = districts.flatMap(district=>district.stops.filter(stop=>stop.key!=='bridge').map(stop=>({
+  scene:district.key,
+  name:district.seed+' · '+stop.key.replace('-inside','')+' '+(stop.row?'S':'N')+(stop.col+1),
+  path:district.path.slice(stop.index-1,stop.index+2),
+})));
+const preview = {
+  stage, routes, release:dispose, save:download,
+  restoreSummary() { $('stats').textContent = summary; },
+  async load(route) {
+    const district = districts.find(item=>item.key===route.scene);
+    return (await loadModel(district.levels[0],false)).scene;
+  },
+};
 async function load(keepCamera) {
   if (!keepCamera) {
     player?.dispose();
@@ -216,15 +240,7 @@ async function load(keepCamera) {
   const used = new Set();
   let triangles = 0, vertices = 0, draws = 0;
   try {
-    let model;
-    if (part.kind) {
-      model = Uint8Array.fromBase64(blobs[level.sha256]).buffer;
-    } else {
-      model = structuredClone(models[level.path]);
-      for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
-      for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
-    }
-    const loaded = await new GLTFLoader().parseAsync(model,'');
+    const loaded = await loadModel(level,part.kind);
     scene = loaded.scene;
     if (revision !== generation) return dispose(scene);
     scene.traverse(node => {
@@ -236,7 +252,7 @@ async function load(keepCamera) {
     if (part.kind) {
       if (level.triangles!==triangles) throw new Error('Triangle count changed during import');
       if (player) player.replace(scene,loaded.animations);
-      else player = motionPanel($('itinerary'),part,scene,loaded.animations,stage.render);
+      else player = motionPanel($('itinerary'),part,scene,loaded.animations,stage.render,preview);
       displayedLevel = level.variant;
     }
   } catch (error) {
@@ -266,12 +282,14 @@ async function load(keepCamera) {
       render();
     }
   }
-  $('fit').onclick = home;
-  roomControls(part,stage,home);
+  if (!player?.live) {
+    $('fit').onclick = home;
+    roomControls(part,stage,home);
+  }
   show(root,{keepCamera:true});
   if (!keepCamera) home();
   if (part.kind) {
-    $('stats').textContent = summary;
+    if (!player.live) $('stats').textContent = summary;
     $('state').textContent = 'Ready · '+part.key+' · '+level.variant;
     return;
   }

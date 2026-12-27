@@ -7,9 +7,10 @@
     "studio": "bun src/cli.mjs",
     "producers": "bun src/producers.mjs",
     "integration": "bun scripts/integration.ts",
-    "guide":"bun scripts/guide.mjs",
+    "guide": "bun scripts/guide.mjs",
     "quality": "bun scripts/quality.ts",
     "inspect-world": "bun scripts/inspect-world.ts",
+    "typecheck:motion": "tsc -p projects/geometry/motion",
     "test": "bun test"
   },
   "dependencies": {
@@ -17,5 +18,9 @@
     "pixelmatch": "8.0.0",
     "pngjs": "7.0.0",
     "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.188.0",
+    "typescript": "7.1.2"
   }
 }

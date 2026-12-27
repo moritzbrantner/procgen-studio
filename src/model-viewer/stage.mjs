@@ -24,7 +24,10 @@ export function createModelStage(viewport, label) {
   const camera = new THREE.PerspectiveCamera(40, 1, 0.01, 10000);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = false;
-  const render = () => { if (!viewport.hidden) renderer.render(scene, camera); };
+  const singleView = () => renderer.render(scene, camera);
+  let draw = singleView;
+  const setView = (view = singleView) => { draw = view; };
+  const render = () => { if (!viewport.hidden) draw(); };
   const resize = () => {
     if (!viewport.clientWidth || !viewport.clientHeight) return;
     camera.aspect = viewport.clientWidth / viewport.clientHeight;
@@ -51,5 +54,5 @@ export function createModelStage(viewport, label) {
     shareCamera();
   });
   new ResizeObserver(resize).observe(viewport);
-  return { renderer, scene, camera, controls, sun, render, resize };
+  return { renderer, scene, camera, controls, sun, render, resize, setView };
 }

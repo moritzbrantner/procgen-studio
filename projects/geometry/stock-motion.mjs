@@ -1,3 +1,4 @@
+import { liveMotion } from './motion/live.ts';
 import * as THREE from 'three';
 import { playbackControls } from './stock-playback.ts';
 
@@ -76,7 +77,7 @@ function bindLevel(root,animations,resident) {
   };
 }
 
-export function motionPanel(aside,part,root,animations,render) {
+export function motionPanel(aside,part,root,animations,render,options) {
   const resident = part.kind==='resident';
   const panel = document.getElementById('motion-controls').content.firstElementChild.cloneNode(true);
   const find = selector => panel.querySelector(selector);
@@ -116,6 +117,23 @@ export function motionPanel(aside,part,root,animations,render) {
     };
   }
   aside.replaceChildren(panel);
+  let live;
+  if (resident && ['Walk_Loop','Idle_Loop','Sword_Idle'].every(name=>level.clips.has(name))) {
+    const open = document.createElement('button');
+    open.textContent = 'Live motion';
+    open.onclick = () => {
+      controls.freeze();
+      panel.hidden = true;
+      live = liveMotion(aside,part,root,animations,options,()=>{
+        live.dispose();
+        live = undefined;
+        options.restoreSummary();
+        panel.hidden = false;
+        open.focus();
+      });
+    };
+    panel.prepend(open);
+  }
   return {
     replace(nextRoot,nextAnimations) {
       const next = bindLevel(nextRoot,nextAnimations,resident);
@@ -130,10 +148,15 @@ export function motionPanel(aside,part,root,animations,render) {
         next.select(clip.value);
       }
       next.sample(controls.currentTime(),wind.valueAsNumber/100);
+      live?.replace(nextRoot,nextAnimations);
+      root = nextRoot;
+      animations = nextAnimations;
       level.dispose?.();
       level = next;
     },
+    get live() { return Boolean(live); },
     dispose() {
+      live?.dispose();
       controls.dispose();
       level.dispose?.();
     },
