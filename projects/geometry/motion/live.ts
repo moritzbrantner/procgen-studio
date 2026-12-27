@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Playhead } from '../stock-playback.ts';
+import {grounds} from './surface.ts';
 import { preview } from './stage.ts';
 import type { Role } from './rig.ts';
 import { clips, compile, entrance, example, frame, maxSeconds, pose, readTake,
@@ -25,6 +26,10 @@ export function liveMotion(aside: HTMLElement, part: {key: string; role?: Role},
   const select = (name: string) => panel.querySelector<HTMLSelectElement>('.'+name)!;
   const ground = select('ground'), probe = select('probe'), baseline = select('baseline');
   const split = field('split'), overlay = field('overlay'), fade = field('fade');
+  const fitted = field('fitted');
+  const surface = select('surface');
+  for (const name of grounds) { surface.add(new Option(name,name)); }
+  fitted.disabled = !part.role?.clips.find(c=>c.name===clips.walk)?.strideMeters;
   const readings = panel.querySelector<HTMLElement>('.readings')!;
   const record = panel.querySelector<HTMLButtonElement>('.record')!;
   const status = deck.querySelector<HTMLElement>('.take-state')!;
@@ -87,6 +92,10 @@ export function liveMotion(aside: HTMLElement, part: {key: string; role?: Role},
     const ms = (fade.validity.valid ? fade.valueAsNumber : 200)/1000;
     const pair = baseline.value==='cut' ? [0,ms] : [ms,0];
     fades = split.checked ? pair : pair.slice(0,1);
+    if (fitted.checked) { fades[fades.length-1] = ms; }
+    panel.querySelector<HTMLElement>('.surface-row')!.hidden = !fitted.checked || !!activeRoute;
+    const floor = fitted.checked && !activeRoute ? grounds[surface.selectedIndex]! : 'Level';
+    world.movement(fitted.checked,fades.length,floor);
     recordings = mode==='recording' ? [] : world.measure(trace,take.duration,fades,probe.value);
     readings.replaceChildren();
     for (const i of fades.keys()) {
@@ -98,6 +107,10 @@ export function liveMotion(aside: HTMLElement, part: {key: string; role?: Role},
         const guard = ready===undefined ? '—' : Math.round(1000*ready)+' ms';
         const first = report.guardStep===undefined ? '' : ' · '+(report.guardStep*100).toFixed(1)+' cm first step';
         entry.textContent = (i?'B':'A')+' · Peak step '+(report.peak*100).toFixed(1)+' cm @ '+(report.worst*frame).toFixed(3)+' s\nGuard blend '+guard+first;
+        if (report.contacts.length) {
+          const motion = report.peakDrift===undefined ? 'Unknown drift' : (report.peakDrift*100).toFixed(1)+' cm drift';
+          entry.textContent += '\n'+motion+' · '+(report.path.length-report.markedFrames)+' frames unmarked';
+        }
         entry.title = 'Jump to worst frame';
         entry.onclick = () => seek(report.worst*frame);
       } else {
@@ -207,8 +220,15 @@ export function liveMotion(aside: HTMLElement, part: {key: string; role?: Role},
     if (commit) act('walk');
     else draw();
   }
+  const actions:Action[] = ['walk','guard','stop'];
+  if (animations.some(a=>a.name===clips.land)) {
+    const land = document.createElement('button');
+    land.textContent = 'Land';
+    panel.querySelector('.actions')!.append(land);
+    actions.push('land');
+  }
   for (const [i,button] of Array.from(panel.querySelectorAll<HTMLButtonElement>('.actions button')).entries()) {
-    const action = (['walk','guard','stop'] as const)[i]!;
+    const action = actions[i]!;
     button.onclick = () => act(action);
   }
   for (const input of [x,z,speed,facing,fade]) {
@@ -276,13 +296,13 @@ export function liveMotion(aside: HTMLElement, part: {key: string; role?: Role},
   stamp.onblur = draw;
   deck.querySelector<HTMLButtonElement>('.prev')!.onclick = () => seek(clock.at(performance.now())-frame);
   deck.querySelector<HTMLButtonElement>('.next')!.onclick = () => seek(clock.at(performance.now())+frame);
-  for (const control of [baseline,split,probe]) control.onchange = refresh;
+  for (const control of [baseline,split,probe,fitted,surface]) control.onchange = refresh;
   overlay.onchange = draw;
   panel.querySelector<HTMLButtonElement>('.save-take')!.onclick = () => {
     pause();
     const data = {
       actor:part.key,role,detail:document.querySelector<HTMLSelectElement>('#level')!.value,
-      scene:activeRoute?.name ?? 'grid',take,probe:probe.value,fades,seconds:clock.at(0),
+      scene:activeRoute?.name ?? 'grid',take,probe:probe.value,fades,fitted:fitted.checked,surface:fitted.checked && !activeRoute ? surface.value : 'Level',seconds:clock.at(0),
       camera:{eye:stage.camera.position.toArray(),target:stage.controls.target.toArray()},
       measurements:recordings, sampleHz:60, units:'m', source:'Workshop preview'};
     options.save('motion-take.json',new Blob([JSON.stringify(data)],{type:'application/json'}));
@@ -300,6 +320,9 @@ export function liveMotion(aside: HTMLElement, part: {key: string; role?: Role},
       const data = await input.text();
       if (version!==revision) return;
       const next = readTake(data,activeRoute?.name ?? 'grid');
+      if (next.cues.some(c=>!actions.includes(c.action))) {
+        throw new Error('Missing source action for this resident');
+      }
       if (activeRoute) {
         const path = entrance(activeRoute,next.cues[0]?.speed ?? 1);
         if (next.duration!==path.duration || next.origin.x!==path.origin.x || next.origin.z!==path.origin.z ||

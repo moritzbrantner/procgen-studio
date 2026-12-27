@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import {offset,surfaces,type Ground} from './surface.ts';
 import { residentRig, type Role } from './rig.ts';
 import { frame, type Point, type Trace } from './trace.ts';
 
@@ -87,7 +88,7 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
   let rigs = rigPair(source,clips);
   const helpers = new THREE.Group();
   // Short independent lines stay visible when the orbit camera clips the near side.
-  const segments = [];
+  const segments: number[] = [];
   for (let x=-8; x<8; x++) {
     for (let z=-8; z<8; z++) {
       segments.push(x,0,z, x+1,0,z, x,0,z, x,0,z+1);
@@ -115,6 +116,16 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
   let approach = 1;
   let district: THREE.Object3D | undefined;
   let split = false;
+  let enhanced = false;
+  let ground:Ground = 'Level';
+  const tiers = new THREE.Group();
+  for (let i=0;i<6;i++) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(16,.12,.4),
+      new THREE.MeshStandardMaterial({color:i%2 ? 0x61716d : 0x526561}));
+    mesh.position.set(0,i*.12-.06,.2+i*.4);
+    tiers.add(mesh);
+  }
+  helpers.add(tiers);
   let selected = '';
   // Keep the most recent display samples while recording. Final results use fixed 60 Hz samples.
   const history: {time: number; point: THREE.Vector3}[][] = [[],[]];
@@ -177,7 +188,9 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
     selected = probe;
     split = fades.length===2;
     helpers.visible = overlay;
-    marker.position.set(destination.x,.018,destination.z);
+    const dx = offset(ground,time);
+    const floor = surfaces[ground];
+    marker.position.set(destination.x+dx,(floor(destination.x,destination.z,time)?.height ?? 0)+.018,destination.z);
     const index = Math.floor(time/frame + 1e-8);
     const results = fades.map((fade,i)=>{
       const rig = rigs[i]!;
@@ -188,8 +201,8 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
         camera.position.add(offset);
         camera.updateMatrixWorld();
         previous = point;
-        grid.position.set(Math.round(point.x),0,Math.round(point.z));
-        foot.position.set(point.x,.012,point.z);
+        grid.position.set(Math.round(point.x-dx)+dx,0,0);
+        foot.position.set(point.x,rig.actor.position.y+.012,point.z);
       }
       const measured = recordings[i];
       const trail = trails[i]!;
@@ -217,7 +230,13 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
       trail.geometry.setDrawRange(0,length);
       const label = labels[i]!;
       label.hidden = !overlay;
-      label.textContent = (i ? 'B' : 'A')+'  ·  '+(fade ? Math.round(fade*1000)+' ms fade' : 'Cut');
+      const strategy = fade ? Math.round(fade*1000)+' ms fade' : 'Cut';
+      const stepping = enhanced && i===fades.length-1;
+      label.textContent = (i ? 'B' : 'A')+'  ·  '+(stepping ? 'Fitted' : strategy);
+      if (stepping) {
+        label.textContent += ' · '+point.mix.map(m=>m.name).join(' + ');
+        if (point.support.length) { label.textContent += ' · '+point.support.join(' / '); }
+      }
       const distance = current?.distanceTo(new THREE.Vector3(destination.x,0,destination.z));
       return { speed, distance, current, point };
     });
@@ -227,6 +246,20 @@ export function preview(stage: Stage, source: THREE.Object3D, clips: THREE.Anima
   }
   return {
     fit, environment, sample,
+    movement(enabled:boolean,count:number,floor:Ground) {
+      ground = floor;
+      tiers.visible = floor==='Steps';
+      for (let i=0;i<segments.length;i+=3) {
+        const x = segments[i]!, z = segments[i+2]!;
+        const vertex = grid.geometry.getAttribute('position');
+        const edge = floor==='Ledge' ? Math.min(z,1.3) : z;
+        vertex.setXYZ(i/3,x,surfaces[floor](x,edge,0)?.height ?? 0,edge);
+      }
+      grid.geometry.getAttribute('position').needsUpdate = true;
+      grid.visible = !district && !tiers.visible;
+      enhanced = enabled;
+      for (const [i,rig] of rigs.entries()) { rig.fit(enabled && i===count-1,floor); }
+    },
     get points() { return rigs[0]!.points; },
     measure(trace: Trace, duration: number, fades: number[], probe: string) {
       return fades.map((fade,i)=>rigs[i]!.measure(trace,duration,fade,probe));

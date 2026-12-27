@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import {fittedLayers,gaitLibrary} from './gait.ts';
+import {placement} from './placement.ts';
+import {offset,surfaces,type Ground} from './surface.ts';
+import {travel} from './travel.ts';
+import type {Interval} from './support.ts';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { clips, frame, guardDelay, layers, pose, type Trace } from './trace.ts';
 
@@ -6,7 +11,7 @@ export type Role = {
   body: string;
   height: number;
   attachment?: { item: string; socket: string };
-  clips: { name: string; loop: boolean; groundSpeedMetersPerSecond?: number }[];
+  clips: { name: string; loop: boolean; groundSpeedMetersPerSecond?: number; sourceRootSpeedMetersPerSecond?: number; strideMeters?: number; support?: Interval[] }[];
 };
 
 export type Probe = { label: string; node: THREE.Object3D; offset: THREE.Vector3 };
@@ -55,9 +60,28 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
     loop: role?.clips.find(c => c.name === clip.name)?.loop ?? true,
   }]));
   const points = probes(body,role);
+  const boots = placement(body,source);
+  const available = gaitLibrary(animations,role);
+  const durations = new Map(animations.map(a=>[a.name,a.duration]));
+  const spans = role?.clips.find(c=>c.name===clips.walk)?.support ?? [];
+  const walk = bank.get(clips.walk);
+  if (walk && spans.length) {
+    const action = mixer.clipAction(walk.clip).play();
+    boots.bind(spans,t=>{ action.time=t; mixer.update(0); });
+    action.stop();
+  }
+  let fitted = false;
+  let ground:Ground = 'Level';
+  function fit(enabled:boolean, floor:Ground = 'Level') {
+    fitted = enabled && available.has(clips.walk);
+    ground = floor;
+  }
   function sample(trace: Trace, time: number, fade: number) {
-    const state = pose(trace,time);
-    actor.position.set(state.x,0,state.z);
+    boots.restore();
+    const state = fitted ? travel(trace,time) : pose(trace,time);
+    const surface = surfaces[ground];
+    const x = state.x+offset(ground,time);
+    actor.position.set(x,surface(x,state.z,time)?.height ?? 0,state.z);
     actor.rotation.y = state.yaw;
     for (const entry of bank.values()) {
       entry.used = 0;
@@ -65,17 +89,23 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
         action.enabled = false;
       }
     }
-    for (const part of layers(trace,time,fade)) {
-      const entry = bank.get(clips[part.action])!;
+    const blend = fitted ? Math.max(fade,durations.get('Guard_Enter') ?? 0) : fade;
+    const mix = layers(trace,time,fade,blend).flatMap(part=>fitted
+      ? fittedLayers(trace,time,part,available,durations)
+      : [{name:clips[part.action],seconds:part.age,weight:part.weight}]);
+    for (const part of mix) {
+      const entry = bank.get(part.name)!;
       // A quick return to the same clip may still have its previous instance fading out.
       const index = entry.used++;
       const action = entry.actions[index] ??= mixer.clipAction(index ? entry.clip.clone() : entry.clip).play();
       action.enabled = true;
-      action.time = entry.loop ? part.age % entry.clip.duration : Math.min(part.age,entry.clip.duration);
+      action.time = entry.loop ? part.seconds % entry.clip.duration : Math.min(part.seconds,entry.clip.duration);
       action.setEffectiveWeight(part.weight);
     }
     mixer.update(0);
-    return state;
+    const contact = fitted && mix.some(c=>c.name===clips.walk && c.weight>.98)
+      ? boots.solve(trace,time,available,spans,surface,ground) : {locked:[],releases:['unmarked']};
+    return {...state,x,support:contact.locked,releases:contact.releases,mix};
   }
   function position(name: string) {
     const probe = points.get(name);
@@ -83,9 +113,28 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
   }
   function measure(trace: Trace, duration: number, fade: number, name: string) {
     const path: THREE.Vector3[] = [];
+    const anchors = new Map<string,THREE.Vector3>();
+    let peakDrift:number|undefined;
+    let markedFrames = 0;
     let worst = 0, peak = 0;
+    const contacts: {frame:number;support:string[];releases:string[]}[] = [];
     for (let i=0; i<=Math.floor(duration / frame); i++) {
-      sample(trace,i*frame,fade);
+      const state = sample(trace,i*frame,fade);
+      if (fitted && (i===0 || contacts.at(-1)?.support.join()!==state.support.join() ||
+          contacts.at(-1)?.releases.join()!==state.releases.join())) {
+        contacts.push({frame:i,support:state.support,releases:state.releases});
+      }
+      if (state.support.length) { markedFrames++; }
+      for (const key of anchors.keys()) {
+        if (!state.support.includes(key)) { anchors.delete(key); }
+      }
+      for (const key of state.support) {
+        const sample = boots.landmark(key)!;
+        sample.x -= offset(ground,i*frame);
+        const first = anchors.get(key);
+        if (first) { peakDrift = Math.max(peakDrift ?? 0,sample.distanceTo(first)); }
+        else { anchors.set(key,sample); }
+      }
       const point = position(name);
       if (!point) {
         return undefined;
@@ -113,7 +162,8 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
         before.copy(point);
       }
     }
-    return {path, worst, peak, guardStep, guardPeak, guardBlendSeconds:guardDelay(trace,duration,fade)};
+    const entry = fitted ? durations.get('Guard_Enter') ?? 0 : 0;
+    return {path, worst, peak, contacts, peakDrift, markedFrames, guardStep, guardPeak, guardBlendSeconds:guardDelay(trace,duration,Math.max(fade,entry))};
   }
   function dispose() {
     actor.removeFromParent();
@@ -125,5 +175,5 @@ export function residentRig(source: THREE.Object3D, animations: THREE.AnimationC
       }
     });
   }
-  return {actor, points, sample, position, measure, dispose};
+  return {actor, points, sample, position, measure, dispose, fit};
 }
