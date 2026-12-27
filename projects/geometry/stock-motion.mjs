@@ -5,30 +5,7 @@ import { liveMotion } from './motion/live.ts';
 import * as THREE from 'three';
 import { playbackControls } from './stock-playback.ts';
 
-// Match the local-space displacement of the Blender growth group in glTF Y-up.
-function foliage(root) {
-  const time = { value:0 }, wind = { value:.65 };
-  root.traverse(node => {
-    if (!node.isMesh) return;
-    if (!['_bend','_flutter','_gust_phase'].every(key => node.geometry.hasAttribute(key)))
-      throw new Error('Missing plant wind inputs');
-    node.material.onBeforeCompile = shader => {
-      Object.assign(shader.uniforms,{gustTime:time,gustStrength:wind});
-      shader.vertexShader = `
-        attribute float _bend, _flutter, _gust_phase;
-        uniform float gustTime, gustStrength;
-      `+shader.vertexShader.replace('#include <begin_vertex>', `
-        #include <begin_vertex>
-        float phase = _gust_phase*6.28318530718;
-        float gust = sin(gustTime*1.73+phase)+.32*sin(gustTime*3.71+phase);
-        float flutter = sin(gustTime*8.3+phase)*_flutter;
-        transformed.xz += vec2(1.,-.31)*(_bend*.19*gust+.025*flutter)*gustStrength;
-      `);
-    };
-    node.material.needsUpdate = true;
-  });
-  return {time,wind};
-}
+const plants = HAS_HABITAT ? require('./stock-wind.mjs') : undefined;
 
 function guides(root) {
   const groups = new Map();
@@ -51,10 +28,10 @@ function guides(root) {
 }
 
 // The controls and clock belong to the selected asset. Only the binding changes with detail.
-function bindLevel(root,animations,resident) {
+function bindLevel(root,animations,resident,field) {
   if (!resident) {
-    const {time,wind} = foliage(root);
-    return {sample(seconds,strength) { time.value=seconds; wind.value=strength; }};
+    if (!plants) throw new Error('No bundled vegetation');
+    return plants.foliage(root,field);
   }
   const clips = new Map(animations.map(clip => [clip.name,clip]));
   if (!clips.size || animations.some(clip => !(clip.duration>0))) throw new Error('Missing motion clips');
@@ -120,7 +97,8 @@ export function motionPanel(aside,part,root,animations,render,options) {
     level.select(clip.value,mask());
     controls.seek(controls.currentTime());
   };
-  let level = bindLevel(root,animations,resident);
+  const field = {direction:find('.direction'),pulse:-1e8};
+  let level = bindLevel(root,animations,resident,field);
   let inspection, contacts;
   const controls = playbackControls(panel,t => {
     if (!contacts?.draw(t)) level.sample(t,wind.valueAsNumber/100);
@@ -142,7 +120,7 @@ export function motionPanel(aside,part,root,animations,render,options) {
     for (const {guide} of binding.groups.get(role)) guide.visible = toggles.get(role).checked;
   }
   if (resident) {
-    find('.wind').remove();
+    find('.weather-controls').remove();
     for (const name of level.clips.keys()) clip.add(new Option(name,name));
     for (const [role,items] of level.groups) {
       const label = document.createElement('label');
@@ -159,7 +137,13 @@ export function motionPanel(aside,part,root,animations,render,options) {
     find('h2').textContent = 'Shoreline';
     clip.remove();
     controls.select();
-    wind.oninput = () => {
+    find('.disturb').onclick = () => {
+      const reverse = find('.rate input').checked;
+      const t = controls.currentTime();
+      field.pulse = reverse ? t-1 : t;
+      if (!controls.playing()) controls.seek(t+(reverse?-.3:.3));
+    };
+    wind.oninput = field.direction.oninput = () => {
       level.sample(controls.currentTime(),wind.valueAsNumber/100);
       render();
     };
@@ -191,7 +175,7 @@ export function motionPanel(aside,part,root,animations,render,options) {
   }
   return {
     replace(nextRoot,nextAnimations) {
-      const next = bindLevel(nextRoot,nextAnimations,resident);
+      const next = bindLevel(nextRoot,nextAnimations,resident,field);
       if (resident) {
         for (const [name,action] of level.clips) {
           if (next.clips.get(name)?.duration!==action.duration) throw new Error('Incompatible clip '+name);

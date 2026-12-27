@@ -180,7 +180,7 @@ async function checkSwap() {
   await button('Pause').click();
 }
 
-async function checkWind() {
+async function checkWind(level) {
   const samples = await page.evaluate(() => {
     const play = document.querySelector('.motion .play');
     const wind = document.querySelector('.wind input');
@@ -193,7 +193,7 @@ async function checkWind() {
         play.click();
         const results = [9999,10000,10001,19999,20000,20001].map(ms => {
           frames.advance(ms);
-          return [window.windUniforms.gustTime,window.windUniforms.gustStrength];
+          return [window.windUniforms.windGust[2],window.windUniforms.windFrame[2]];
         });
         play.click();
         frames.reset();
@@ -209,6 +209,63 @@ async function checkWind() {
       assert.equal(strength,[0,.65,1][i]);
     }
   }
+  const view = page.locator('#stage canvas');
+  const strength = page.getByLabel('Wind strength');
+  const direction = page.getByLabel('Wind direction');
+  await strength.fill('0');
+  await enterTime('2');
+  const calm = await view.screenshot();
+  await enterTime(String(3+level*4));
+  assert.equal(Buffer.compare(calm,await view.screenshot()),0);
+  await strength.fill('100');
+  await direction.fill('0');
+  const east = await view.screenshot();
+  await direction.fill('180');
+  assert.notEqual(Buffer.compare(east,await view.screenshot()),0);
+  await direction.fill('0');
+  await enterTime(String(3.3+level*4));
+  const steady = await view.screenshot();
+  await enterTime(String(3+level*4));
+  await button('Disturb plants').click();
+  assert.notEqual(Buffer.compare(steady,await view.screenshot()),0);
+  await enterTime(String(3+level*4));
+  assert.equal(Buffer.compare(east,await view.screenshot()),0);
+  const stats = await page.evaluate(()=>{
+    let count=0, pinned=0, fields=0, invalid=0;
+    const rotations = new Set();
+    window.stageScene.traverse(node=>{
+      const g = node.geometry;
+      if (!g?.attributes._bend) return;
+      count++;
+      rotations.add(node.parent.rotation.y+node.rotation.y);
+      if (!node.castShadow || !node.receiveShadow || !node.customDepthMaterial) invalid++;
+      if (node.customDepthMaterial?.onBeforeCompile.toString()!==node.material.onBeforeCompile.toString()) invalid++;
+      const {position,_wind:w} = g.attributes;
+      if (!w?.normalized || w.itemSize!==4 || w.count!==position.count) invalid++;
+      const sphere = g.boundingSphere;
+      g.boundingSphere = null;
+      g.computeBoundingSphere();
+      const restRadius = g.boundingSphere.radius;
+      g.boundingSphere = sphere;
+      if (sphere.radius<=restRadius+.01) invalid++;
+      for(let i=0;i<position.count;i++){
+        if(position.getY(i)<=0){
+          pinned++;
+          if(w.getX(i)!==0 || w.getY(i)!==0) invalid++;
+        } else if (w.getX(i)>0) fields++;
+      }
+    });
+    return {count,pinned,fields,invalid,rotations:rotations.size};
+  });
+  assert.deepEqual(await page.evaluate(()=>[...window.windPasses].sort()),['depth','shaded']);
+  assert.equal(stats.invalid,0);
+  assert.ok(stats.count>1 && stats.rotations>1 && stats.pinned>0 && stats.fields>0,JSON.stringify(stats));
+  console.log('Wind',stats);
+  await enterTime(String(5+level*4));
+  const settled = await view.screenshot();
+  await button('Disturb plants').click();
+  await enterTime(String(5+level*4));
+  assert.equal(Buffer.compare(settled,await view.screenshot()),0);
   await enterTime('12.125');
   await position.fill('1000');
   assert.equal(await time.inputValue(),'20');
@@ -250,16 +307,24 @@ try {
     };
     const gl = WebGL2RenderingContext.prototype;
     const names = new WeakMap();
-    const location = gl.getUniformLocation, write = gl.uniform1f;
+    const location = gl.getUniformLocation, write = gl.uniform4fv;
     window.windUniforms = {};
+    window.windPasses = new Set();
+    const source = gl.shaderSource;
+    gl.shaderSource = function(shader,code) {
+      if(code.includes('windDisplace(rest,origin')) {
+        window.windPasses.add(code.includes('DEPTH_PACKING') || code.includes('SHADER_TYPE MeshDepthMaterial')?'depth':'shaded');
+      }
+      source.call(this,shader,code);
+    };
     gl.getUniformLocation = function(program,name) {
       const result = location.call(this,program,name);
-      if (result && (name==='gustTime'||name==='gustStrength')) names.set(result,name);
+      if (result && (name==='windGust'||name==='windFrame')) names.set(result,name);
       return result;
     };
-    gl.uniform1f = function(target,value) {
-      if (names.has(target)) window.windUniforms[names.get(target)] = value;
-      write.call(this,target,value);
+    gl.uniform4fv = function(target,value,...rest) {
+      if (names.has(target)) window.windUniforms[names.get(target)] = [...value];
+      write.call(this,target,value,...rest);
     };
   });
   await page.goto(pathToFileURL(resolve(process.argv[2])).href);
@@ -295,7 +360,7 @@ try {
         if (name==='Canal watch') await page.getByLabel('Hit guides',{exact:false}).check();
       } else {
         if (i) assert.equal(await page.getByLabel('Wind strength').inputValue(),'94');
-        await checkWind();
+        await checkWind(i);
         await page.getByLabel('Wind strength').fill('94');
       }
       const view = page.locator('#stage canvas');

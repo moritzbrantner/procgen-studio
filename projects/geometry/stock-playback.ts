@@ -176,6 +176,7 @@ export function playbackControls(panel: HTMLElement, sample: (time: number) => v
       update(now);
     },
     seek,
+    playing: () => clock.playing,
     currentTime: () => clock.at(performance.now()),
     freeze() {
       pause();

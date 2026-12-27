@@ -43,6 +43,7 @@ beforeAll(async () => {
   pins = {};
   for (const name of names) await pin(name, await commit(name, 'one'));
   await pin('worldgen', '0'.repeat(40));
+  await pin('render-engine', '0'.repeat(40));
 });
 afterAll(() => rm(temp, { recursive: true, force: true }));
 

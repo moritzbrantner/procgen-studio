@@ -1,4 +1,4 @@
-// The pinned producers: Workflow Editor, Workflow Runner, Asset Tooling and Worldgen at the revisions in producers.json,
+// The pinned producers: Workflow Editor, Workflow Runner, Asset Tooling, Render Engine and Worldgen at the revisions in producers.json,
 // fetched and built under .producers/ by `bun run producers [NAME ...]`. A project opens them here, unless a flag names
 // another checkout, and writes what it opened into its run receipt.
 import { existsSync } from 'node:fs';
@@ -13,6 +13,7 @@ const builds = {
   'workflow-editor': [install, bun('run', 'build'), bun('run', 'example:build')],
   'workflow-runner': [install, bun('run', 'build')],
   'asset-tooling': [install],
+  'render-engine': [],
   worldgen: [['cargo', 'build', '--release', '--locked', '-p', 'worldgen-studio']],
 };
 
