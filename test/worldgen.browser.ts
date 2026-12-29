@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { openProject } from '../projects/worldgen/project.ts';
 import { serveStudio } from '../src/server.ts';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const studio = resolve(import.meta.dir, '..');
 const shots = join(studio, 'artifacts/screenshots');
 await mkdir(shots, { recursive: true });
@@ -22,7 +22,7 @@ let browser;
 try {
   browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   const run = async () => {
     const started = page.waitForResponse(response => response.url().endsWith('/api/runs') && response.request().method() === 'POST');
@@ -38,7 +38,7 @@ try {
   const viewer = await browser.newPage({ viewport: { width: 1600, height: 900 } });
   viewer.on('pageerror', error => errors.push(error.message));
   await viewer.goto(new URL(`/runs/${saved}/explore.html`, server.url).href);
-  const sizes = await viewer.locator('img').evaluateAll(images => images.map(image => [image.naturalWidth, image.naturalHeight]));
+  const sizes = await viewer.locator('img').evaluateAll((images: HTMLImageElement[]) => images.map(image => [image.naturalWidth, image.naturalHeight]));
   assert.deepEqual(sizes, [[832, 832], [832, 832], [832, 832]]);
   const { ways } = await Bun.file(join(out, 'runs', saved, 'routes.json')).json();
   assert.equal(await viewer.locator('polyline.way').count(), ways.length);

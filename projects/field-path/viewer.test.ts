@@ -4,7 +4,7 @@ import { buildLayoutViewer } from './viewer.ts';
 test('embeds the composed image with the grid, pins and replay inputs', () => {
   const html = buildLayoutViewer({ png: Uint8Array.from([137, 80, 78, 71]), layout: {
     width: 2, height: 1, size: 64, variant: 'farm-track', seed: '9007199254740991', grid: [['path.0100', 'path.0001']],
-    pins: [{ x: 1, y: 0, tile: 'path.0001' }], stats: { attempts: 1, observations: 1, propagationSteps: 12 },
+    pins: [{ x: 1, y: 0, tile: 'path.0001' }], stats: { attempts: 1, failedAttempts: 0, observations: 1, propagationSteps: 12, removals: 0 },
     evaluation: { connections: 1, mismatches: [], openEdges: [] },
     kernel: { sha256: 'ab'.repeat(32), revision: 'cd'.repeat(20), dirty: false }, producer: { revision: '<script>', dirty: true },
   } });

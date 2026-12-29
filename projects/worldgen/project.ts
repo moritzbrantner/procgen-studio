@@ -6,7 +6,7 @@ import type { ExecutableWorkflow } from '@moritzbrantner/workflow-runner';
 import { buildAuthor } from '../../src/author.ts';
 import { loadWorkflowModule as load, openProducers, runFailure } from '../../src/producers.ts';
 import {
-  textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type Project, type RunOptions, type SavedReceipt, type StudioValues,
+  textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type DirectProject, type RunOptions, type SavedReceipt, type StudioValues,
   type WorkflowNode,
 } from '../../src/project.ts';
 import { nodeTemplates, outputs, plan, sources, type Entry } from './catalog.ts';
@@ -30,7 +30,7 @@ function checkRunId(id: string) {
   if (!runId.test(id)) throw new Error('Invalid Worldgen run ID');
 }
 
-export async function openProject(values: StudioValues, studio: string): Promise<Project<WorldgenWorkflow>> {
+export async function openProject(values: StudioValues, studio: string): Promise<DirectProject<WorldgenWorkflow>> {
   const producers = await openProducers(values, studio, producerNames);
   const editor = producers.paths['workflow-editor'], worldgen = producers.paths.worldgen;
   const out = resolve(textFlag(values, 'out') ?? join(studio, 'artifacts/worldgen'));

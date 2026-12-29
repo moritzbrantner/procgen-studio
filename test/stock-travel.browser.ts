@@ -1,14 +1,15 @@
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const {chromium}: typeof import('playwright-core')=await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1540,height:940}});
 page.setDefaultTimeout(12000);
-const errors=[];
+type Contacts = {support:string[]; releases:string[]};
+const errors: string[] = [];
 page.on('pageerror', e=>errors.push(e.message));
 try {
- await page.goto(pathToFileURL(resolve(process.argv[2])).href);
+ await page.goto(pathToFileURL(resolve(process.argv[2]!)).href);
  for (const name of ['Canal watch','Locksmith']) {
    await page.getByRole('button',{name,exact:true}).click();
    await page.getByRole('button',{name:'Live motion'}).click();
@@ -33,9 +34,9 @@ try {
         assert.ok(guardStep<result.measurements[0].guardStep);
       }
       if (scene==='Steps') {
-        assert.ok(contacts.some(c=>c.releases.some(r=>r.includes('lost surface'))));
+        assert.ok(contacts.some((c: Contacts)=>c.releases.some(r=>r.includes('lost surface'))));
       }
-      console.log(name,scene,peak,guardStep,guardPeak,contacts.length,contacts.flatMap(c=>c.support).length);
+      console.log(name,scene,peak,guardStep,guardPeak,contacts.length,contacts.flatMap((c: Contacts)=>c.support).length);
       if (process.env.FAMILY_SCREENSHOTS) {
         await Bun.write(join(process.env.FAMILY_SCREENSHOTS,name+'-'+scene+'.json'),JSON.stringify(result));
       }

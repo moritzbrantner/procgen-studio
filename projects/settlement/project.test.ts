@@ -5,13 +5,16 @@ import { join, resolve } from 'node:path';
 import { openProject } from './project.ts';
 import { pinnedCheckout } from '../../src/producers.ts';
 import { fixtureCatalog } from './catalog-fixture.ts';
+import type { SavedFile } from '../../test/graph.ts';
 
 const studio = resolve(import.meta.dir, '../..');
 const editor = resolve(process.env.WORKFLOW_EDITOR_TEST_DIR ?? pinnedCheckout('workflow-editor'));
 const runner = resolve(process.env.WORKFLOW_RUNNER_TEST_DIR ?? pinnedCheckout('workflow-runner'));
 const testProject = test.skipIf(!existsSync(join(editor, 'dist/react.js')) || !existsSync(join(runner, 'dist/index.js')));
-const receipt = root => Bun.file(join(root, 'workflow.receipt.json')).json();
-const readGraph = filename => Bun.file(join(import.meta.dir, filename)).json();
+type Settlement = Awaited<ReturnType<typeof openProject>>;
+type Product = { assetId: string; generation: { executed: number }; files: Record<string, { path: string; sha256: string }> };
+const receipt = (root: string): Promise<{ products: Product[] }> => Bun.file(join(root, 'workflow.receipt.json')).json();
+const readGraph = (filename: string): Promise<SavedFile> => Bun.file(join(import.meta.dir, filename)).json();
 
 // A protocol fixture for repeatable host failure and cancellation tests. Real Blender parity is covered separately.
 const fakeProducer = String.raw`
@@ -62,7 +65,7 @@ if(mode==='corrupt') await Bun.write(modelPath,'invalid glb');
 console.log(JSON.stringify({...abi,artifacts,tar,tarSha256:sha(tarBody),tarByteLength:tarBody.length,model:{path:modelPath,...describe(glb),triangles:2,materials:['fixture']},generation:{executed:1-reused,reused,cacheKey},blenderVersion:source.blenderVersion,producerRevision:'fixture'}));
 `;
 
-async function usingProject(action) {
+async function usingProject(action: (opened: { project: Settlement; assets: string; out: string }) => Promise<void>) {
   const root = await mkdtemp('/dev/shm/settlement-test-');
   const assets = join(root, 'assets'), out = join(root, 'out');
   try {
@@ -74,13 +77,13 @@ async function usingProject(action) {
   } finally { await rm(root, { recursive: true, force: true }); }
 }
 
-function selected(file, ids) {
+function selected(file: SavedFile, ids: readonly string[]) {
   const copy = structuredClone(file);
   copy.document.edges = copy.document.edges.filter(edge => ids.includes(edge.sourceNodeId));
   return copy;
 }
 
-const compile = (project, file) => project.compile(JSON.stringify(file));
+const compile = (project: Settlement, file: SavedFile) => project.compile(JSON.stringify(file));
 
 testProject('compiles all shipped examples and rejects forged types, settings and connections', async () => {
   await usingProject(async ({ project }) => {
@@ -90,13 +93,13 @@ testProject('compiles all shipped examples and rejects forged types, settings an
     }
     const example = await readGraph('workflow.json');
     const forged = structuredClone(example);
-    forged.document.nodes.find(node => node.id === 'crate').kind = 'settlement.props.forged';
+    forged.document.nodes.find(node => node.id === 'crate')!.kind = 'settlement.props.forged';
     expect(() => compile(project, forged)).toThrow(/unsupported settlement node/i);
     const parameter = structuredClone(example);
-    parameter.document.nodes.find(node => node.id === 'crate').data = { width: 7 };
+    parameter.document.nodes.find(node => node.id === 'crate')!.data = { width: 7 };
     expect(() => compile(project, parameter)).toThrow(/unsupported parameter/i);
     const wrongType = structuredClone(example);
-    wrongType.document.nodes.find(node => node.id === 'crate').outputs[0].type = { kind: 'string' };
+    wrongType.document.nodes.find(node => node.id === 'crate')!.outputs[0]!.type = { kind: 'string' };
     expect(() => compile(project, wrongType)).toThrow(/invalid ports/i);
     const broken = selected(example, []);
     expect(() => compile(project, broken)).toThrow(/at least one/i);
@@ -109,22 +112,22 @@ testProject('saved and authored graphs replay selected props, regenerate only ed
     const original = compile(project, file);
     const html = project.author(original.file);
     const embedded = html.match(/id="workflow-data">([^<]*)<\/script>/)?.[1];
-    expect(project.compile(embedded).graph).toEqual(original.graph);
+    expect(project.compile(embedded!).graph).toEqual(original.graph);
     const id = crypto.randomUUID();
     const first = await project.bake(original, id);
     const before = (await receipt(first)).products;
     expect(before.map(product => [product.assetId, product.generation.executed])).toEqual([['vegetable-bed', 1], ['crate', 1]]);
     const restored = await project.completed(id);
-    expect(restored.assetOutputs).toHaveLength(2);
-    expect(Object.keys(restored.assetOutputs[0]).sort()).toEqual(['archive', 'descriptor', 'key', 'model', 'provenance', 'recipe']);
-    const edited = await Bun.file(join(first, 'workflow.json')).json();
-    edited.document.nodes.find(node => node.id === 'vegetable-bed').data.cropSeed = 81;
+    expect(restored!.assetOutputs).toHaveLength(2);
+    expect(Object.keys(restored!.assetOutputs![0]!).sort()).toEqual(['archive', 'descriptor', 'key', 'model', 'provenance', 'recipe']);
+    const edited: SavedFile = await Bun.file(join(first, 'workflow.json')).json();
+    edited.document.nodes.find(node => node.id === 'vegetable-bed')!.data.cropSeed = 81;
     const second = await project.bake(compile(project, edited), crypto.randomUUID());
     const after = (await receipt(second)).products;
     expect(after.map(product => [product.assetId, product.generation.executed])).toEqual([['vegetable-bed', 1], ['crate', 0]]);
-    expect(after[0].files.model.sha256).not.toEqual(before[0].files.model.sha256);
-    expect(after[1].files.model.sha256).toEqual(before[1].files.model.sha256);
-    const glb = join(first, before[0].files.model.path);
+    expect(after[0]!.files.model!.sha256).not.toEqual(before[0]!.files.model!.sha256);
+    expect(after[1]!.files.model!.sha256).toEqual(before[1]!.files.model!.sha256);
+    const glb = join(first, before[0]!.files.model!.path);
     await Bun.write(glb, 'corrupt');
     await expect(project.completed(id)).rejects.toThrow(/corrupt settlement run artifact/i);
     await rm(glb);
@@ -138,13 +141,13 @@ testProject('furniture settings reach the selected producer and verify against r
     const example = await readGraph('parametric-furniture.workflow.json');
     const authored = selected(example, ['runner-table']);
     const built = await project.bake(compile(project, authored), crypto.randomUUID());
-    const [product] = (await receipt(built)).products;
-    const recipe = await Bun.file(join(built, product.files.recipe.path)).json();
+    const [product] = (await receipt(built)).products as [Product];
+    const recipe = await Bun.file(join(built, product.files.recipe!.path)).json();
     expect(recipe.furniture).toMatchObject({ length: 1.75, runner: true, plankCount: 5, beamThickness: 0.09 });
-    const provenance = await Bun.file(join(built, product.files.provenance.path)).json();
+    const provenance = await Bun.file(join(built, product.files.provenance!.path)).json();
     expect(provenance.parameters.arguments).toEqual({ schemaVersion: 1, prop: 'table', furniture: recipe.furniture });
     for (const [mode, error] of [['furniture-recipe', /invalid settlement recipe/i],
-      ['furniture-provenance', /invalid settlement generation receipt/i]]) {
+      ['furniture-provenance', /invalid settlement generation receipt/i]] as const) {
       await Bun.write(join(assets, 'mode'), mode);
       const id = crypto.randomUUID();
       await expect(project.bake(compile(project, authored), id)).rejects.toThrow(error);
@@ -156,7 +159,7 @@ testProject('furniture settings reach the selected producer and verify against r
 testProject('invalid producer output fails atomically and abort stops descendants with no completed run', async () => {
   await usingProject(async ({ project, assets, out }) => {
     const graph = compile(project, selected(await readGraph('workflow.json'), ['crate']));
-    for (const [mode, error] of [['source', /source changed/], ['descriptor', /invalid settlement descriptor/i], ['corrupt', /differs from its declared output/]]) {
+    for (const [mode, error] of [['source', /source changed/], ['descriptor', /invalid settlement descriptor/i], ['corrupt', /differs from its declared output/]] as const) {
       await Bun.write(join(assets, 'mode'), mode);
       const id = crypto.randomUUID();
       await expect(project.bake(graph, id)).rejects.toThrow(error);
@@ -165,7 +168,7 @@ testProject('invalid producer output fails atomically and abort stops descendant
     }
     await Bun.write(join(assets, 'mode'), 'cancel');
     const abort = new AbortController(), id = crypto.randomUUID();
-    const done = project.bake(graph, id, () => {}, { signal: abort.signal }).then(() => null, error => error);
+    const done = project.bake(graph, id, () => {}, { signal: abort.signal }).then(() => null, (error: unknown) => error);
     const workspace = join(out, '.asset-workspaces/crate');
     for (let attempts = 0; attempts < 100 && !existsSync(join(workspace, 'started')); attempts++) await Bun.sleep(10);
     expect(existsSync(join(workspace, 'started'))).toBe(true);

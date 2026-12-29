@@ -17,15 +17,15 @@ try {
   const lists = stockKit().filter(item => ['sash', 'dark-sash'].includes(item.id));
   lists.push(await Bun.file(join(root, 'projects/geometry/game-parts/crusader.list.json')).json());
   const library = linkFamilies(lists);
-  const spec = { overrides: {} };
-  const build = async expected => {
+  const spec: { overrides: Record<string, { weather: number }> } = { overrides: {} };
+  const build = async (expected: string) => {
     const report = await buildAssemblies({ parts: expandFamilies(library), selected: new Set(), project, output, assets, spec, finishStock });
     assert.deepEqual(report.map(item => item.action), expected.split(' '));
     return report.map(item => item.run);
   };
   const initial = await build('built built built');
-  const sill = library.assemblies[1].instances.find(n => library.definitions[n.definition].label === 'Sill');
-  const definition = library.definitions[sill.definition];
+  const sill = library.assemblies[1]!.instances.find(n => library.definitions[n.definition]!.label === 'Sill')!;
+  const definition = library.definitions[sill.definition]!;
   sill.overrides = { tile: definition.settings.tile ?? 1 };
   sill.x += 20;
   assert.deepEqual(await build('reused reused reused'), initial);

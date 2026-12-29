@@ -5,7 +5,7 @@ import type { ExecutableWorkflow } from '@moritzbrantner/workflow-runner';
 import { buildAuthor } from '../../src/author.ts';
 import { loadWorkflowModule as load, openProducers, runFailure } from '../../src/producers.ts';
 import {
-  textFlag, type CompiledWorkflow, type CompletedRun, type Notify, type Project, type ProjectTemplate, type RunOptions, type StudioValues,
+  textFlag, type CompiledWorkflow, type CompletedRun, type Notify, type DirectProject, type ProjectTemplate, type RunOptions, type StudioValues,
 } from '../../src/project.ts';
 import { digest, readKit, type KitAsset, type Resources } from './kit.ts';
 import { viewer, type ViewerAsset } from './viewer.ts';
@@ -21,7 +21,7 @@ const receipt = 'workflow.receipt.json';
 const runId = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const maxDocumentBytes = 256 * 1024;
 
-export async function openProject(values: StudioValues, studio: string): Promise<Project<FoliageWorkflow>> {
+export async function openProject(values: StudioValues, studio: string): Promise<DirectProject<FoliageWorkflow>> {
   const producers = await openProducers(values, studio, ['workflow-editor', 'workflow-runner']);
   const editor = producers.paths['workflow-editor'];
   const runtime = await load(producers.paths['workflow-runner'], 'index');

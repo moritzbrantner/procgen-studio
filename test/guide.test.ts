@@ -12,10 +12,10 @@ test('symptom searches find the owning workflow and evidence', () => {
     ['lake   edges', 'worldgen/docs/river-surfaces.md'],
     ['LOD popping', 'worldgen/crates/worldgen-scene/src/transition.rs'],
     ['one owner', 'worldgen/crates/worldgen-core/src/surface.rs'],
-  ]) {
+  ] as const) {
     const found = guide.topics.filter(t => matches(t.title, query));
     expect(found).toHaveLength(1);
-    expect(found[0].paths).toContain(source);
+    expect(found[0]!.paths).toContain(source);
   }
   expect(matches('inverted bark', 'inverted lake')).toBeFalse();
 });
@@ -45,6 +45,6 @@ test('issue links open on GitHub and cannot replace a local source check', async
   const text = '## Example\n**Check** [tracking issue](' + issue + ')';
   expect(() => parseGuide(text)).toThrow('Missing check or source');
   const guide = parseGuide(text + ' [source](https://github.com/moritzbrantner/worldgen/blob/main/README.md)');
-  expect(guide.topics[0].paths).toEqual(['worldgen/README.md']);
+  expect(guide.topics[0]!.paths).toEqual(['worldgen/README.md']);
   expect(await renderGuide(guide)).toContain('href="' + issue + '"');
 });

@@ -10,7 +10,7 @@ import { openProject } from '../projects/geometry/project.ts';
 import { linkFamilies, expandFamilies } from '../projects/geometry/stock-families.ts';
 import { graphFromList } from '../projects/geometry/catalog.ts';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const studio = resolve(import.meta.dir, '..');
 const dir = await mkdtemp(join(tmpdir(), 'stock-browser-'));
 const shots = process.env.FAMILY_SCREENSHOTS;
@@ -23,18 +23,18 @@ const pageFile = join(dir, 'studio.html');
 await Bun.write(pageFile, project.author(linked));
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = [];
+const errors: string[] = [];
 page.on('pageerror', e => errors.push(e.message));
 page.setDefaultTimeout(5000);
 try {
   await page.goto(pathToFileURL(pageFile).href);
-  assert.equal(await page.getByLabel('Linked assembly').inputValue(), parts[0].id);
+  assert.equal(await page.getByLabel('Linked assembly').inputValue(), parts[0]!.id);
   await page.getByLabel('Workflow file').setInputFiles(path);
   const choose = page.getByLabel('Linked assembly');
   await choose.selectOption('sash');
-  const click = name => page.getByRole('button', { name, exact: true }).first().click();
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).first().click();
   const canvas = page.locator('[data-slot=workflow-builder-surface]').first();
-  const top = async () => (await canvas.boundingBox()).y;
+  const top = async () => (await canvas.boundingBox())!.y;
   const initialTop = await top();
   await click('Sash window');
   await click('Focus Sash window');
@@ -77,10 +77,10 @@ try {
   await click('Save library');
   const saved = await Bun.file(await (await download).path()).json();
   const expanded = expandFamilies(saved);
-  const values = Object.fromEntries(expanded.map(item => [item.id, item.nodes.find(n => n.label === 'Sill').settings.tile]));
-  const shared = expanded.find(item => item.id === 'sash').nodes.find(n => n.label === 'Sill');
-  assert.equal(shared.settings.centre[1], -.125);
-  assert.equal(shared.settings.finish, 10);
+  const values = Object.fromEntries(expanded.map(item => [item.id, item.nodes.find(n => n.label === 'Sill')!.settings!.tile]));
+  const shared = expanded.find(item => item.id === 'sash')!.nodes.find(n => n.label === 'Sill')!;
+  assert.equal((shared.settings!.centre as number[])[1], -.125);
+  assert.equal(shared.settings!.finish, 10);
   assert.deepEqual(values, {sash: 1.5, 'dark-sash': 2, townhouse: 1.5});
   for (const part of expanded) project.compile(JSON.stringify(graphFromList(part, project.catalog)));
   await Bun.write(path, JSON.stringify(linkFamilies(techniqueExamples())));
@@ -101,8 +101,8 @@ try {
   }
   const edited = page.waitForEvent('download');
   await click('Save library');
-  const panel = expandFamilies(await Bun.file(await (await edited).path()).json()).find(p => p.id === 'service-panel');
-  assert.equal(panel.nodes.find(n => n.group === 'Warning Decal').settings.strength, .76);
+  const panel = expandFamilies(await Bun.file(await (await edited).path()).json()).find(p => p.id === 'service-panel')!;
+  assert.equal(panel.nodes.find(n => n.group === 'Warning Decal')!.settings!.strength, .76);
   project.compile(JSON.stringify(graphFromList(panel, project.catalog)));
   await page.getByLabel('Workflow file').setInputFiles({
     name:'saved.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved)),
@@ -127,11 +127,11 @@ try {
   const splitter = page.getByRole('separator', { name: 'Resize Node palette' });
   const panelEdge = async () => {
     await page.evaluate(() => Promise.all(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished.catch(() => {}))));
-    return (await splitter.boundingBox()).x;
+    return (await splitter.boundingBox())!.x;
   };
   const start = await panelEdge();
   await splitter.press('ArrowRight');
-  await page.waitForFunction(([el, x]) => el.getBoundingClientRect().x > x, [await splitter.elementHandle(), start]);
+  await page.waitForFunction(([el, x]) => el!.getBoundingClientRect().x > x, [await splitter.elementHandle(), start] as const);
   const resized = await panelEdge();
   assert.ok(resized > start);
   await click('Hide Node palette');

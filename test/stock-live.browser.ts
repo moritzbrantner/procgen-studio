@@ -1,16 +1,21 @@
-import {PerspectiveCamera, Vector3} from 'three';
+import {PerspectiveCamera, Vector3, type Object3D} from 'three';
 import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const {chromium} = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+import type {Take} from '../projects/geometry/motion/trace.ts';
+import type {Devtools} from './devtools.ts';
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
 const page = await browser.newPage({viewport:{width:1500,height:940}});
 page.setDefaultTimeout(15000);
-const errors=[];
+/** What this test puts on the page: both render passes of the last frame, and a clock it can set. */
+type Pass = {eye:number[]; hands:number[][]};
+declare const window: Window & {__THREE_DEVTOOLS__:Devtools; passes:[Pass,Pass]; now:number};
+const errors: string[] = [];
 page.on('pageerror',error=>errors.push(error.message));
-const button = name=>page.getByRole('button',{name,exact:true});
-const field = name=>page.getByLabel(name,{exact:true});
-const shot = async name=>{
+const button = (name: string) =>page.getByRole('button',{name,exact:true});
+const field = (name: string) =>page.getByLabel(name,{exact:true});
+const shot = async (name: string) =>{
   if (process.env.FAMILY_SCREENSHOTS) await page.screenshot({path:join(process.env.FAMILY_SCREENSHOTS,name+'.png')});
 };
 async function save() {
@@ -18,31 +23,31 @@ async function save() {
   await button('Save take').click();
   return Bun.file(await (await download).path()).json();
 }
-async function load(data) {
+async function load(data: unknown) {
   await page.locator('.take-file').setInputFiles({
     name:'input.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data)),
   });
 }
-async function enter(name,value) {
+async function enter(name: string,value: number) {
   await field(name).fill(String(value));
   await field(name).press('Enter');
 }
-async function level(name) {
+async function level(name: string) {
   await field('Detail level').selectOption(name);
   await page.getByText('Ready · Canal watch · '+name).waitFor();
 }
 try {
   // Observe both real render passes independently of the timeline and measurement cache.
   await page.addInitScript(()=>{
-    window.passes = [];
-    window.__THREE_DEVTOOLS__ = new EventTarget();
+    window.passes = [] as unknown as typeof window.passes;
+    window.__THREE_DEVTOOLS__ = new EventTarget() as unknown as Devtools;
     window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
       if (!detail.isWebGLRenderer) return;
       const render = detail.render;
-      detail.render = function(scene,camera) {
+      detail.render = function(scene: Object3D,camera: Object3D) {
         const result = render.call(this,scene,camera);
         if (!this.getScissorTest()) return result;
-        const hands = [];
+        const hands: number[][] = [];
         scene.traverseVisible(node=>{
           if (node.name==='hand_r') hands.push(node.matrixWorld.elements.slice());
         });
@@ -52,7 +57,7 @@ try {
       };
     });
   });
-  await page.goto(pathToFileURL(resolve(process.argv[2])).href);
+  await page.goto(pathToFileURL(resolve(process.argv[2]!)).href);
   await button('Canal watch').click();
   await page.getByText('Ready · Canal watch · lod0').waitFor();
   await field('Animation clip').selectOption('Walk_Loop');
@@ -95,13 +100,13 @@ try {
   await page.evaluate(()=>{
     window.now = 0;
     Object.defineProperty(performance,'now',{configurable:true,value:()=>window.now});
-    document.querySelector('.hold').click();
+    document.querySelector<HTMLElement>('.hold')!.click();
     window.now = 35;
   });
   await level('lod1');
   const playing = await page.evaluate(()=>{
-    document.querySelector('.hold').click();
-    delete performance.now;
+    document.querySelector<HTMLElement>('.hold')!.click();
+    delete (performance as {now?:unknown}).now;
     return window.passes;
   });
   assert.equal(await seconds.inputValue(),'1.351667');
@@ -117,13 +122,13 @@ try {
   assert.deepEqual(changed.take,saved.take);
   assert.deepEqual(changed.measurements[1],cut);
   await field('Show overlays').uncheck();
-  assert.match(await page.locator('#stats').textContent(),/Target unavailable/);
+  assert.match(await page.locator('#stats').textContent() as string,/Target unavailable/);
   await shot('clean');
   await field('Show overlays').check();
   await field('Compare side by side').uncheck();
   assert.equal((await save()).measurements.length,1);
   await field('Tracked point').selectOption({label:'Socket · hand_r.weapon'});
-  assert.match(await page.locator('#stats').textContent(),/m.s/);
+  assert.match(await page.locator('#stats').textContent() as string,/m.s/);
   await field('Tracked point').selectOption('hand_r');
   await field('Tracked point').selectOption(saved.probe);
   await field('Compare side by side').check();
@@ -132,7 +137,7 @@ try {
   const ground = field('Ground');
   assert.equal(await ground.locator('option').count(),8);
   await ground.selectOption({index:1});
-  await page.waitForFunction(()=>document.querySelector('.help').textContent.includes('Door approach'));
+  await page.waitForFunction(()=>document.querySelector('.help')!.textContent!.includes('Door approach'));
   await shot('door');
   const door = await save();
   assert.ok(Math.abs(door.take.origin.x+12.0305)<.001);
@@ -141,17 +146,17 @@ try {
   await enter('Take seconds',1.8);
   await shot('inside');
   await load(door);
-  await page.waitForFunction(()=>document.querySelector('.stamp').value==='0');
+  await page.waitForFunction(()=>document.querySelector<HTMLInputElement>('.stamp')!.value==='0');
   door.take.cues[1].x+=.5;
   await load(door);
   await page.getByText(/does not match the selected door path/).waitFor();
   await ground.selectOption({index:0});
   await shot('grid');
   const {camera} = await save();
-  const box = await page.locator('#stage canvas').boundingBox();
+  const box = (await page.locator('#stage canvas').boundingBox())!;
   const lens = new PerspectiveCamera(40,box.width/2/box.height,.01,10000);
   lens.position.fromArray(camera.eye);
-  lens.lookAt(...camera.target);
+  lens.lookAt(...camera.target as [number,number,number]);
   lens.updateMatrixWorld();
   const marker = new Vector3(.85,.018,.55).project(lens);
   const x = box.x+box.width*(1+marker.x)/4, y = box.y+box.height*(1-marker.y)/2;
@@ -173,7 +178,7 @@ try {
   await button('Guard').click();
   await button('Stop').click();
   await button('Finish').click();
-  const custom = await save();
+  const custom: {take:Take; measurements:unknown[]} = await save();
   assert.deepEqual(custom.take.cues.map(c=>c.action),['walk','guard','stop']);
   assert.ok(custom.take.cues.every(c=>c.speed===1.5 && c.facing===45 && c.x===-1 && c.z===2));
   await button('Replay').click();
@@ -197,7 +202,7 @@ try {
   assert.equal(await page.locator('#stats').textContent(),'Tracked point unavailable');
   await field('Tracked point').selectOption('hand_r');
   await ground.selectOption({index:6});
-  await page.waitForFunction(()=>document.querySelector('.help').textContent.includes('Door approach'));
+  await page.waitForFunction(()=>document.querySelector('.help')!.textContent!.includes('Door approach'));
   await shot('locksmith');
   const south = await save();
   assert.ok(south.take.origin.z<south.take.cues.at(-1).z);

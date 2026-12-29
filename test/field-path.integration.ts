@@ -12,6 +12,9 @@ import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { pinnedCheckout } from '../src/producers.ts';
+import type { SavedFile } from './graph.ts';
+import type { Layout } from '../projects/field-path/viewer.ts';
+import type { KernelRequest } from '../projects/field-path/wfc.ts';
 
 const studio = resolve(import.meta.dir, '..');
 const workspace = resolve(studio, '..');
@@ -24,7 +27,7 @@ const missing = [
   [join(assets, 'src/field-path-tiles.ts'), 'Asset Tooling with the field-path family (FIELD_PATH_ASSET_TOOLING)'],
   [join(editor, 'dist/persistence.js'), 'a built Workflow Editor (WORKFLOW_EDITOR_TEST_DIR)'],
   [join(runner, 'dist/index.js'), 'a built Workflow Runner (WORKFLOW_RUNNER_TEST_DIR)'],
-].filter(([path]) => !existsSync(path)).map(([path, what]) => `${what}: ${path} is missing`);
+].filter(([path]) => !existsSync(path!)).map(([path, what]) => `${what}: ${path} is missing`);
 try { accessSync(kernel, constants.X_OK); } catch {
   missing.push(`the wfc-simple-tiled binary (FIELD_PATH_WFC_KERNEL): ${kernel} is not executable; run cargo build --release -p rust-kernels-wfc-json in rust-kernels`);
 }
@@ -34,17 +37,17 @@ if (missing.length) throw new Error('Field-path integration prerequisites are mi
 const tiles = await import(join(assets, 'src/field-path-tiles.ts'));
 const { decodePng } = await import(join(assets, 'src/lod-bake.ts'));
 
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const git = (cwd, ...args) => Bun.spawnSync(['git', ...args], { cwd }).stdout.toString().trim();
-const saved = JSON.parse(await readFile(join(studio, 'projects/field-path/workflow.json'), 'utf8'));
-const layoutNode = file => file.document.nodes.find(node => node.kind === 'field-path.wfc');
-const codes = grid => grid.map(row => row.map(id => {
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const git = (cwd: string, ...args: string[]) => Bun.spawnSync(['git', ...args], { cwd }).stdout.toString().trim();
+const saved: SavedFile = JSON.parse(await readFile(join(studio, 'projects/field-path/workflow.json'), 'utf8'));
+const layoutNode = (file: SavedFile) => file.document.nodes.find(node => node.kind === 'field-path.wfc')!;
+const codes = (grid: readonly string[][]) => grid.map(row => row.map(id => {
   expect(id).toMatch(/^path\.[01]{4}$/);
   return id.slice('path.'.length);
 }));
-let out;
+let out: string;
 
-async function bake(file, ...extra) {
+async function bake(file: SavedFile, ...extra: string[]) {
   const path = join(out, `workflow-${crypto.randomUUID()}.json`);
   await writeFile(path, JSON.stringify(file, null, 2));
   const child = Bun.spawn([process.execPath, 'src/cli.ts', 'bake', '--project', 'projects/field-path/project.ts', '--workflow', path,
@@ -54,14 +57,14 @@ async function bake(file, ...extra) {
   return { code, stdout: stdout.trim(), stderr: stderr.trim() };
 }
 
-async function readRun(dir) {
-  const layout = JSON.parse(await readFile(join(dir, 'layout.json'), 'utf8'));
+async function readRun(dir: string) {
+  const layout: Layout = JSON.parse(await readFile(join(dir, 'layout.json'), 'utf8'));
   return { dir, layout, png: await readFile(join(dir, 'layout.png')), request: JSON.parse(await readFile(join(dir, 'kernel-request.json'), 'utf8')),
     receipt: JSON.parse(await readFile(join(dir, 'workflow.receipt.json'), 'utf8')) };
 }
 
 const runs = async () => existsSync(join(out, 'runs')) ? (await readdir(join(out, 'runs'))).sort() : [];
-let first;
+let first: Awaited<ReturnType<typeof readRun>>;
 
 beforeAll(async () => {
   out = await mkdtemp(join(tmpdir(), 'procgen-field-path-'));
@@ -86,7 +89,7 @@ test('bakes the saved workflow with the real producer and kernel; the independen
   expect(layout.grid).toHaveLength(5);
   expect(layout.grid.every(row => row.length === 6)).toBe(true);
   const [pin] = data.pins;
-  expect(layout.grid[pin.y][pin.x]).toBe(pin.tile);
+  expect(layout.grid[pin.y]![pin.x]).toBe(pin.tile);
   const rows = codes(layout.grid);
   const report = tiles.evaluateFieldPathLayout(rows);
   expect(report.mismatches).toEqual([]);
@@ -102,11 +105,11 @@ test('bakes the saved workflow with the real producer and kernel; the independen
   const image = decodePng(png);
   expect([image.width, image.height]).toEqual([6 * size, 5 * size]);
   const world = tiles.renderFieldPathLayout(tiles.fieldPathAppearance(resolved), rows, { turn: resolved.params['end.turn'] });
-  const maxDifference = (a, b) => a.reduce((max, value, i) => Math.max(max, Math.abs(value - b[i])), 0);
+  const maxDifference = (a: Uint8Array, b: Uint8Array) => a.reduce((max, value, i) => Math.max(max, Math.abs(value - b[i]!)), 0);
   expect(maxDifference(image.pixels, world.pixels)).toBeLessThanOrEqual(1);
   // A different grid renders differently, so the comparison can fail.
   const other = rows.map(row => [...row]);
-  other[pin.y][pin.x] = '0000';
+  other[pin.y]![pin.x] = '0000';
   expect(maxDifference(image.pixels, tiles.renderFieldPathLayout(tiles.fieldPathAppearance(resolved), other, { turn: resolved.params['end.turn'] }).pixels)).toBeGreaterThan(16);
 
   // Replay inputs: the seed and pins the solver received, the kernel binary and both revisions, the solver stats.
@@ -125,7 +128,7 @@ test('bakes the saved workflow with the real producer and kernel; the independen
   expect(layout.stats.attempts).toBeGreaterThan(0);
   expect(layout.stats.propagationSteps).toBeGreaterThan(0);
   expect(layout.evaluation).toEqual(report);
-  expect(receipt.files.map(file => file.path)).toContain('layout.png');
+  expect(receipt.files.map((file: { path: string }) => file.path)).toContain('layout.png');
   for (const file of receipt.files) expect(sha256(await readFile(join(first.dir, file.path)))).toBe(file.sha256);
   const viewer = await readFile(join(first.dir, 'explore.html'), 'utf8');
   expect(viewer).toContain('data:image/png;base64,' + png.toString('base64'));
@@ -133,8 +136,8 @@ test('bakes the saved workflow with the real producer and kernel; the independen
   const { openProject } = await import('../projects/field-path/project.ts');
   const project = await openProject({ out, 'asset-tooling': assets, 'wfc-kernel': kernel, 'workflow-editor': editor, 'workflow-runner': runner }, studio);
   const completed = await project.completed(basename(first.dir));
-  expect(completed.status).toBe('succeeded');
-  expect(completed.viewer).toEndWith('/explore.html');
+  expect(completed!.status).toBe('succeeded');
+  expect(completed!.viewer).toEndWith('/explore.html');
 }, 120_000);
 
 test('the same saved workflow bakes the same semantic grid and image again', async () => {
@@ -158,13 +161,13 @@ test('a seed sweep over the saved graph gives several valid, distinct layouts', 
     const [status, values, dir] = line.split('\t');
     expect(status).toBe('succeeded');
     expect(values).toBe(`layout.seed=${seeds[index]}`);
-    const run = await readRun(dir);
+    const run = await readRun(dir!);
     expect(run.request.seed).toBe(String(seeds[index]));
     const report = tiles.evaluateFieldPathLayout(codes(run.layout.grid));
     expect(report.mismatches).toEqual([]);
     expect(report.openEdges).toEqual([]);
     const pin = layoutNode(saved).data.pins[0];
-    expect(run.layout.grid[pin.y][pin.x]).toBe(pin.tile);
+    expect(run.layout.grid[pin.y]![pin.x]).toBe(pin.tile);
     grids.set(JSON.stringify(run.layout.grid), seeds[index]);
   }
   expect(grids.size).toBeGreaterThanOrEqual(2);
@@ -178,7 +181,7 @@ test('an edited pin in the saved document reaches the solver', async () => {
   expect(result.code, result.stderr).toBe(0);
   const run = await readRun(result.stdout);
   expect(run.request.fixed).toContainEqual({ x: 3, y: 1, tiles: [0b0101] });
-  expect(run.layout.grid[1][3]).toBe('path.0101');
+  expect(run.layout.grid[1]![3]).toBe('path.0101');
   const report = tiles.evaluateFieldPathLayout(codes(run.layout.grid));
   expect(report.mismatches).toEqual([]);
   expect(report.openEdges).toEqual([]);
@@ -188,15 +191,15 @@ test('negative control: the evaluator rejects a valid grid with one corrupted ad
   const rows = codes(first.layout.grid);
   const pin = layoutNode(saved).data.pins[0];
   const corrupted = rows.map(row => [...row]);
-  const code = corrupted[pin.y][pin.x];
+  const code = corrupted[pin.y]![pin.x]!;
   // Flip the east port of the cell east of the pin so it disagrees with the pin's east port.
-  const east = corrupted[pin.y][pin.x + 1];
-  corrupted[pin.y][pin.x + 1] = east.slice(0, 3) + (code[1] === '1' ? '0' : '1');
+  const east = corrupted[pin.y]![pin.x + 1]!;
+  corrupted[pin.y]![pin.x + 1] = east.slice(0, 3) + (code[1] === '1' ? '0' : '1');
   const report = tiles.evaluateFieldPathLayout(corrupted);
   expect(report.mismatches.length).toBeGreaterThan(0);
   expect(report.mismatches).toContainEqual(expect.objectContaining({ cell: [pin.x, pin.y], edge: 'east' }));
   const open = rows.map(row => [...row]);
-  open[0][0] = '1' + open[0][0].slice(1);
+  open[0]![0] = '1' + open[0]![0]!.slice(1);
   expect(tiles.evaluateFieldPathLayout(open).openEdges).toContainEqual({ cell: [0, 0], edge: 'north' });
 });
 
@@ -230,7 +233,7 @@ test('the kernel rejects an invalid request through the adapter binding', async 
   const { runKernel, WfcFailure } = await import('../projects/field-path/wfc.ts');
   const request = { schema: 'rust-kernels.wfc.simple-tiled.v1', width: 2, height: 2, seed: '1', limits: { maxAttempts: 4, maxPropagationSteps: 1000 },
     tiles: [{ id: 0, weight: 0 }], adjacency: [] };
-  const failure = await runKernel(kernel, request).then(() => undefined, error => error);
+  const failure = await runKernel(kernel, request as unknown as KernelRequest).then(() => undefined, error => error) as InstanceType<typeof WfcFailure>;
   expect(failure).toBeInstanceOf(WfcFailure);
   expect(failure.status).toBe('invalid');
   expect(failure.message).toMatch(/zeroWeight/);

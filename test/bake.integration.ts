@@ -8,39 +8,40 @@ import { readdir, mkdtemp, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { openProject } from '../projects/geometry/project.ts';
-import { bounds, glbTriangles, parseGlb } from './geometry-glb.ts';
+import { openProject, type GeometryProject } from '../projects/geometry/project.ts';
+import { bounds, glbTriangles, parseGlb, type GltfJson } from './geometry-glb.ts';
+import type { SavedFile, SavedStep } from './graph.ts';
 
 const root = resolve(import.meta.dir, '..');
-const read = path => Bun.file(path).json();
-const saved = await read(join(root, 'projects/geometry/baked-cliffs.workflow.json'));
-const node = (graph, id) => graph.document.nodes.find(item => item.id === id);
-let out, project, first;
+const read = (path: string) => Bun.file(path).json();
+const saved: SavedFile = await read(join(root, 'projects/geometry/baked-cliffs.workflow.json'));
+const node = (graph: SavedFile, id: string) => graph.document.nodes.find(item => item.id === id)!;
+let out: string, project: GeometryProject, first: Awaited<ReturnType<typeof bake>>;
 
-async function bake(graph, events = []) {
+async function bake(graph: SavedFile, events: string[] = []) {
   const dir = await project.bake(project.compile(JSON.stringify(graph)), crypto.randomUUID(), event => events.push(event));
-  const nodes = Object.fromEntries((await read(join(dir, 'geometry.json'))).nodes.map(entry => [entry.id, entry]));
-  const mesh = async id => new Uint8Array(await Bun.file(join(dir, nodes[id].outputs[0].glb.path)).arrayBuffer());
+  const nodes: Record<string, SavedStep> = Object.fromEntries((await read(join(dir, 'geometry.json'))).nodes.map((entry: SavedStep) => [entry.id, entry]));
+  const mesh = async (id: string) => new Uint8Array(await Bun.file(join(dir, nodes[id]!.outputs[0]!.glb.path)).arrayBuffer());
   return { dir, nodes, field: await mesh('rock-field'), simplified: await mesh('simplified'), baked: await mesh('baked'),
     cache: Object.fromEntries(Object.entries(nodes).map(([id, entry]) => [id, entry.cache])) };
 }
 
 /** What the baked GLB must hold: one material, marked object space, with three different square PNG maps. */
-function checkMaps(bytes, size) {
+function checkMaps(bytes: Uint8Array, size: number) {
   const { json, bin } = parseGlb(bytes);
   expect(json.materials).toHaveLength(1);
-  const [material] = json.materials;
+  const [material] = json.materials as [NonNullable<GltfJson['materials']>[number]];
   expect(material.extras).toEqual({ normalMapSpace: 'object' });
   const slots = [material.normalTexture, material.pbrMetallicRoughness.baseColorTexture, material.pbrMetallicRoughness.metallicRoughnessTexture];
   const images = slots.map(slot => {
-    const { byteOffset = 0, byteLength } = json.bufferViews[json.images[json.textures[slot.index].source].bufferView];
+    const { byteOffset = 0, byteLength } = json.bufferViews[json.images[json.textures[slot!.index]!.source]!.bufferView]!;
     const png = bin.slice(byteOffset, byteOffset + byteLength);
     const header = new DataView(png.buffer, png.byteOffset);
     expect([header.getUint32(16), header.getUint32(20)]).toEqual([size, size]);
     return Bun.hash(png);
   });
   expect(new Set(images).size).toBe(3);
-  expect(json.meshes[0].primitives.every(primitive => primitive.attributes.TEXCOORD_0 !== undefined)).toBe(true);
+  expect(json.meshes[0]!.primitives.every(primitive => primitive.attributes.TEXCOORD_0 !== undefined)).toBe(true);
 }
 
 beforeAll(async () => {
@@ -60,10 +61,10 @@ test('the graph generates, simplifies and bakes one rock field in one run', () =
   expect(baked.length).toBe(low.length);
   const [before, after] = [bounds(field.flat()), bounds(baked.flat())];
   for (let axis = 0; axis < 3; axis += 1) {
-    expect(Math.abs(before.min[axis] - after.min[axis])).toBeLessThan(0.36);
-    expect(Math.abs(before.max[axis] - after.max[axis])).toBeLessThan(0.36);
+    expect(Math.abs(before.min[axis]! - after.min[axis]!)).toBeLessThan(0.36);
+    expect(Math.abs(before.max[axis]! - after.max[axis]!)).toBeLessThan(0.36);
   }
-  expect(parseGlb(first.field).json.materials.length).toBeGreaterThan(3);
+  expect(parseGlb(first.field).json.materials!.length).toBeGreaterThan(3);
   checkMaps(first.baked, node(saved, 'baked').data.texture_size);
   // The check tells an unbaked mesh from a baked one.
   expect(() => checkMaps(first.simplified, 1024)).toThrow();
@@ -91,15 +92,15 @@ test('wrong graphs publish nothing', async () => {
   const before = await runs();
   // A curve into Simplify Mesh is refused when the graph is compiled, before Blender.
   const curve = structuredClone(saved);
-  const spiral = project.catalog.templates.find(item => item.label === 'Spiral');
+  const spiral = project.catalog.templates.find(item => item.label === 'Spiral')!;
   curve.document.nodes.push({ id: 'spiral', kind: spiral.kind, label: spiral.label, data: spiral.data, x: 0, y: 600, inputs: spiral.inputs, outputs: spiral.outputs });
-  Object.assign(curve.document.edges.find(item => item.targetNodeId === 'simplified'), { sourceNodeId: 'spiral', sourcePortId: 'curve' });
+  Object.assign(curve.document.edges.find(item => item.targetNodeId === 'simplified')!, { sourceNodeId: 'spiral', sourcePortId: 'curve' });
   expect(() => project.compile(JSON.stringify(curve))).toThrow(/cannot feed Simplify Mesh → Mesh/);
   // A baked rock cannot go back into a group that would turn it.
   const turned = structuredClone(saved);
   turned.document.nodes.push({ ...structuredClone(node(saved, 'rock-field')), id: 'second-field', label: 'Second field' });
-  turned.document.edges.push(...[['baked', 'rock'], ['terrain', 'terrain']].map(([from, to]) => ({
-    ...turned.document.edges[0], id: `second-${to}`, sourceNodeId: from, sourcePortId: 'mesh', targetNodeId: 'second-field', targetPortId: to })));
+  turned.document.edges.push(...([['baked', 'rock'], ['terrain', 'terrain']] as const).map(([from, to]) => ({
+    ...turned.document.edges[0]!, id: `second-${to}`, sourceNodeId: from, sourcePortId: 'mesh', targetNodeId: 'second-field', targetPortId: to })));
   await expect(bake(turned)).rejects.toThrow(/bake after the groups/);
   // A budget the stones cannot reach.
   const tiny = structuredClone(saved);

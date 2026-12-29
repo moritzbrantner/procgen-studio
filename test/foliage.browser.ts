@@ -4,7 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const [run, output] = process.argv.slice(2);
 if (!run || !output) throw new Error('Expected review run and screenshot directory');
 const root = resolve(run);
@@ -13,10 +13,10 @@ await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1480, height: 940 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  const open = file => page.goto(pathToFileURL(join(root, file)).href);
-  const shot = name => page.screenshot({ path: join(output, name + '.png') });
+  const open = (file: string) => page.goto(pathToFileURL(join(root, file)).href);
+  const shot = (name: string) => page.screenshot({ path: join(output, name + '.png') });
   await open('workflow.html');
   await page.locator('[data-slot=workflow-builder-node]').first().waitFor();
   await shot('workflow');
@@ -94,7 +94,7 @@ try {
       assert.match(await page.locator('#status').innerText(), product.collisionTriangles === 0 ? /Walk-through/ : /No collision declaration/);
     }
     await shot(name + '-collision');
-    console.log(product.key, product.levels.map(l => l.triangles).join(' → '));
+    console.log(product.key, product.levels.map((l: { triangles: number }) => l.triangles).join(' → '));
   }
   await page.setViewportSize({ width: 390, height: 840 });
   await page.locator('#model').click();

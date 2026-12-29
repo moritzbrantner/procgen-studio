@@ -1,6 +1,7 @@
 import {expect, test} from 'bun:test';
 import {Vector3} from 'three';
 import {contains, maximumDrift} from '../projects/geometry/motion/support.ts';
+import type {Assembly,Box} from '../projects/geometry/workshop.ts';
 
 test('contact can cross zero, terminate on a short toe pivot and stay on its own side',()=>{
   const spans = [{point:'l.ball',start:.85,end:.1},{point:'l.toe',start:.1,end:.15}];
@@ -40,8 +41,8 @@ test('chair reaches support at the mark and releases after the stand mark',()=>{
   action.binding.operation='stand';
   expect(seatWeight(action,.2)).toBe(1);
   expect(seatWeight(action,1)).toBe(0);
-  const seat = {id:'seat',min:[-.1,.4,-.1],max:[.1,.45,.1]};
-  const parts = [{key:'chair',contacts:[{role:'collision',boxes:[seat]}]}];
+  const seat: Box = {id:'seat',min:[-.1,.4,-.1],max:[.1,.45,.1]};
+  const parts = [{key:'chair',contacts:[{role:'collision',boxes:[seat]}]}] as unknown as Assembly[];
   expect(contactSurface(parts,'chair','seat').box).toBe(seat);
   expect(()=>contactSurface(parts,'chair','back')).toThrow('Missing contact');
 });

@@ -12,6 +12,5 @@
       "@moritzbrantner/ui": ["./.producers/workflow-editor/node_modules/@moritzbrantner/ui/dist/index.d.ts"]
     }
   },
-  "include": ["src", "scripts", "projects", "site"],
-  "exclude": ["**/*.test.ts"]
+  "include": ["src", "scripts", "projects", "site", "test"]
 }

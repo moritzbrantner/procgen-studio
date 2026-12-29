@@ -17,6 +17,10 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { openProject } from '../projects/geometry/project.ts';
 import { pinnedCheckout } from '../src/producers.ts';
+import type { PreviewOptions } from '../src/project.ts';
+import type { GeometryProject } from '../projects/geometry/project.ts';
+import type { createGeometryPreview } from '../projects/geometry/preview.ts';
+import type { SavedFile, SavedNode, SavedRun } from './graph.ts';
 
 const studio = resolve(import.meta.dir, '..');
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
@@ -27,15 +31,17 @@ const missing = [
   [join(assets, 'src/geometry-preview.ts'), 'Asset Tooling with the preview session, moritzbrantner/asset-tooling#1454 (GEOMETRY_ASSET_TOOLING)'],
   [join(editor, 'dist/persistence.js'), 'a built Workflow Editor (WORKFLOW_EDITOR_TEST_DIR)'],
   [join(runner, 'dist/index.js'), 'a built Workflow Runner (WORKFLOW_RUNNER_TEST_DIR)'],
-].filter(([path]) => !existsSync(path)).map(([path, what]) => `${what}: ${path} is missing`);
+].filter(([path]) => !existsSync(path!)).map(([path, what]) => `${what}: ${path} is missing`);
 if (!blender || !existsSync(blender)) missing.push(`the pinned Blender (ASSET_TOOLING_BLENDER): ${blender ?? 'unset'}; see adapters/blender/release.json in Asset Tooling`);
 if (missing.length) throw new Error('Preview integration prerequisites are missing:\n- ' + missing.join('\n- '));
 
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const saved = JSON.parse(await readFile(join(studio, 'projects/geometry/workflow.json'), 'utf8'));
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const saved: SavedFile = JSON.parse(await readFile(join(studio, 'projects/geometry/workflow.json'), 'utf8'));
 const groupNodes = ['spiral', 'tube', 'cut', 'scatter', 'blocks'];
-const timings = [];
-let out, project;
+type Previewed = Awaited<ReturnType<ReturnType<typeof createGeometryPreview>['preview']>>;
+type Wire = [sourceNodeId: string, sourcePortId: string, targetNodeId: string, targetPortId: string];
+const timings: { change: string; seconds: number; ran: number; reused: number }[] = [];
+let out: string, project: GeometryProject;
 
 beforeAll(async () => {
   out = await mkdtemp(join(tmpdir(), 'preview-integration-'));
@@ -50,42 +56,42 @@ afterAll(async () => {
 });
 
 /** A node from the catalog's own template, as the editor adds it. */
-function added(label, id, data = {}) {
+function added(label: string, id: string, data = {}): SavedNode {
   const template = project.catalog.templates.find(item => item.label === label);
   if (!template) throw new Error(`The library has no ${label}`);
   return { id, kind: template.kind, label, x: 0, y: 0, data: { ...template.data, ...data }, inputs: template.inputs, outputs: template.outputs };
 }
-const graph = (nodes, edges = []) => ({ ...saved, document: { nodes, edges: edges.map(([sourceNodeId, sourcePortId, targetNodeId, targetPortId]) =>
+const graph = (nodes: SavedNode[], edges: Wire[] = []): SavedFile => ({ ...saved, document: { nodes, edges: edges.map(([sourceNodeId, sourcePortId, targetNodeId, targetPortId]) =>
   ({ id: `${sourceNodeId}-${targetNodeId}-${targetPortId}`, sourceNodeId, sourcePortId, targetNodeId, targetPortId })) } });
-const node = (file, id) => file.document.nodes.find(item => item.id === id);
+const node = (file: SavedFile, id: string) => file.document.nodes.find(item => item.id === id)!;
 
-async function show(file, id, label) {
-  const phases = [];
+async function show(file: SavedFile, id: string, label?: string) {
+  const phases: string[] = [];
   const started = performance.now();
-  const result = await project.preview(JSON.stringify(file), id, { notify: text => phases.push(text) });
+  const result = await project.preview!(JSON.stringify(file), id, { notify: (text: string) => phases.push(text) } as unknown as PreviewOptions) as Previewed;
   const ran = result.steps.filter(step => step.ran === 'preview' || step.ran === 'ordinary').map(step => step.node);
   const reused = result.steps.filter(step => step.ran === 'reused').map(step => step.node);
   if (label) timings.push({ change: label, seconds: Number(((performance.now() - started) / 1000).toFixed(3)), ran: ran.length, reused: reused.length });
   return { result, phases, ran, reused };
 }
 /** The SHA-256 of every file a preview's result names, by socket. */
-async function previewDigests(result) {
-  const digests = {};
+async function previewDigests(result: Previewed) {
+  const digests: Record<string, string> = {};
   for (const output of result.outputs) {
-    digests[`${output.socket}.glb`] = sha256(await readFile(join(project.previews, output.model.replace('/previews/', ''))));
-    if (output.sidecar) digests[`${output.socket}.sidecar`] = sha256(await readFile(join(project.previews, output.sidecar.replace('/previews/', ''))));
+    digests[`${output.socket}.glb`] = sha256(await readFile(join(project.previews!, output.model!.replace('/previews/', ''))));
+    if (output.sidecar) digests[`${output.socket}.sidecar`] = sha256(await readFile(join(project.previews!, output.sidecar.replace('/previews/', ''))));
   }
   return digests;
 }
 /** A run of the graph, and every node's output digests from its manifest. */
-async function bake(file) {
+async function bake(file: SavedFile) {
   const id = crypto.randomUUID();
   const run = await project.bake(await project.compile(JSON.stringify(file)), id);
-  const manifest = JSON.parse(await readFile(join(run, 'geometry.json'), 'utf8'));
+  const manifest: SavedRun = JSON.parse(await readFile(join(run, 'geometry.json'), 'utf8'));
   return { id, digests: Object.fromEntries(manifest.nodes.map(entry => [entry.id, Object.fromEntries(entry.outputs.flatMap(output =>
     [[`${output.socket}.glb`, output.glb.sha256], ...(output.sidecar ? [[`${output.socket}.sidecar`, output.sidecar.sha256]] : [])]))])) };
 }
-const vertices = output => Number(/mesh: (\d+) vertices/.exec(output.description)[1]);
+const vertices = (output: { description: string }) => Number(/mesh: (\d+) vertices/.exec(output.description)![1]);
 
 test('a change to the last node runs that node alone, a change to the first runs the whole chain, and nothing else runs', async () => {
   const file = structuredClone(saved);
@@ -117,10 +123,10 @@ test('every node of a preview has the bytes a run of the same graph writes, and 
   const spiral = node(file, 'spiral').data, tube = node(file, 'tube').data;
   const points = spiral.resolution * spiral.turns + 1;
   const before = (await show(file, 'tube')).result;
-  expect(vertices(before.outputs[0])).toBe(points * tube.resolution);
+  expect(vertices(before.outputs[0]!)).toBe(points * tube.resolution);
   tube.resolution *= 2;
   const after = (await show(file, 'tube')).result;
-  expect(vertices(after.outputs[0])).toBe(points * tube.resolution);
+  expect(vertices(after.outputs[0]!)).toBe(points * tube.resolution);
   expect(await previewDigests(after)).not.toEqual(run.digests.tube);
   // And the changed graph's run has the changed preview's bytes.
   expect(await previewDigests(after)).toEqual((await bake(file)).digests.tube);
@@ -129,20 +135,20 @@ test('every node of a preview has the bytes a run of the same graph writes, and 
 test('a preview is no run: outside runs/, with no receipt and no cache entry', async () => {
   const cache = process.env.GEOMETRY_PRODUCER_CACHE ?? join(out, '.geometry-cache');
   const entries = async () => (await readdir(cache, { recursive: true })).filter(name => !name.startsWith('geometry-preview')).sort();
-  const runs = async () => (await readdir(join(out, 'runs')).catch(() => [])).sort();
+  const runs = async () => (await readdir(join(out, 'runs')).catch((): string[] => [])).sort();
   const before = { cache: await entries(), runs: await runs() };
   const file = structuredClone(saved);
   node(file, 'spiral').data.height += 0.25;
   const { result, ran } = await show(file, 'tube');
   expect(ran).toEqual(['spiral', 'tube']);
   expect({ cache: await entries(), runs: await runs() }).toEqual(before);
-  const key = /^\/previews\/([0-9a-f]{64})\//.exec(result.outputs[0].model)[1];
-  expect((await readdir(join(project.previews, key))).sort()).toEqual(['geometry-nodes.preview.json', 'mesh.geometry.json', 'mesh.glb']);
-  const marker = JSON.parse(await readFile(join(project.previews, key, 'geometry-nodes.preview.json'), 'utf8'));
+  const key = /^\/previews\/([0-9a-f]{64})\//.exec(result.outputs[0]!.model)![1]!;
+  expect((await readdir(join(project.previews!, key))).sort()).toEqual(['geometry-nodes.preview.json', 'mesh.geometry.json', 'mesh.glb']);
+  const marker = JSON.parse(await readFile(join(project.previews!, key, 'geometry-nodes.preview.json'), 'utf8'));
   expect(marker).toMatchObject({ schema: 'geometry-nodes-preview-v1', preview: true });
   // Its key is no run ID, so the run's own doors stay shut to it.
   await expect(project.completed(key)).rejects.toThrow('Invalid geometry run ID');
-  await expect(project.publish(key, { release: 'limestone-rocks', dryRun: true })).rejects.toThrow('Invalid geometry run ID');
+  await expect(project.publish!(key, { release: 'limestone-rocks', dryRun: true })).rejects.toThrow('Invalid geometry run ID');
 }, 600_000);
 
 test('a Town House builds its nodes once; then Windows and Wide Windows change it in a moment, with the bytes of a run', async () => {
@@ -152,7 +158,7 @@ test('a Town House builds its nodes once; then Windows and Wide Windows change i
   expect(first.result.steps[0]).toMatchObject({ ran: 'preview', built: true });
   expect(first.phases.some(text => /^Building Town House's nodes/.test(text))).toBe(true);
   expect(first.result.description).toMatch(/town house/i);
-  const triangles = result => Number(/(\d+) triangles/.exec(result.outputs[0].description)[1]);
+  const triangles = (result: Previewed) => Number(/(\d+) triangles/.exec(result.outputs[0]!.description)![1]);
   const many = await show(house({ windows: 1 }), 'house', 'Town House, Windows 1');
   expect(many.result.steps[0]).toMatchObject({ ran: 'preview', built: false });
   expect(triangles(many.result)).toBeGreaterThan(triangles(first.result));
@@ -167,14 +173,14 @@ test('a Town House builds its nodes once; then Windows and Wide Windows change i
   expect(await previewDigests(wide.result)).toEqual(run.digests.house);
   expect(await previewDigests(narrow.result)).not.toEqual(run.digests.house);
   const later = timings.filter(entry => /^Town House, W/.test(entry.change) && entry.ran === 1).map(entry => entry.seconds);
-  expect(Math.max(...later)).toBeLessThan(timings.find(entry => /first request \(builds/.test(entry.change)).seconds / 4);
+  expect(Math.max(...later)).toBeLessThan(timings.find(entry => /first request \(builds/.test(entry.change))!.seconds / 4);
 }, 1_200_000);
 
 test('a mesh operation in the chain runs as an ordinary step, and the preview says so', async () => {
   const file = graph([node(saved, 'spiral'), node(saved, 'tube'), added('Simplify Mesh', 'low', { triangles: 400 })],
     [['spiral', 'curve', 'tube', 'curve'], ['tube', 'mesh', 'low', 'mesh']]);
   const first = await show(file, 'low', 'Simplify Mesh after a tube (an ordinary step)');
-  const step = first.result.steps.at(-1);
+  const step = first.result.steps.at(-1)!;
   expect(step).toMatchObject({ node: 'low', ran: 'ordinary' });
   expect(step.reason).toMatch(/Simplify Mesh is a mesh operation, which runs through its own runner: it ran as an ordinary step/);
   expect(first.phases.some(text => /it ran as an ordinary step/.test(text))).toBe(true);

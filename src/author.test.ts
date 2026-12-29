@@ -32,6 +32,6 @@ test('a project can derive its catalog from producer data and import local templ
       export const nodeKinds = nodeTemplates.map(node => node.kind);
       export const upgradeDocument = value => value;` });
     expect(render({ document: { nodes: [], edges: [] } })).toContain('producer.derived-template');
-    await expect(buildAuthor({ editor, catalogSource: {} })).rejects.toThrow('Catalog source');
+    await expect(buildAuthor({ editor, catalogSource: {} as string })).rejects.toThrow('Catalog source');
   } finally { await rm(dir, { recursive: true, force: true }); }
 });

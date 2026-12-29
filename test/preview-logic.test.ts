@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { describeSteps, previewSignature } from "../src/preview-logic";
 
 const saved = await Bun.file(new URL("../projects/geometry/workflow.json", import.meta.url)).json();
-type Document = { nodes: { id: string; kind: string; label?: string; x?: number; y?: number; data: Record<string, unknown> }[]; edges: Record<string, string>[] };
+type Document = { nodes: { id: string; kind: string; label?: string; x?: number; y?: number; data: Record<string, unknown> }[]; edges: Record<"sourceNodeId" | "sourcePortId" | "targetNodeId" | "targetPortId", string>[] };
 const edited = (edit: (document: Document) => void) => {
   const document = structuredClone(saved.document) as Document;
   edit(document);

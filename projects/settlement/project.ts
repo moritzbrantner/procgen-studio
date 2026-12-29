@@ -5,7 +5,7 @@ import type { ExecutableWorkflow } from '@moritzbrantner/workflow-runner';
 import { buildAuthor } from '../../src/author.ts';
 import { loadWorkflowModule as load, openProducers, runFailure } from '../../src/producers.ts';
 import {
-  textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type Project, type RunFile, type RunOptions, type StudioValues,
+  textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type DirectProject, type RunFile, type RunOptions, type StudioValues,
 } from '../../src/project.ts';
 import { downloadRoles, type AssetOutput } from '../../src/asset-downloads.ts';
 import { createSettlementCatalog, isObject, settlementCatalogSource, settlementSettings, showcase, type PropSettings } from './catalog.ts';
@@ -50,7 +50,7 @@ async function checkRunFile(root: string, ref: RunFile) {
   if (bytes.length !== ref.byteLength || digest(bytes) !== ref.sha256) throw new Error('Corrupt settlement run artifact: ' + ref.path);
 }
 
-export async function openProject(values: StudioValues, studio: string): Promise<Project<SettlementWorkflow>> {
+export async function openProject(values: StudioValues, studio: string): Promise<DirectProject<SettlementWorkflow>> {
   const producers = await openProducers(values, studio);
   const editor = producers.paths['workflow-editor'], assets = producers.paths['asset-tooling'];
   const out = resolve(textFlag(values, 'out') ?? join(studio, 'artifacts/settlement'));

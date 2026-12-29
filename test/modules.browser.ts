@@ -8,8 +8,9 @@ import { openProject } from '../projects/geometry/project.ts';
 import { graphFromList } from '../projects/geometry/catalog.ts';
 import { expandModules, moduleOf } from '../projects/geometry/modules.ts';
 import { serveStudio } from '../src/server.ts';
+import type { SavedFile } from './graph.ts';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const root = resolve(import.meta.dir, '..');
 const out = await mkdtemp(join(tmpdir(), 'modules-'));
 const project = await openProject({ out, 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
@@ -22,22 +23,22 @@ const file = graphFromList({ id:'village', name:'Village', exportedAt:new Date()
 const server = serveStudio(project, file, 0);
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width:1600, height:940 } });
-const errors = [];
+const errors: string[] = [];
 page.on('pageerror', e => errors.push(e.message));
 page.setDefaultTimeout(6000);
-const button = name => page.getByRole('button', {name, exact:true}).first();
-const title = id => page.locator('[data-node-id="'+id+'"] [data-slot=workflow-node-select]').first();
-const field = name => page.getByRole('spinbutton',{name, exact:true});
-const edit = async (name, value) => { await field(name).fill(String(value)); await field(name).press('Enter'); };
-const capture = async name => shots && page.screenshot({path:join(shots,name+'.png')});
-const download = async () => {
+const button = (name: string) => page.getByRole('button', {name, exact:true}).first();
+const title = (id: string) => page.locator('[data-node-id="'+id+'"] [data-slot=workflow-node-select]').first();
+const field = (name: string) => page.getByRole('spinbutton',{name, exact:true});
+const edit = async (name: string, value: number) => { await field(name).fill(String(value)); await field(name).press('Enter'); };
+const capture = async (name: string) => shots && page.screenshot({path:join(shots,name+'.png')});
+const download = async (): Promise<SavedFile> => {
   const request = page.waitForEvent('download');
   await button('Save workflow').click();
   const saved = await Bun.file(await (await request).path()).json();
   project.compile(JSON.stringify(saved));
   return saved;
 };
-const tools = async action => {
+const tools = async (action: string) => {
   await button('Workflow node').click();
   await button(action).click();
 };
@@ -74,11 +75,11 @@ try {
   await tools('Clone workflow');
   saved = await download();
   assert.equal(saved.document.nodes.length,3);
-  assert.notEqual(saved.document.nodes[0].kind,saved.document.nodes[2].kind);
+  assert.notEqual(saved.document.nodes[0]!.kind,saved.document.nodes[2]!.kind);
   await page.reload();
   await page.getByLabel('Search node palette').fill('Carpenter house');
   await button('Add Carpenter house').click();
-  const placed = (await download()).document.nodes.find(n => n.label === 'Carpenter house');
+  const placed = (await download()).document.nodes.find(n => n.label === 'Carpenter house')!;
   assert.equal(placed.data.panes_across,4);
   await button('Fit view').click();
   await title(placed.id).dblclick();
@@ -88,9 +89,9 @@ try {
   await title('window').waitFor();
   await edit('Window · Panes Down', 5);
   saved = await download();
-  const nested = saved.document.nodes.find(n => n.id === placed.id);
-  const window = moduleOf(nested).graph.nodes.find(n => n.id === 'window');
-  assert.equal(moduleOf(window).graph.nodes[0].data.panes_down,5);
+  const nested = saved.document.nodes.find(n => n.id === placed.id)!;
+  const window = moduleOf(nested)!.graph.nodes.find(n => n.id === 'window');
+  assert.equal(moduleOf(window)!.graph.nodes[0]!.data!.panes_down,5);
   await page.getByLabel('Workflow file').setInputFiles({ name:'copy.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(saved)) });
   await button('Fit view').click();
   await title(placed.id).dblclick();
@@ -99,21 +100,21 @@ try {
   await title('window').click();
   await button('Split').click();
   const preview = page.locator('.r077-preview');
-  await page.waitForFunction(() => document.querySelector('.r077-preview')?.dataset.previewStatus === 'shown', null, {timeout:120000});
+  await page.waitForFunction(() => document.querySelector<HTMLElement>('.r077-preview')?.dataset.previewStatus === 'shown', null, {timeout:120000});
   assert.match(await preview.innerText(), /triangles/);
   await capture('inside');
   await button('Graph').click();
   await page.reload();
   await title('home').click();
   await button('Compose').click();
-  const grouped = (await download()).document.nodes.find(n => n.kind.startsWith('geometry.workflow.'));
+  const grouped = (await download()).document.nodes.find(n => n.kind.startsWith('geometry.workflow.'))!;
   assert.ok(grouped);
   await title(grouped.id).click();
   await tools('Unpack workflow');
   assert.equal((await download()).document.nodes.filter(n => n.kind.endsWith('.town-house')).length,2);
   await button('Add Town House').click();
-  const added = (await download()).document.nodes.find(n => n.kind === 'geometry.workflow.compact-house');
-  assert.equal(moduleOf(added).graph.nodes.length,14);
+  const added = (await download()).document.nodes.find(n => n.kind === 'geometry.workflow.compact-house')!;
+  assert.equal(moduleOf(added)!.graph.nodes.length,14);
   assert.equal(added.inputs.length,7);
   const library = process.env.MODULE_LIBRARY;
   if (library) {
@@ -137,7 +138,7 @@ try {
     await capture('mace');
     const mace = await download();
     assert.equal(mace.document.nodes.length,6);
-    assert.deepEqual(expandModules(mace.document).document.nodes.filter(n => n.kind.endsWith('part-bounds')).map(n => n.label), ['Collision','Hit']);
+    assert.deepEqual(expandModules(mace.document).document.nodes.filter(n => n.kind!.endsWith('part-bounds')).map(n => n.label), ['Collision','Hit']);
   }
   assert.deepEqual(errors,[]);
   console.log('Verified shared and local edits, exposed parameters, clone, palette persistence, nested save, reopen and Blender preview.');

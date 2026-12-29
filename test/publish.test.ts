@@ -5,15 +5,15 @@ import { chmod, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { changedFiles, changedSteps, publishRun } from '../projects/geometry/publish.ts';
+import { changedFiles, changedSteps, publishRun, type PublishOptions } from '../projects/geometry/publish.ts';
 
 const root = resolve(import.meta.dir, '..');
 const PIECES = ['outcrop-1-baked', 'outcrop-2-baked', 'ledge-baked'];
 const id = '11111111-2222-4333-8444-555555555555';
 const environment = { PATH: process.env.PATH, ASSET_TOOLING_BLENDER: process.env.ASSET_TOOLING_BLENDER };
-const graph = (seeds, extra = []) => JSON.stringify({ nodes: [...PIECES.map((piece, i) => ({ id: piece, seed: seeds[i] })), ...extra].filter(node => node.seed !== null) });
+const graph = (seeds: readonly (number | null)[], extra: { id: string; seed: number }[] = []) => JSON.stringify({ nodes: [...PIECES.map((piece, i) => ({ id: piece, seed: seeds[i] })), ...extra].filter(node => node.seed !== null) });
 const saved = graph([1, 2, 3]);
-let temp, assets, out, notes;
+let temp: string, assets: string, out: string, notes: string[];
 
 const files = {
   'src/geometry-graph.ts': `
@@ -53,7 +53,7 @@ case "$1 $2" in
 esac
 `;
 const calls = async () => existsSync(join(temp, 'gh.log')) ? (await readFile(join(temp, 'gh.log'), 'utf8')).trim().split('\n') : [];
-const publish = (text, options = {}) => publishRun({ assets, repository: 'https://github.com/someone/asset-tooling', release: 'limestone-rocks',
+const publish = (text: string, options: Partial<PublishOptions> = {}) => publishRun({ assets, repository: 'https://github.com/someone/asset-tooling', release: 'limestone-rocks',
   id, text, out, dryRun: true, notify: line => notes.push(line), ...options });
 
 beforeAll(async () => {
@@ -64,7 +64,7 @@ beforeAll(async () => {
   await mkdir(join(assets, 'node_modules'));
   expect(Bun.spawnSync(['git', 'init', '--quiet'], { cwd: assets }).exitCode).toBe(0);
   await mkdir(join(temp, 'bin'));
-  for (const [name, text] of [['gh', gh], ['blender', '#!/bin/sh\n']]) {
+  for (const [name, text] of [['gh', gh], ['blender', '#!/bin/sh\n']] as const) {
     await writeFile(join(temp, 'bin', name), text);
     await chmod(join(temp, 'bin', name), 0o755);
   }
@@ -121,14 +121,14 @@ test('a run without a piece, an unmerged graph and an unknown release are refuse
 
 test('differences are found by node and by file, whatever their order', () => {
   const [a, b, c] = [{ id: 'a', values: { Seed: 1, Bury: 2 } }, { id: 'b', values: {} }, { id: 'c', values: {} }];
-  expect(changedSteps([a, b], [b, { id: 'a', values: { Bury: 2, Seed: 1 } }])).toEqual([]);
-  expect(changedSteps([a, b], [{ id: 'a', values: { Seed: 2, Bury: 2 } }, c])).toEqual(['a', 'b', 'c']);
+  expect(changedSteps([a, b], [b, { id: 'a', values: { Bury: 2, Seed: 1 } } as typeof a])).toEqual([]);
+  expect(changedSteps([a, b], [{ id: 'a', values: { Seed: 2, Bury: 2 } } as typeof a, c])).toEqual(['a', 'b', 'c']);
   expect(changedFiles(new Map([['x', '1'], ['y', '1'], ['z', '1']]), new Map([['x', '1'], ['y', '2'], ['w', '1']])))
     .toEqual({ changed: ['y'], added: ['w'], removed: ['z'] });
 });
 
 test('the command line asks for a run and a release, and only a project with releases publishes', () => {
-  const cli = (...args) => Bun.spawnSync([process.execPath, join(root, 'src/cli.ts'), 'publish', ...args], { cwd: root });
+  const cli = (...args: string[]) => Bun.spawnSync([process.execPath, join(root, 'src/cli.ts'), 'publish', ...args], { cwd: root });
   const missing = cli('--project', 'projects/geometry/project.ts', '--run', id);
   expect(missing.exitCode).not.toBe(0);
   expect(missing.stderr.toString()).toContain('publish needs --run and --release');
