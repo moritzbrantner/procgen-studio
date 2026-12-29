@@ -67,7 +67,7 @@ In the local Studio choose **Split**, then select a node. Use **Preview** to wor
 
 The selection bar recalls the most recent matching thumbnail, visible mesh triangle count including instances, and time for that node or a cache hit. Changes to upstream inputs invalidate it. Studio keeps up to twelve previews in memory. Selecting a thumbnail reopens the large view.
 
-Use the inspector for XYZ vectors, RGBA values and stock finish swatches. Click **Apply** to commit. The swatch represents the base colour before surface treatments. The adapter reads the stock palette from the configured producer with Python. Without a matching palette you can still enter the numeric finish. To add another typed control, assign its renderer in [the catalog](catalog.ts) and register it in [node fields](../../src/node-fields.tsx). Keep the original value type so saved graphs still replay.
+Use the inspector for XYZ vectors, RGBA values and stock finish swatches. Click **Apply** to commit. The swatch represents the base colour before surface treatments. The adapter reads the stock palette from the configured producer. Without a matching palette you can still enter the numeric finish. To add another typed control, assign its renderer in [the catalog](catalog.ts) and register it in [node fields](../../src/node-fields.tsx). Keep the original value type so saved graphs still replay.
 
 ![A Town House in the preview pane with Windows at 0.2: few windows](review/preview-windows-0.2.png)
 

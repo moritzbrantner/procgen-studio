@@ -1,6 +1,7 @@
 import type {Assembly,Box,District,GltfDocument,Item,Level,Moving,Profile,Resident,ResidentRole,Stop,Vec3,WorkshopData} from './workshop.ts';
 import {ranges} from './motion/resources.ts';
 import {contactSurface} from './motion/fixture.ts';
+import { checkSurfaceFamily } from './steampunk/family.ts';
 // Bundle a portable inspector for a checked runtime kit. Keep each shared buffer
 // and image once, even when different families and distance levels use it.
 import { checkResident, residentRole } from './motion/catalog.ts';
@@ -24,8 +25,7 @@ type Validator = {validateBytes(bytes:Uint8Array):Promise<{issues:{numErrors:num
 const { parts, version, units, up }: {parts:Assembly[];version:number;units:string;up:string} = await Bun.file(join(kit,'parts.json')).json();
 if (version !== 1 || units !== 'm' || up !== 'Y' || !parts.length) throw new Error('Expected a stock kit in metres, Y up');
 const spec: Profile = await Bun.file(profile).json();
-const validate = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'steampunk/family.py'), resolve(profile)]);
-if (validate.exitCode) throw new Error(validate.stderr.toString());
+checkSurfaceFamily(spec);
 const blobs: WorkshopData['blobs'] = Object.create(null);
 const models: WorkshopData['models'] = Object.create(null);
 async function checked({path, sha256, byteLength}: Checked, folder: string) {

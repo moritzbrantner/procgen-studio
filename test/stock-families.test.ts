@@ -1,10 +1,42 @@
 import { test, expect } from 'bun:test';
+import { readFileSync } from 'node:fs';
 import { linkFamilies, expandFamilies } from '../projects/geometry/stock-families.ts';
-const generate = (...args) => {
-  const result = Bun.spawnSync(['python3', '-B', 'projects/geometry/steampunk/kit.py', ...args]);
-  if (result.exitCode) throw new Error(result.stderr.toString());
-  return JSON.parse(result.stdout.toString());
-};
+import { readFinishes } from '../projects/geometry/stock-palette.ts';
+import { checkSurfaceFamily } from '../projects/geometry/steampunk/family.ts';
+import { stockKit } from '../projects/geometry/steampunk/kit.ts';
+const generate = (family) => stockKit(family && JSON.parse(readFileSync(family, 'utf8')));
+
+// The digests are of what the Python kit wrote before it was ported. Definition IDs hash this text, so a saved
+// families.json only links to a rebuilt kit while it stays the same. Change a digest with a deliberate recipe change.
+test.each([
+  [undefined, '67777e8ad0b77387038c66241cc1bb06f2ba39994503b33a4102333bca1a6ffc'],
+  ['projects/geometry/steampunk/foundry.json', '70cbbb1c26dc9f8bcaee4961b25e2501097af1b296d7e598d7dc0fa1034716c9'],
+  ['projects/geometry/steampunk/quayside.json', '9ca23e68c4fdf68503bc3bb4163fb1b73045042d080e2625e0b5df2ac29bafab'],
+])('the kit for %p has the text it always had', (family, digest) => {
+  expect(new Bun.CryptoHasher('sha256').update(JSON.stringify(generate(family))).digest('hex')).toBe(digest);
+});
+
+test('a family profile with an unknown setting, a value out of range or an unreachable cellar is refused', () => {
+  const refused = (defaults, overrides = {}) => { try { stockKit({ version: 1, defaults, overrides }); return 'accepted'; } catch (error) { return error.message; } };
+  expect(refused({ width: 6, floors: 5, interior: true })).toBe('accepted');
+  expect(refused({ width: 6.1 })).toBe('Invalid width');
+  expect(refused({ floors: 2.5 })).toBe('Invalid floors');
+  expect(refused({ floors: true })).toBe('Invalid floors');
+  expect(refused({ layers: { rain: 1.2 } })).toBe('Invalid finish layer rain');
+  expect(refused({ style: 'castle' })).toBe('Unknown setting or value: style');
+  expect(refused({ cellar: true })).toBe('A cellar needs an enterable wing');
+  expect(refused({}, { shed: { seed: 1 } })).toBe('Unknown family: shed');
+  expect(() => stockKit({ version: 2 })).toThrow('version 1');
+  expect(checkSurfaceFamily({ version: 1, defaults: { weather: .5 } }).defaults).toEqual({ weather: .5 });
+  expect(() => checkSurfaceFamily({ version: 1, defaults: { floors: 3 } })).toThrow('Apply layout settings before linking');
+});
+
+test('the finish menu keeps the order of the stock palette, and drops a palette it cannot read in full', () => {
+  const source = 'PORTS = 1\nFINISHES = {\n    "Oak": (.32, .134, .05), "Lamp": (1.0, .426, .105),\n    "Pitch": (0, .003, .044),\n}\n';
+  expect(readFinishes(source)).toEqual([{ name: 'Oak', colour: '#99663f' }, { name: 'Lamp', colour: '#ffaf5b' }, { name: 'Pitch', colour: '#000a3b' }]);
+  expect(readFinishes(source.replace('(1.0, .426, .105)', 'LAMP'))).toEqual([]);
+  expect(readFinishes('PORTS = 1')).toEqual([]);
+});
 
 test('shared window changes reach houses, instance changes stay local', () => {
   const parts = generate();

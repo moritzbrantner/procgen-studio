@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { buildAssemblies } from '../projects/geometry/stock-build.ts';
 import { linkFamilies, expandFamilies } from '../projects/geometry/stock-families.ts';
 import { openProject } from '../projects/geometry/project.ts';
+import { stockKit } from '../projects/geometry/steampunk/kit.ts';
 
 const root = resolve(import.meta.dir, '..');
 const output = await mkdtemp(join(tmpdir(), 'stock-build-'));
@@ -13,9 +14,7 @@ const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-t
 const { finishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
 try {
   const project = await openProject({ out: join(output, 'studio'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
-  const recipes = Bun.spawnSync(['python3', '-B', join(root, 'projects/geometry/steampunk/kit.py')]);
-  assert.equal(recipes.exitCode, 0);
-  const lists = JSON.parse(recipes.stdout.toString()).filter(item => ['sash', 'dark-sash'].includes(item.id));
+  const lists = stockKit().filter(item => ['sash', 'dark-sash'].includes(item.id));
   lists.push(await Bun.file(join(root, 'projects/geometry/game-parts/crusader.list.json')).json());
   const library = linkFamilies(lists);
   const spec = { overrides: {} };
