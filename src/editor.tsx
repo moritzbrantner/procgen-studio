@@ -10,12 +10,12 @@ import { WorkflowWorkbench } from "@moritzbrantner/workflow-editor/react";
 import * as catalog from "procgen:catalog";
 import project from "procgen:project";
 import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloads";
-import { dependents, editFamily, expandFamilies, focusBranch, mergeBranch } from "../projects/geometry/family-document.mjs";
+import { dependents, editFamily, expandFamilies, focusBranch, mergeBranch } from "../projects/geometry/family-document.ts";
 import { AssemblyBrowser, useWorkspace, PreviewSettings, StudioCommands, usePictures, pictureLabel } from "./workspace";
 import { categoryColour, nodeFields, type Finish } from "./node-fields";
 import { useModuleEditor } from "./module-editor";
 import { layoutWorkflowEditorDocument } from "@moritzbrantner/workflow-editor/layout";
-import { adoptCompositions, expandModules, modularStock } from "../projects/geometry/modules.mjs";
+import { adoptCompositions, expandModules, modularStock } from "../projects/geometry/modules.ts";
 import { PreviewPane } from "./preview-pane";
 import { VariationsPanel } from "./variations-panel";
 

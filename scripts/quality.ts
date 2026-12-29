@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { dirname, join } from 'node:path';
-import { parseGuide } from './guide.mjs';
+import { parseGuide } from './guide.ts';
 
 type View = { id: string; camera: unknown; files: string[] };
 type Review = {

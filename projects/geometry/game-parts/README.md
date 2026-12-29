@@ -45,20 +45,20 @@ Use the sibling Asset Tooling checkout with the stock and radial families, the n
 ```sh
 export GEOMETRY_ASSET_TOOLING="$(realpath ../asset-tooling)"
 parts=projects/geometry/game-parts
-bun src/cli.mjs studio --project projects/geometry/project.mjs --workflow "$parts/railhead.workflow.json" --out ../cache
+bun src/cli.ts studio --project projects/geometry/project.ts --workflow "$parts/railhead.workflow.json" --out ../cache
 ```
 
-Select Display for the whole model. Studio shows the base finishes. The export adds tileable 128 px colour and tangent-space normal maps, with MikkTSpace tangents. Use the same command below for a new graph with a different name. The list files are optional authoring inputs to scripts/new-graph.mjs. Regenerating a workflow from its list overwrites edits made in Studio.
+Select Display for the whole model. Studio shows the base finishes. The export adds tileable 128 px colour and tangent-space normal maps, with MikkTSpace tangents. Use the same command below for a new graph with a different name. The list files are optional authoring inputs to scripts/new-graph.ts. Regenerating a workflow from its list overwrites edits made in Studio.
 
 ```sh
 for graph in "$parts"/*.workflow.json; do
   game=$(basename "$graph" .workflow.json)
-  run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs --workflow "$graph" --out ../cache) || exit 1
+  run=$(bun src/cli.ts bake --project projects/geometry/project.ts --workflow "$graph" --out ../cache) || exit 1
   bun ../asset-tooling/scripts/finish-stock.ts "$run" "../models/$game" || exit 1
 done
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --python-exit-code 1 -P scripts/stock-thumbnails.py -- ../models
 "$ASSET_TOOLING_BLENDER" -b --python-exit-code 1 -P scripts/stock-blend.py -- ../asset-tooling ../models ../GameParts.blend
-bun test ./test/game-parts.integration.mjs
+bun test ./test/game-parts.integration.ts
 ```
 
 Each assembly is a collection asset with a rendered thumbnail and a pivot independent of the inspection layout. In the Asset Browser choose Current File or add a folder containing GameParts.blend to your asset libraries. Drag a collection into a scene for reuse. To edit the original, select a display object and open Geometry Nodes. The other objects in its collection are hidden wireframes. Toggle their monitor icons to inspect them. They read the same tree. Object locations only space the models for inspection. Use Material Preview to see the packed maps. Studio files remain the rebuild source. Blender edits stay in the blend.

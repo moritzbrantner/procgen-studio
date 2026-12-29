@@ -1,7 +1,7 @@
-// Run every real producer integration (test/*.integration.mjs) against the revisions in producers.json. The nightly
+// Run every real producer integration (test/*.integration.ts) against the revisions in producers.json. The nightly
 // systemd timer calls this with --report. See README.md, "Run the real integrations every night".
 //
-//   bun run integration [--report] [NAME ...]     NAME is a test file without .integration.mjs, e.g. bake
+//   bun run integration [--report] [NAME ...]     NAME is a test file without .integration.ts, e.g. bake
 //
 // Logs go to artifacts/integration/<time>/. A failed, skipped or empty test file fails the run. With --report, a failed
 // run also opens the tracking issue, or comments on it while it is open.
@@ -9,10 +9,10 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { checkoutRevision, pinnedCheckout } from '../src/producers.mjs';
+import { checkoutRevision, pinnedCheckout } from '../src/producers.ts';
 
 const root = resolve(import.meta.dir, '..');
-const suffix = '.integration.mjs';
+const suffix = '.integration.ts';
 const issueTitle = 'Nightly producer integrations fail';
 
 /** Tests that need something `bun run producers` does not fetch. They run only when named, with their README's setup. */

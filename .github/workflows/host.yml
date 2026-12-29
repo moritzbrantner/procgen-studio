@@ -12,4 +12,4 @@ jobs:
           bun-version: 1.5.0
       - run: bun install --frozen-lockfile
       - run: bun run typecheck:motion
-      - run: bun test ./test projects/outpost/catalog.test.ts projects/outpost/viewer.test.mjs projects/settlement/catalog.test.mjs projects/settlement/viewer.test.mjs projects/field-path/wfc.test.mjs projects/field-path/viewer.test.mjs projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs projects/geometry/preview.test.mjs projects/worldgen/worldgen.test.mjs
+      - run: bun test ./test projects/outpost/catalog.test.ts projects/outpost/viewer.test.ts projects/settlement/catalog.test.ts projects/settlement/viewer.test.ts projects/field-path/wfc.test.ts projects/field-path/viewer.test.ts projects/geometry/catalog.test.ts projects/geometry/sidecar.test.ts projects/geometry/viewer.test.ts projects/geometry/preview.test.ts projects/worldgen/worldgen.test.ts

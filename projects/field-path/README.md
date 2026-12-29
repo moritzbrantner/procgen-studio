@@ -25,7 +25,7 @@ The solver is the `wfc-simple-tiled` process from [rust-kernels](https://github.
 [Set up Studio and its pinned producers](../../README.md#set-up). The field-path tiles are generated from code, so they need neither Blender nor Git LFS. Build the kernel in a rust-kernels checkout with `cargo build --release -p rust-kernels-wfc-json`.
 
 ```sh
-bun src/cli.mjs studio --project projects/field-path/project.mjs \
+bun src/cli.ts studio --project projects/field-path/project.ts \
   --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled \
   --out ../artifacts/field-path --port 4785
 ```
@@ -44,21 +44,21 @@ Before composing, the adapter checks the kernel's grid with `evaluateFieldPathLa
 ## Replay
 
 ```sh
-bun src/cli.mjs bake --project projects/field-path/project.mjs --workflow /path/to/field-path.workflow.json \
+bun src/cli.ts bake --project projects/field-path/project.ts --workflow /path/to/field-path.workflow.json \
   --out ../artifacts/field-path
-bun src/cli.mjs bake --project projects/field-path/project.mjs \
+bun src/cli.ts bake --project projects/field-path/project.ts \
   --out ../artifacts/field-path --vary layout.seed=1..6
 ```
 
 ## Tests
 
-`bun test projects/field-path/wfc.test.mjs projects/field-path/viewer.test.mjs` covers the settings, the request built from connection descriptions, the boundary domains and the kernel's answers. It needs no producer or kernel and runs in the hosted job. `projects/field-path/project.test.mjs` compiles saved graphs with the built Workflow Editor and Runner.
+`bun test projects/field-path/wfc.test.ts projects/field-path/viewer.test.ts` covers the settings, the request built from connection descriptions, the boundary domains and the kernel's answers. It needs no producer or kernel and runs in the hosted job. `projects/field-path/project.test.ts` compiles saved graphs with the built Workflow Editor and Runner.
 
 The real integration test is explicit and fails when a prerequisite is missing:
 
 ```sh
 FIELD_PATH_WFC_KERNEL=/abs/rust-kernels/target/release/wfc-simple-tiled \
-  bun test ./test/field-path.integration.mjs
+  bun test ./test/field-path.integration.ts
 ```
 
-It bakes the saved workflow through `bun src/cli.mjs bake`. Asset Tooling's evaluator then checks the exact grid, and the producer's world renderer checks the composed image against it. It replays the workflow, sweeps six seeds and bakes an edited pin. It also runs the negative controls: a corrupted grid, contradictory pins, an exhausted budget and an invalid kernel request. `test/field-path.browser.mjs` edits the seed and a pin in the Studio, saves, runs, inspects and replays the graph, and bakes seed variations from the panel. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `FIELD_PATH_SCREENSHOTS` to a directory.
+It bakes the saved workflow through `bun src/cli.ts bake`. Asset Tooling's evaluator then checks the exact grid, and the producer's world renderer checks the composed image against it. It replays the workflow, sweeps six seeds and bakes an edited pin. It also runs the negative controls: a corrupted grid, contradictory pins, an exhausted budget and an invalid kernel request. `test/field-path.browser.ts` edits the seed and a pin in the Studio, saves, runs, inspects and replays the graph, and bakes seed variations from the panel. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `FIELD_PATH_SCREENSHOTS` to a directory.
