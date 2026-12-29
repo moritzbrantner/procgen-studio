@@ -92,6 +92,17 @@ async function listFiles(root: string, directory = ''): Promise<string[]> {
   return files.flat().sort();
 }
 
+export function buildEditor(editor: string, catalog: GeometryCatalog, { blend = false, preview = false } = {}) {
+  return buildAuthor({ editor, catalogSource: geometryCatalogSource(catalog, join(import.meta.dir, 'catalog.ts')), project: {
+    maxDocumentBytes: String(maxDocumentBytes), ...(blend ? { blend: 'Export .blend' } : {}), title: 'Geometry', catalogName: 'Geometry', graphLabel: 'Geometry Nodes workflow graph', saveName: 'geometry.workflow.json',
+    hostedHint: 'Add groups from Nodes and connect their geometry. A connected value overrides the matching inspector setting.',
+    offlineHint: 'A connected value overrides the matching inspector setting. Save the graph to run it in the local Studio.',
+    viewerAction: 'Inspect geometry', nodeViewerAction: 'Inspect the selected node in 3D',
+    // With a producer that has a preview session, the editor offers the preview pane.
+    ...(preview ? { previewAction: 'Preview' } : {}),
+  } });
+}
+
 export async function openProject(values: StudioValues, studio: string): Promise<GeometryProject> {
   // GEOMETRY_ASSET_TOOLING names another producer checkout for every command and test that does not pass one.
   const producers = await openProducers({ ...values, 'asset-tooling': values['asset-tooling'] ?? process.env.GEOMETRY_ASSET_TOOLING }, studio);
@@ -116,14 +127,7 @@ export async function openProject(values: StudioValues, studio: string): Promise
     const entry = starterEntry(value);
     return entry?.hash ? { ...entry, directory: join(out, 'imports') } : entry;
   }
-  const author = await buildAuthor({ editor, catalogSource: geometryCatalogSource(catalog, join(import.meta.dir, 'catalog.ts')), project: {
-    maxDocumentBytes: String(maxDocumentBytes), ...(blend ? { blend: 'Export .blend' } : {}), title: 'Geometry', catalogName: 'Geometry', graphLabel: 'Geometry Nodes workflow graph', saveName: 'geometry.workflow.json',
-    hostedHint: 'Add groups from Nodes and connect their geometry. A connected value overrides the matching inspector setting.',
-    offlineHint: 'A connected value overrides the matching inspector setting. Save the graph to run it in the local Studio.',
-    viewerAction: 'Inspect geometry', nodeViewerAction: 'Inspect the selected node in 3D',
-    // With a producer that has a preview session, the editor offers the preview pane.
-    ...(producer.preview ? { previewAction: 'Preview' } : {}),
-  } });
+  const author = await buildEditor(editor, catalog, { blend: Boolean(blend), preview: Boolean(producer.preview) });
   const name = (node: WorkflowNode) => `${node.label ?? node.kind} (${node.id})`;
 
   /** The editor's document from a saved file's text: restored, and typed from the library as the editor types it. */

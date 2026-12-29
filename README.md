@@ -22,7 +22,7 @@ In Geometry, double-click a workflow node to open its parts. **Workflow node** l
 
 In the local Studio, **Split** opens a pane beside the graph with the selected node's output in 3D. It is made again whenever a value on the node, or on a node it reads from, is committed, or a wire changes: only that node and the ones it depends on are computed, and only what changed is computed again. **Pin** keeps one node in view while you edit another. **Preview** gives the model the canvas alongside the parameter inspector. **Graph** closes the pane and stops preview work. A preview is not a run: **Run workflow** makes the verified output with its receipts. The [Geometry project](projects/geometry/README.md#preview-a-node-while-you-edit) has a preview.
 
-[Open the published Studio showcase](https://moritzbrantner.github.io/procgen-studio/) to explore the generated Greyhaven district, Outpost longhouse and cottage furniture. The static workflow editors save editable graph files for replay in the local Studio.
+[Open the game world gallery](https://moritzbrantner.github.io/procgen-studio/) to walk through Greyhaven, explore Brasswater’s linked assemblies, compare world and farm seeds, or inspect a forest render with the trees switched off. Edit graphs in the browser and save them for a local run.
 
 ## Set up
 
@@ -199,6 +199,24 @@ The shared workbench is derived from the MIT-licensed MMORPG regional editor. Se
 
 ## Publish a showcase snapshot
 
-Pages serves completed runs. The [showcase release](https://github.com/moritzbrantner/procgen-studio/releases/tag/pages-showcase-v1) records their source revisions. To prepare a new release, run `bash scripts/pack-showcase.sh R077_RUN FURNITURE_RUN OUTPOST_RUN COVER_DIR OUTPUT.tar.gz` on verified runs. The cover directory supplies `greyhaven.jpg`, `furniture.jpg` and `house.jpg` from the corresponding viewers. Publish the archive as `showcase.tar.gz` under the new versioned tag and update the release tag in the Pages workflow and the checksum in [site/showcase.sha256](site/showcase.sha256).
+Pages combines an archive of three 3D viewers with project graphs, plan outputs and inspection images. The [showcase release](https://github.com/moritzbrantner/procgen-studio/releases/tag/pages-showcase-v1) records the revisions of the three viewers. To prepare a new release, run `bash scripts/pack-showcase.sh R077_RUN FURNITURE_RUN OUTPOST_RUN COVER_DIR OUTPUT.tar.gz` on verified runs. The cover directory supplies `greyhaven.jpg`, `furniture.jpg` and `house.jpg` from the corresponding viewers. Publish the archive as `showcase.tar.gz` under the new versioned tag and update the release tag in the Pages workflow and the checksum in [site/showcase.sha256](site/showcase.sha256).
 
-`bun scripts/pages.ts SHOWCASE_DIRECTORY` builds the whole site in `dist/pages` from an unpacked showcase. It adds navigation, hints, page details and failure messages around the runs. An example with a `download` name in that script is large, so its page shows a progress bar and the run keeps that file name. Serve the result over HTTP to look at it, for example with `bunx serve dist/pages`.
+Build the gallery from that archive with the pinned Workflow Editor. No Blender or live producer service is needed to serve the site.
+
+```sh
+bun install --frozen-lockfile
+bun run producers workflow-editor
+mkdir -p artifacts/showcase
+gh release download pages-showcase-v1 --pattern showcase.tar.gz -D artifacts
+(cd artifacts && sha256sum --check ../site/showcase.sha256 && tar xf showcase.tar.gz -C showcase)
+bun scripts/pages.ts artifacts/showcase
+bun test test/pages.test.ts
+heavy --gpu bun test/pages.browser.ts
+```
+
+The browser check uses Playwright Chromium and resolves the built files under the Pages project path. It writes screenshots to `artifacts/screenshots/`. Use the GPU lock on a shared machine. The gallery is in `dist/pages/`.
+
+- To add a comparison, pair the named project workflow with its review images and captions in [the gallery](site/gallery.ts). Geometry uses the same offline graph editor as local Studio. The oak pictures come from a saved foliage inspection. Opening its graph locally selects the installed tree kit.
+- To add a pair of seed examples, register the project’s viewer, editor and public files in [the plan list](site/plans.ts). Put the two completed runs under `site/runs/PROJECT` and `site/runs/PROJECT-alt`, each with its own `workflow.json`. Omit machine paths such as `kernel.binary` and `producer.checkout`. The build checks the graph seed against each result.
+- The forest comparison uses the regular Studio inspector on the two matched captures in `site/forest`. Brasswater shows the [street, interior and hardware renders](projects/geometry/steampunk/README.md#build-and-extend) as WebP files without workstation metadata. The linked editor reads the same assembly lists as the local library.
+- To refresh [the offline palette](site/geometry.json), run `bun run producers asset-tooling`, set `ASSET_TOOLING_BLENDER` to the pinned Blender executable, then run `heavy --gpu bun scripts/pages-catalog.ts`. Check the editors for changed interfaces and review any library notices before publishing.

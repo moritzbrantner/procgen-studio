@@ -1,0 +1,76 @@
+{
+  "files": {
+    "heightfield": {
+      "byteLength": 1073813,
+      "maxMetres": 36.92543029785156,
+      "minMetres": -14.459077835083008,
+      "path": "heightfield.png",
+      "sha256": "f7a08b8ade96c825ae7554d679004d32ba6ba17b337b76cc580d9837cfe828ec"
+    },
+    "minimap": {
+      "byteLength": 976061,
+      "path": "minimap.png",
+      "sha256": "79c1d94a6b05c8dccdbbeb7389394a9c50048da7e4363a42468aad7160783f79"
+    },
+    "routes": {
+      "byteLength": 215201,
+      "path": "routes.json",
+      "sha256": "377cbd8732640219397e02636be750bac2fe71a4f8d50999e5dc309ef5cd1711"
+    }
+  },
+  "grid": {
+    "bounds": {
+      "max": [
+        864,
+        864
+      ],
+      "min": [
+        -800,
+        -800
+      ]
+    },
+    "height": 832,
+    "origin": [
+      -799,
+      -799
+    ],
+    "spacing": 2,
+    "width": 832
+  },
+  "request": {
+    "area": {
+      "centre": [
+        0,
+        0
+      ],
+      "halfExtent": 800
+    },
+    "biomes": {
+      "alpine": {
+        "minContinentalness": 0.22,
+        "minRuggedness": -0.05
+      },
+      "drylands": {
+        "maxMoisture": -0.2
+      },
+      "forest": {
+        "minMoisture": 0.12
+      },
+      "tundra": {
+        "maxTemperature": -0.28
+      }
+    },
+    "metresPerPixel": 2,
+    "seed": "green hills",
+    "settlements": {
+      "density": 1,
+      "rules": {}
+    },
+    "version": 1
+  },
+  "version": 1,
+  "worldgen": {
+    "artifactRevision": 3,
+    "commit": "cfff2ddece1f5a47a4453b72fbca1da8972da18b"
+  }
+}

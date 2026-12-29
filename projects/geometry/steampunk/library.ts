@@ -1,9 +1,9 @@
 // A repeatable source catalog for the two local stock families. Write generated data outside the checkout.
-import { stockKit } from './kit.ts';
+import { assemblyLists } from './assemblies.ts';
 import { techniqueExamples } from './techniques.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { join, resolve } from 'node:path';
-import { mkdir, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { linkFamilies, expandFamilies } from '../stock-families.ts';
 import house from '../house.list.json' with { type: 'json' };
 import { townHouse } from '../modules.ts';
@@ -15,11 +15,7 @@ import type { WorkflowDocument } from '../../../src/project.ts';
 const root = resolve(import.meta.dir, '../../..');
 const output = resolve(process.argv[2] ?? 'artifacts/stock');
 const family = process.env.STOCK_FAMILY ? await Bun.file(process.env.STOCK_FAMILY).json() : undefined;
-const parts = stockKit(family);
-const games = join(import.meta.dir, '../game-parts');
-for (const name of (await readdir(games)).sort()) {
-  if (name.endsWith('.list.json')) parts.push(await Bun.file(join(games, name)).json());
-}
+const parts = await assemblyLists(family);
 if (process.argv.includes('--techniques')) parts.unshift(...techniqueExamples());
 const library = linkFamilies(parts);
 if (family) library.recipe = family;

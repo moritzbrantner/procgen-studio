@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "seed": "blue lake",
+  "biomes": {
+    "tundra": {
+      "maxTemperature": -0.28
+    },
+    "alpine": {
+      "minContinentalness": 0.22,
+      "minRuggedness": -0.05
+    },
+    "drylands": {
+      "maxMoisture": -0.2
+    },
+    "forest": {
+      "minMoisture": 0.12
+    }
+  },
+  "settlements": {
+    "density": 1,
+    "rules": {}
+  },
+  "area": {
+    "centre": [
+      0,
+      0
+    ],
+    "halfExtent": 800
+  },
+  "metresPerPixel": 2
+}

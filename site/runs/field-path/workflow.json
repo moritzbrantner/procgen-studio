@@ -1,0 +1,179 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-11T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "tiles",
+        "kind": "field-path.family",
+        "label": "Field-path tiles",
+        "x": 80,
+        "y": 140,
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "tiles",
+            "label": "Field-path tiles",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "field-path.family"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "variant": "farm-track"
+        }
+      },
+      {
+        "id": "layout",
+        "kind": "field-path.wfc",
+        "label": "Collapse a tile layout (WFC)",
+        "x": 440,
+        "y": 60,
+        "inputs": [
+          {
+            "id": "tiles",
+            "label": "Field-path tiles",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "field-path.family"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [
+          {
+            "id": "layout",
+            "label": "Tile layout",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "field-path.layout"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "data": {
+          "width": 6,
+          "height": 5,
+          "seed": 7,
+          "weights": {
+            "path.0000": 12,
+            "path.0001": 1,
+            "path.0010": 1,
+            "path.0011": 3,
+            "path.0100": 1,
+            "path.0101": 6,
+            "path.0110": 3,
+            "path.0111": 2,
+            "path.1000": 1,
+            "path.1001": 3,
+            "path.1010": 6,
+            "path.1011": 2,
+            "path.1100": 3,
+            "path.1101": 2,
+            "path.1110": 2,
+            "path.1111": 1
+          },
+          "pins": [
+            {
+              "x": 2,
+              "y": 2,
+              "tile": "path.1111"
+            }
+          ],
+          "maxAttempts": 64,
+          "maxPropagationSteps": 1000000
+        }
+      },
+      {
+        "id": "image",
+        "kind": "field-path.compose",
+        "label": "Compose the layout image",
+        "x": 820,
+        "y": 160,
+        "inputs": [
+          {
+            "id": "tiles",
+            "label": "Field-path tiles",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "field-path.family"
+                  }
+                }
+              }
+            }
+          },
+          {
+            "id": "layout",
+            "label": "Tile layout",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "field-path.layout"
+                  }
+                }
+              }
+            }
+          }
+        ],
+        "outputs": [],
+        "data": {}
+      }
+    ],
+    "edges": [
+      {
+        "id": "tiles-to-layout",
+        "sourceNodeId": "tiles",
+        "sourcePortId": "tiles",
+        "targetNodeId": "layout",
+        "targetPortId": "tiles"
+      },
+      {
+        "id": "tiles-to-image",
+        "sourceNodeId": "tiles",
+        "sourcePortId": "tiles",
+        "targetNodeId": "image",
+        "targetPortId": "tiles"
+      },
+      {
+        "id": "layout-to-image",
+        "sourceNodeId": "layout",
+        "sourcePortId": "layout",
+        "targetNodeId": "image",
+        "targetPortId": "layout"
+      }
+    ],
+    "viewport": {
+      "x": 10,
+      "y": 10,
+      "zoom": 0.9
+    }
+  }
+}

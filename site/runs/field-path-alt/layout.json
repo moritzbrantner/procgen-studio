@@ -1,0 +1,133 @@
+{
+  "schema": "procgen-studio.field-path-layout.v1",
+  "variant": "farm-track",
+  "appearance": "field-path.65a6b0abfcf1",
+  "size": 64,
+  "width": 6,
+  "height": 5,
+  "boundary": "closed",
+  "seed": "8",
+  "pins": [
+    {
+      "x": 2,
+      "y": 2,
+      "tile": "path.1111"
+    }
+  ],
+  "weights": {
+    "path.0000": 12,
+    "path.0001": 1,
+    "path.0010": 1,
+    "path.0011": 3,
+    "path.0100": 1,
+    "path.0101": 6,
+    "path.0110": 3,
+    "path.0111": 2,
+    "path.1000": 1,
+    "path.1001": 3,
+    "path.1010": 6,
+    "path.1011": 2,
+    "path.1100": 3,
+    "path.1101": 2,
+    "path.1110": 2,
+    "path.1111": 1
+  },
+  "limits": {
+    "maxAttempts": 64,
+    "maxPropagationSteps": 1000000
+  },
+  "grid": [
+    [
+      "path.0000",
+      "path.0000",
+      "path.0000",
+      "path.0000",
+      "path.0000",
+      "path.0000"
+    ],
+    [
+      "path.0000",
+      "path.0100",
+      "path.0011",
+      "path.0000",
+      "path.0000",
+      "path.0000"
+    ],
+    [
+      "path.0000",
+      "path.0110",
+      "path.1111",
+      "path.0111",
+      "path.0101",
+      "path.0011"
+    ],
+    [
+      "path.0000",
+      "path.1100",
+      "path.1001",
+      "path.1110",
+      "path.0011",
+      "path.1010"
+    ],
+    [
+      "path.0000",
+      "path.0000",
+      "path.0000",
+      "path.1100",
+      "path.1101",
+      "path.1001"
+    ]
+  ],
+  "stats": {
+    "attempts": 1,
+    "failedAttempts": 0,
+    "observations": 28,
+    "propagationSteps": 349,
+    "removals": 213
+  },
+  "evaluation": {
+    "connections": 17,
+    "mismatches": [],
+    "openEdges": []
+  },
+  "kernel": {
+    "sha256": "bd8f84d5de55d113ca4eb57dbdf3dedf782db8f96f558f432a5b8aee33905a46",
+    "byteLength": 647096,
+    "schema": "rust-kernels.wfc.simple-tiled.v1",
+    "revision": "998b958c0ba0c72aea99c7fed5382b37f891c7e8",
+    "dirty": false,
+    "requestSha256": "f4f3729ac830bac02aab4006190cd5e6daa9a0508d9e409ddd22f5f9ec1cf814"
+  },
+  "producer": {
+    "revision": "c7b668c87d742899b38bcffda7b9e3b6da4fa97a",
+    "dirty": false,
+    "module": {
+      "path": "src/field-path-tiles.ts",
+      "sha256": "d67963421ac82fb315f33e74fd5127e98a81c351ecf09a92597cddb67a2616ce"
+    },
+    "composition": {
+      "operation": "recipe.field-path.composition@1",
+      "status": "executed",
+      "output": {
+        "schemaVersion": 1,
+        "kind": "image",
+        "mediaType": "application/vnd.moritzbrantner.rgba8+json",
+        "sha256": "706de473c77edc30c6a1fd795a207cf8fa83fb5f1b787a3788ab1b241ea2c8f7",
+        "byteLength": 655466,
+        "metadata": {
+          "alphaMode": "straight",
+          "colorSpace": "srgb",
+          "generator": "recipe.field-path.composition@1",
+          "height": 320,
+          "pixelFormat": "rgba8",
+          "width": 384
+        }
+      }
+    }
+  },
+  "image": {
+    "path": "layout.png",
+    "width": 384,
+    "height": 320
+  }
+}

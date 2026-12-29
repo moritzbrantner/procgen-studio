@@ -1,0 +1,31 @@
+{
+  "identity": {
+    "lane": "native",
+    "seed": "green hills",
+    "size": [
+      1920,
+      1080
+    ]
+  },
+  "context": {
+    "device": {
+      "backend": "Vulkan",
+      "driver": "NVIDIA",
+      "driverInfo": "595.112.07",
+      "name": "NVIDIA GeForce RTX 3060 Ti",
+      "timestampQueries": true
+    },
+    "quality": "high",
+    "light": "daylight",
+    "hour": 10.5,
+    "grass": "field",
+    "forest": "none",
+    "aa": "taa"
+  },
+  "shots": [
+    {
+      "id": "overview",
+      "camera": "overview"
+    }
+  ]
+}

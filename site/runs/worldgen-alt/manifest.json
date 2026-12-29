@@ -1,0 +1,76 @@
+{
+  "files": {
+    "heightfield": {
+      "byteLength": 1095114,
+      "maxMetres": 46.74281311035156,
+      "minMetres": -14.440912246704102,
+      "path": "heightfield.png",
+      "sha256": "8a9a6369958dc8e84d3345973d6919b23c4a8f7f0c694b0ece25b715e00b1bc8"
+    },
+    "minimap": {
+      "byteLength": 1030010,
+      "path": "minimap.png",
+      "sha256": "93be510e46cf167095bb1e93c7b47eeeee39515e4f39a7a24c2eade9b44cf32b"
+    },
+    "routes": {
+      "byteLength": 159987,
+      "path": "routes.json",
+      "sha256": "0045fb819e58ac3ac2ac4a90e0a16ee5d228a7be29269cd71fa1eb8b029fc2db"
+    }
+  },
+  "grid": {
+    "bounds": {
+      "max": [
+        864,
+        864
+      ],
+      "min": [
+        -800,
+        -800
+      ]
+    },
+    "height": 832,
+    "origin": [
+      -799,
+      -799
+    ],
+    "spacing": 2,
+    "width": 832
+  },
+  "request": {
+    "area": {
+      "centre": [
+        0,
+        0
+      ],
+      "halfExtent": 800
+    },
+    "biomes": {
+      "alpine": {
+        "minContinentalness": 0.22,
+        "minRuggedness": -0.05
+      },
+      "drylands": {
+        "maxMoisture": -0.2
+      },
+      "forest": {
+        "minMoisture": 0.12
+      },
+      "tundra": {
+        "maxTemperature": -0.28
+      }
+    },
+    "metresPerPixel": 2,
+    "seed": "blue lake",
+    "settlements": {
+      "density": 1,
+      "rules": {}
+    },
+    "version": 1
+  },
+  "version": 1,
+  "worldgen": {
+    "artifactRevision": 3,
+    "commit": "cfff2ddece1f5a47a4453b72fbca1da8972da18b"
+  }
+}
