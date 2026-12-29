@@ -1,27 +1,32 @@
 // The page of one Worldgen run: the minimap, the heightfield and the routes over the minimap, on the same grid. The images
 // and routes.json stay the producer's files beside the page; only the route lines are drawn into it.
-import { countPosesOnMap } from './producer.ts';
+import { countPosesOnMap, type World } from './producer.ts';
 
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const line = points => points.map(([x, z]) => `${x.toFixed(1)},${z.toFixed(1)}`).join(' ');
-const metres = value => value.toFixed(1) + ' m';
+const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const line = (points: (readonly [x: number, z: number])[]) => points.map(([x, z]) => `${x.toFixed(1)},${z.toFixed(1)}`).join(' ');
+const metres = (value: number) => value.toFixed(1) + ' m';
 
-export function buildPlanViewer({ manifest, routes }) {
+export function buildPlanViewer({ manifest, routes }: World): string {
   const { request, grid, worldgen, files: { heightfield } } = manifest;
   const { settlements, ways, riverRoute } = routes;
-  const { min, max } = grid.bounds, [across, down] = [max[0] - min[0], max[1] - min[1]];
-  const map = (label, content = '') => `<div class="map" data-map><img src="${label === 'heightfield' ? 'heightfield' : 'minimap'}.png" width="${grid.width}" height="${grid.height}" alt="${escape(`The ${label} of ${request.seed}`)}">${content}<i hidden></i></div>`;
-  const flight = riverRoute.poses.map(({ position: [x, , z] }) => [x, z]);
+  const { min, max } = grid.bounds, across = max[0] - min[0], down = max[1] - min[1];
+  const map = (label: string, content = '') => `<div class="map" data-map><img src="${label === 'heightfield' ? 'heightfield' : 'minimap'}.png" width="${grid.width}" height="${grid.height}" alt="${escape(`The ${label} of ${request.seed}`)}">${content}<i hidden></i></div>`;
+  const flight = riverRoute.poses.map(({ position: [x, , z] }) => [x, z] as const);
   const onMap = countPosesOnMap(routes, grid.bounds);
+  const stillAt = (frame: number) => {
+    const at = flight[frame];
+    if (!at) throw new Error(`The river flight has no frame ${frame}`);
+    return at;
+  };
   const unit = Math.max(across, down) / 100;
   const overlay = `<svg viewBox="${min[0]} ${min[1]} ${across} ${down}" role="img" aria-label="Settlements, ways and river flight">
 ${settlements.map(({ kind, centre, radius }) => `<circle class="place" cx="${centre[0].toFixed(1)}" cy="${centre[1].toFixed(1)}" r="${radius.toFixed(1)}"><title>${escape(kind)}</title></circle>`).join('')}
 ${ways.map(({ kind, width, points }) => `<polyline class="way ${escape(kind)}" points="${line(points)}"><title>${escape(`${kind}, ${width} m wide`)}</title></polyline>`).join('')}
 <polyline class="flight" points="${line(flight.filter((_, frame) => frame % 15 === 0 || frame === flight.length - 1))}"><title>River flight</title></polyline>
-${riverRoute.stills.map(({ name, frame }) => `<circle class="still" cx="${flight[frame][0].toFixed(1)}" cy="${flight[frame][1].toFixed(1)}" r="${unit}"><title>${escape(name)}</title></circle>`).join('')}
+${riverRoute.stills.map(({ name, frame }) => ({ name, at: stillAt(frame) })).map(({ name, at }) => `<circle class="still" cx="${at[0].toFixed(1)}" cy="${at[1].toFixed(1)}" r="${unit}"><title>${escape(name)}</title></circle>`).join('')}
 </svg>`;
-  const kinds = values => {
-    const counts = new Map();
+  const kinds = (values: { kind: string }[]) => {
+    const counts = new Map<string, number>();
     for (const { kind } of values) counts.set(kind, (counts.get(kind) ?? 0) + 1);
     return [...counts].map(([kind, count]) => `${count} ${kind}${count === 1 ? '' : 's'}`).join(', ') || 'none';
   };

@@ -41,7 +41,9 @@ async function reviewed(dir: string, review: Review) {
   );
   for (const { id, camera, files } of review.views) {
     if (!Object.hasOwn(review.notes, id)) continue;
-    const { status, note } = review.notes[id];
+    const decision = review.notes[id];
+    if (!decision) continue;
+    const { status, note } = decision;
     check(['issue', 'ok', 'todo'].includes(status) && typeof note === 'string', 'Invalid decision');
     if (status !== 'issue') continue;
     check(/^[A-Za-z0-9_-]+$/.test(id) && files.length === 3, 'Invalid view');
@@ -96,8 +98,7 @@ function measured({ inputs, results }: Summary) {
     if (samples.missingFrames?.some((n) => n > 0)) reasons.push('Check coverage during streaming');
     if (!reasons.length) continue;
     const metrics = ['cpuP95Ms', 'gpuP95Ms', 'intervalP95Ms', 'missingFrames']
-      .filter((k) => samples[k])
-      .map((k) => '- ' + k + ' ' + samples[k].join(' / '));
+      .flatMap((k) => (samples[k] ? ['- ' + k + ' ' + samples[k].join(' / ')] : []));
     lines.push(['### ' + name, ...reasons.map((reason) => '- ' + reason), ...metrics].join('\n'));
   }
   if (lines.length === 1) lines.push('No reported warnings or missing frames.');

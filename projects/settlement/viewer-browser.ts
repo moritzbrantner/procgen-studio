@@ -1,16 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createModelStage } from '../../src/model-viewer/stage.ts';
+import { createModelStage, embedded, find } from '../../src/model-viewer/stage.ts';
+import { messageOf } from '../../src/project.ts';
+import type { ViewerProp } from './viewer.ts';
 
-const assets = JSON.parse(document.querySelector('#assets').textContent);
-const viewport = document.querySelector('#viewport');
-const list = document.querySelector('#list');
-const status = document.querySelector('#status');
-const title = document.querySelector('#title');
-const downloads = document.querySelector('#downloads');
-const scale = document.querySelector('#scale');
-const search = document.querySelector('#search');
-const materials = document.querySelector('#materials');
+const assets = embedded<ViewerProp[]>('#assets');
+const viewport = find('#viewport'), list = find('#list'), status = find('#status'), title = find('#title'), downloads = find('#downloads');
+const scale = find('#scale'), search = find<HTMLInputElement>('#search'), materials = find('#materials');
 const stage = createModelStage(viewport, '3D prop. Drag to orbit, scroll to zoom, or use arrow keys to rotate.');
 const { scene, camera, controls, sun, render, resize } = stage;
 const grid = new THREE.GridHelper(20, 20, 0x7d8e82, 0xb5c4ba);
@@ -27,7 +23,7 @@ sun.shadow.camera.updateProjectionMatrix();
 camera.near = 0.01; camera.far = 200;
 controls.minDistance = 0.1; controls.maxDistance = 100;
 const direction = new THREE.Vector3(-0.7, 0.55, 1).normalize();
-let selected, model, bounds, sequence = 0;
+let selected: ViewerProp | undefined, model: THREE.Object3D | undefined, bounds: THREE.Box3 | undefined, sequence = 0;
 
 function drawList() {
   list.replaceChildren();
@@ -38,10 +34,10 @@ function drawList() {
     button.className = 'item'; button.type = 'button'; button.setAttribute('aria-pressed', String(asset === selected));
     const name = document.createElement('span'); name.textContent = asset.label || asset.assetId || asset.id;
     const detail = document.createElement('small'); detail.textContent = [asset.family, asset.status].filter(Boolean).join(' · ');
-    button.append(name, detail); button.addEventListener('click', () => select(asset)); list.append(button);
+    button.append(name, detail); button.addEventListener('click', () => void select(asset)); list.append(button);
   }
 }
-function setDistance(distance) {
+function setDistance(distance: number) {
   if (!bounds) return;
   const center = bounds.getCenter(new THREE.Vector3());
   const offset = camera.position.clone().sub(controls.target);
@@ -57,26 +53,27 @@ function fit() {
   const halfAngle = Math.min(THREE.MathUtils.degToRad(camera.fov / 2), Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect));
   setDistance(radius / Math.sin(halfAngle) * 1.15);
 }
-document.querySelector('#gameplay').addEventListener('click', gameplay);
-document.querySelector('#closeup').addEventListener('click', fit);
+find('#gameplay').addEventListener('click', gameplay);
+find('#closeup').addEventListener('click', fit);
 search.addEventListener('input', drawList);
-function disposeModel(root) {
+function disposeModel(root: THREE.Object3D) {
   root.traverse(object => {
-    if (!object.isMesh) return;
+    if (!(object instanceof THREE.Mesh)) return;
     object.geometry.dispose();
     for (const material of Array.isArray(object.material) ? object.material : [object.material]) {
-      for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
+      for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
       material.dispose();
     }
   });
 }
-async function select(asset) {
+async function select(asset: ViewerProp) {
   selected = asset; const current = ++sequence;
   drawList(); title.textContent = asset.label || asset.assetId || asset.id;
   downloads.replaceChildren();
-  for (const [key, label] of [['model','GLB'], ['archive','Bundle'], ['recipe','Recipe'], ['descriptor','Descriptor'], ['provenance','Provenance']]) {
-    if (!asset.downloads?.[key]) continue;
-    const link = document.createElement('a'); link.href = asset.downloads[key]; link.textContent = label; link.setAttribute('download', ''); downloads.append(link);
+  for (const [key, label] of [['model','GLB'], ['archive','Bundle'], ['recipe','Recipe'], ['descriptor','Descriptor'], ['provenance','Provenance']] as const) {
+    const href = asset.downloads?.[key];
+    if (!href) continue;
+    const link = document.createElement('a'); link.href = href; link.textContent = label; link.setAttribute('download', ''); downloads.append(link);
   }
   if (model) { scene.remove(model); disposeModel(model); model = undefined; }
   materials.replaceChildren();
@@ -89,15 +86,15 @@ async function select(asset) {
     const gltf = await new GLTFLoader().parseAsync(bytes.buffer, '');
     if (current !== sequence) { disposeModel(gltf.scene); return; }
     model = gltf.scene; scene.add(model);
-    const names = new Set();
+    const names = new Set<string>();
     model.traverse(object => {
-      if (!object.isMesh) return;
+      if (!(object instanceof THREE.Mesh)) return;
       for (const material of Array.isArray(object.material) ? object.material : [object.material]) names.add(material.name || 'Unnamed material');
     });
     materials.replaceChildren();
     for (const name of names) { const item = document.createElement('li'); item.textContent = name; materials.append(item); }
     if (!names.size) { const item = document.createElement('li'); item.textContent = 'None found'; materials.append(item); }
-    model.traverse(object => { if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; } });
+    model.traverse(object => { if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; } });
     bounds = new THREE.Box3().setFromObject(model);
     if (bounds.isEmpty()) throw new Error('The model has no visible geometry.');
     const size = bounds.getSize(new THREE.Vector3());
@@ -106,9 +103,9 @@ async function select(asset) {
     // Preserve camera orientation and physical distance when changing models.
     const distance = camera.position.distanceTo(controls.target) || 8;
     setDistance(distance);
-  } catch (error) { if (current === sequence) status.textContent = `Unable to display the model: ${error.message}`; }
+  } catch (error) { if (current === sequence) status.textContent = `Unable to display the model: ${messageOf(error)}`; }
 }
 controls.target.set(0, 0.5, 0); camera.position.copy(controls.target).addScaledVector(direction, 8); controls.update(); resize();
 drawList();
 const initial = assets.find(asset => asset.glb);
-if (initial) select(initial);
+if (initial) void select(initial);

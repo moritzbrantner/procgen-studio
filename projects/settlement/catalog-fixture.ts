@@ -10,7 +10,7 @@ const furniture = {
   splay: { type: 'number', minimum: 0, maximum: 0.3, default: 0.05, title: 'Splay' },
   runner: { type: 'boolean', default: false, title: 'Runner' },
 };
-const parameterSchema = properties => ({ type: 'object', additionalProperties: false, properties });
+const parameterSchema = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, properties });
 
 export const fixtureCatalog = {
   schema: 'settlement-prop-catalog-v1',

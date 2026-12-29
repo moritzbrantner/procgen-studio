@@ -2,6 +2,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { messageOf, type Project, type ProjectAdapter, type StudioValues } from './project.ts';
 import { serveStudio } from './server.ts';
 import { batchConcurrency, prepareBatch, runBatch } from './batches.ts';
 import { formatValue, parseAxisArgument } from './variations.ts';
@@ -10,22 +11,29 @@ const usage = 'bun src/cli.ts [studio|editor|bake|import-blend|export-blend] [--
   '  bake --vary NODE.SETTING=VALUES [--vary …] [--concurrency N]   bake every combination, for example --vary terrain.worksSeed=77,78 --vary terrain.shorelineTrim=0..10:5\n' +
   '  publish --run <run> --release NAME [--dry-run]                 publish a finished run as its producer\'s release, or only build and compare the archive';
 const standard = {
-  ...Object.fromEntries(['project', 'blend', 'workflow', 'out', 'port', 'concurrency'].map(key => [key, { type: 'string' }])),
-  vary: { type: 'string', multiple: true },
+  project: { type: 'string' }, blend: { type: 'string' }, workflow: { type: 'string' }, out: { type: 'string' },
+  port: { type: 'string' }, concurrency: { type: 'string' }, vary: { type: 'string', multiple: true },
+} as const;
+const publishing = { run: { type: 'string' }, release: { type: 'string' }, 'dry-run': { type: 'boolean' } } as const;
+const actions = ['studio', 'bake', 'editor', 'publish', 'import-blend', 'export-blend'] as const;
+type Action = (typeof actions)[number];
+/** The Studio's own flags. `parseArgs` checked them against `standard` and `publishing`. */
+type CliValues = StudioValues & {
+  blend?: string; workflow?: string; out?: string; port?: string; concurrency?: string; vary?: string[];
+  run?: string; release?: string; 'dry-run'?: boolean;
 };
-const publishing = { run: { type: 'string' }, release: { type: 'string' }, 'dry-run': { type: 'boolean' } };
 
 /** Runs `body` with a signal that Ctrl+C aborts. */
-async function interruptible(message, body) {
+async function interruptible<Result>(message: string, body: (signal: AbortSignal) => Promise<Result>): Promise<Result> {
   const controller = new AbortController();
   const stop = () => controller.abort(new Error(message));
-  const signals = ['SIGINT', 'SIGTERM'];
+  const signals = ['SIGINT', 'SIGTERM'] as const;
   for (const signal of signals) process.once(signal, stop);
   try { return await body(controller.signal); } finally { for (const signal of signals) process.removeListener(signal, stop); }
 }
 
-async function bakeVariations(project, source, values, signal) {
-  const axes = values.vary.map(parseAxisArgument);
+async function bakeVariations(project: Project, source: string, values: CliValues, signal: AbortSignal) {
+  const axes = (values.vary ?? []).map(parseAxisArgument);
   const concurrency = batchConcurrency(values.concurrency, project);
   const prepared = await prepareBatch(project, JSON.parse(source), axes);
   const id = crypto.randomUUID();
@@ -33,7 +41,7 @@ async function bakeVariations(project, source, values, signal) {
   const manifest = await runBatch(project, prepared, { id, concurrency, signal, emit: line => console.error(line) });
   for (const entry of manifest.variations) {
     const values = Object.entries(entry.values).map(([key, value]) => `${key}=${formatValue(value)}`).join(' ');
-    const detail = entry.status === 'succeeded' ? join(project.out, 'runs', entry.runId) : entry.error ?? '';
+    const detail = entry.status === 'succeeded' && entry.runId ? join(project.out, 'runs', entry.runId) : entry.error ?? '';
     console.log([entry.status, values, detail].join('\t'));
   }
   console.error(`Batch manifest: ${join(project.out, 'batches', id + '.json')}`);
@@ -41,32 +49,38 @@ async function bakeVariations(project, source, values, signal) {
   if (manifest.variations.some(entry => entry.status !== 'succeeded')) process.exitCode = 1;
 }
 
-export async function runStudio(args, defaultAdapter) {
+const isAction = (name: string | undefined): name is Action => actions.some(action => action === name);
+
+export async function runStudio(args: string[], defaultAdapter?: string) {
   if (args.includes('--help') || (!args.length && !defaultAdapter)) { console.log(usage); return; }
   const action = args[0] && !args[0].startsWith('-') ? args.shift() : 'studio';
-  if (!['studio', 'bake', 'editor', 'publish', 'import-blend', 'export-blend'].includes(action)) throw new Error(usage);
+  if (!isAction(action)) throw new Error(usage);
   const discovery = parseArgs({ args, options: { project: { type: 'string' } }, strict: false, allowPositionals: true });
   const path = discovery.values.project ?? defaultAdapter;
-  if (!path) throw new Error(usage);
-  const adapter = await import(pathToFileURL(resolve(path)).href);
-  const { values } = parseArgs({ args, options: { ...adapter.options, ...standard, ...(action === 'publish' ? publishing : {}) } });
+  if (typeof path !== 'string') throw new Error(usage);
+  const adapter: ProjectAdapter = await import(pathToFileURL(resolve(path)).href);
+  const values = parseArgs({ args, options: { ...adapter.options, ...standard, ...(action === 'publish' ? publishing : {}) } }).values as CliValues;
+  const { run, release } = values;
   if (action === 'publish') {
-    if (!values.run || !values.release) throw new Error('publish needs --run and --release\n' + usage);
+    if (!run || !release) throw new Error('publish needs --run and --release\n' + usage);
     // A run given by its path, as bake prints it, also says which output directory it is in.
-    if (/[\\/]/.test(values.run)) values.out ??= resolve(values.run, '../..');
+    if (/[\\/]/.test(run)) values.out ??= resolve(run, '../..');
   }
   const port = Number(values.port ?? 4777);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error('Expected a local TCP port');
   const project = await adapter.openProject(values, resolve(import.meta.dir, '..'));
-  if (action === 'publish') {
-    if (!project.publish) throw new Error('This project publishes no releases');
-    console.log(await interruptible('Publish interrupted', signal => project.publish(basename(values.run),
-      { release: values.release, dryRun: values['dry-run'] === true }, line => console.error(line), { signal })));
+  if (action === 'publish' && run && release) {
+    const { publish } = project;
+    if (!publish) throw new Error('This project publishes no releases');
+    console.log(await interruptible('Publish interrupted', signal => publish(basename(run),
+      { release, dryRun: values['dry-run'] === true }, line => console.error(line), { signal })));
     return;
   }
-  if (action.endsWith('-blend') && (!values.blend || !project.blend)) throw new Error('Choose Geometry, set ASSET_TOOLING_BLENDER and supply --blend FILE');
-  if (action === 'import-blend') {
-    const { files, mode } = await project.blend.read(await readFile(values.blend));
+  const { blend } = project, blendFile = values.blend;
+  const exchange = blend && blendFile ? { blend, path: blendFile } : undefined;
+  if ((action === 'import-blend' || action === 'export-blend') && !exchange) throw new Error('Choose Geometry, set ASSET_TOOLING_BLENDER and supply --blend FILE');
+  if (action === 'import-blend' && exchange) {
+    const { files, mode } = await exchange.blend.read(await readFile(exchange.path));
     const directory = join(project.out, 'imports', crypto.randomUUID());
     await mkdir(directory, { recursive: true });
     for (const file of files) {
@@ -84,10 +98,10 @@ export async function runStudio(args, defaultAdapter) {
     return;
   }
   const compiled = await project.compile(source);
-  if (action === 'export-blend') {
-    const { bytes, mode } = await project.blend.write(compiled);
-    await Bun.write(values.blend, bytes);
-    console.log(mode, values.blend);
+  if (action === 'export-blend' && exchange) {
+    const { bytes, mode } = await exchange.blend.write(compiled);
+    await Bun.write(exchange.path, bytes);
+    console.log(mode, exchange.path);
     return;
   }
   if (action === 'editor') {
@@ -98,7 +112,7 @@ export async function runStudio(args, defaultAdapter) {
   } else if (action === 'bake') {
     const controller = new AbortController();
     const stop = () => controller.abort(new Error('Workflow interrupted'));
-    const signals = project.supportsCancellation ? ['SIGINT', 'SIGTERM'] : [];
+    const signals = project.supportsCancellation ? ['SIGINT', 'SIGTERM'] as const : [];
     for (const signal of signals) process.once(signal, stop);
     try {
       console.log(await project.bake(compiled, crypto.randomUUID(), line => console.error(line), { signal: controller.signal }));
@@ -110,5 +124,5 @@ export async function runStudio(args, defaultAdapter) {
 }
 
 if (import.meta.main) {
-  runStudio(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
+  runStudio(process.argv.slice(2)).catch((error: unknown) => { console.error(messageOf(error)); process.exitCode = 1; });
 }

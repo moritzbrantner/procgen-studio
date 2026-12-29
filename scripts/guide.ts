@@ -6,14 +6,17 @@ const root = resolve(import.meta.dir, '..');
 const source = join(root, 'site/guide');
 const github = 'https://github.com/moritzbrantner/';
 
-export function parseGuide(markdown) {
-  const [intro, ...entries] = markdown.trim().split(/^## /m);
-  const ids = new Set();
+type Topic = { title: string; id: string; body: string; paths: string[] };
+type Guide = { intro: string; topics: Topic[] };
+
+export function parseGuide(markdown: string): Guide {
+  const [intro = '', ...entries] = markdown.trim().split(/^## /m);
+  const ids = new Set<string>();
   const topics = entries.map(entry => {
-    const [title, ...lines] = entry.split('\n');
+    const [title = '', ...lines] = entry.split('\n');
     const id = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '');
     const body = lines.join('\n').trim();
-    const paths = Array.from(body.matchAll(/\]\(([^)]+)\)/g), ([, url]) => url)
+    const paths = Array.from(body.matchAll(/\]\(([^)]+)\)/g), ([, url = '']) => url)
       .filter(url => url.startsWith(github) && !/^[^/]+\/issues\/\d+$/.test(url.slice(github.length)))
       .map(url => url.slice(github.length).replace('/blob/main/', '/'));
     if (!id || ids.has(id)) throw new Error(`Invalid or duplicate guide heading: ${title}`);
@@ -25,16 +28,17 @@ export function parseGuide(markdown) {
   return { intro, topics };
 }
 
-export function checkPaths(topics, workspace) {
+export function checkPaths(topics: Pick<Topic, 'paths'>[], workspace: string) {
   const paths = new Set(topics.flatMap(topic => topic.paths));
-  const missing = [...paths].filter(path => !existsSync(join(workspace, path.split('#', 1)[0])));
+  const missing = [...paths].filter(path => !existsSync(join(workspace, path.replace(/#.*/s, ''))));
   if (missing.length) throw new Error(`Missing guide sources:\n${missing.join('\n')}`);
   return paths.size;
 }
 
-export async function renderGuide({ intro, topics }) {
+export async function renderGuide({ intro, topics }: Guide): Promise<string> {
   const template = await Bun.file(join(source, 'template.html')).text();
-  const search = await Bun.file(join(source, 'search.ts')).text();
+  // The page runs the same search as the command line, as plain JavaScript.
+  const search = new Bun.Transpiler({ loader: 'ts' }).transformSync(await Bun.file(join(source, 'search.ts')).text());
   const content = topics.map(({ id, title, body, paths }) => `
     <details id="${id}" data-paths="${Bun.escapeHTML(paths.join(' '))}">
       <summary>${Bun.escapeHTML(title)}</summary>

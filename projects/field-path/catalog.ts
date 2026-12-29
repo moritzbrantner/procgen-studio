@@ -2,6 +2,14 @@
 // the host tests. The tile family, its connection rules and its pixels belong to Asset Tooling; the solver belongs to
 // rust-kernels' wfc-simple-tiled. This file only describes the graph and checks what a saved document asks for.
 
+import type { WorkflowEditorPortType } from '@moritzbrantner/workflow-editor/core';
+import { isRecord, type ProjectTemplate, type WorkflowDocument, type WorkflowPort } from '../../src/project.ts';
+
+export type Pin = { x: number; y: number; tile: string };
+export type LayoutSettings = {
+  width: number; height: number; seed: number; weights: Record<string, number>; pins: Pin[]; maxAttempts: number; maxPropagationSteps: number;
+};
+
 export const pieceIds = Array.from({ length: 16 }, (_, i) => 'path.' + i.toString(2).padStart(4, '0'));
 export const variants = [
   { value: 'farm-track', label: 'Farm track (64 px)' },
@@ -9,22 +17,22 @@ export const variants = [
 ];
 export const limits = { size: 32, seed: Number.MAX_SAFE_INTEGER, weight: 1_000_000, attempts: 10_000, steps: 1_000_000_000 };
 
-const tagged = kind => ({ kind: 'object', properties: { kind: { type: { kind: 'literal', value: kind } } } });
-const familyPort = { id: 'tiles', label: 'Field-path tiles', type: tagged('field-path.family') };
-const layoutPort = { id: 'layout', label: 'Tile layout', type: tagged('field-path.layout') };
+const tagged = (kind: string): WorkflowEditorPortType => ({ kind: 'object', properties: { kind: { type: { kind: 'literal', value: kind } } } });
+const familyPort: WorkflowPort = { id: 'tiles', label: 'Field-path tiles', type: tagged('field-path.family') };
+const layoutPort: WorkflowPort = { id: 'layout', label: 'Tile layout', type: tagged('field-path.layout') };
 
 // Defaults: mostly field, with straights, bends and tees to join them. A weight of 0 leaves a piece out.
-export const defaultWeights = Object.fromEntries(pieceIds.map(id => {
+export const defaultWeights: Record<string, number> = Object.fromEntries(pieceIds.map(id => {
   const ports = [...id.slice(5)].filter(bit => bit === '1').length;
   const straight = id === 'path.1010' || id === 'path.0101';
-  return [id, [12, 1, straight ? 6 : 3, 2, 1][ports]];
+  return [id, [12, 1, straight ? 6 : 3, 2, 1][ports] ?? 0];
 }));
-const layoutDefaults = {
+const layoutDefaults: LayoutSettings = {
   width: 6, height: 5, seed: 7, weights: defaultWeights, pins: [{ x: 2, y: 2, tile: 'path.1111' }],
   maxAttempts: 64, maxPropagationSteps: 1_000_000,
 };
 
-const templates = {
+const templates: Record<'family' | 'layout' | 'compose', ProjectTemplate> = {
   family: {
     id: 'field-path.family', kind: 'field-path.family', label: 'Field-path tiles', category: 'Field path',
     data: { variant: 'farm-track' }, inputs: [], outputs: [familyPort],
@@ -56,24 +64,24 @@ const templates = {
 
 export const nodeTemplates = Object.values(templates);
 export const nodeKinds = nodeTemplates.map(template => template.kind);
-export const upgradeDocument = document => document;
+export const upgradeDocument = (document: WorkflowDocument) => document;
 
-const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-function integer(value, min, max, label) {
-  if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(`${label} must be a whole number from ${min} to ${max}`);
+function integer(value: unknown, min: number, max: number, label: string): number {
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < min || value > max) throw new Error(`${label} must be a whole number from ${min} to ${max}`);
   return value;
 }
-function only(value, keys, label) {
+function only(value: unknown, keys: readonly string[], label: string): Record<string, unknown> {
   if (!isRecord(value)) throw new Error(`${label} must be an object`);
   const unknown = Object.keys(value).find(key => !keys.includes(key));
   if (unknown) throw new Error(`${label} has no setting called ${unknown}`);
   return value;
 }
 
-export function familySettings(data) {
-  only(data, ['variant'], 'Field-path tiles');
-  if (!variants.some(variant => variant.value === data.variant)) throw new Error('Choose a field-path appearance: ' + variants.map(v => v.value).join(', '));
-  return { variant: data.variant };
+export function familySettings(data: unknown): { variant: string } {
+  const chosen = only(data, ['variant'], 'Field-path tiles').variant;
+  const variant = variants.find(item => item.value === chosen);
+  if (!variant) throw new Error('Choose a field-path appearance: ' + variants.map(v => v.value).join(', '));
+  return { variant: variant.value };
 }
 
 /**
@@ -81,29 +89,30 @@ export function familySettings(data) {
  * selected pieces (one per cell) and the solver budget. Whether pins fit the closed boundary is checked against the
  * producer's connection metadata when the adapter builds the kernel request.
  */
-export function layoutSettings(data) {
-  only(data, Object.keys(layoutDefaults), 'The layout');
+export function layoutSettings(settings: unknown): LayoutSettings {
+  const data = only(settings, Object.keys(layoutDefaults), 'The layout');
   const width = integer(data.width, 1, limits.size, 'Width');
   const height = integer(data.height, 1, limits.size, 'Height');
   const seed = integer(data.seed, 0, limits.seed, 'Layout seed');
   if (!isRecord(data.weights)) throw new Error('Tile weights must map pieces such as path.1010 to weights');
-  const weights = {};
+  const weights: Record<string, number> = {};
   for (const [id, weight] of Object.entries(data.weights)) {
     if (!pieceIds.includes(id)) throw new Error(`Tile weights: ${id} is not a field-path piece (path.0000 to path.1111)`);
     weights[id] = integer(weight, 0, limits.weight, `The weight of ${id}`);
   }
   if (!Object.values(weights).some(weight => weight > 0)) throw new Error('Give at least one piece a positive weight');
   if (!Array.isArray(data.pins) || data.pins.length > width * height) throw new Error('Pinned cells must be a list of {x, y, tile}');
-  const seen = new Set();
-  const pins = data.pins.map((pin, index) => {
+  const seen = new Set<string>();
+  const pins = data.pins.map((given: unknown, index): Pin => {
     const label = `Pin ${index + 1}`;
-    only(pin, ['x', 'y', 'tile'], label);
+    const pin = only(given, ['x', 'y', 'tile'], label);
     const x = integer(pin.x, 0, width - 1, `${label} x`), y = integer(pin.y, 0, height - 1, `${label} y`);
-    if (!pieceIds.includes(pin.tile)) throw new Error(`${label}: ${JSON.stringify(pin.tile)} is not a field-path piece`);
-    if (!(weights[pin.tile] > 0)) throw new Error(`${label}: ${pin.tile} has no weight, so it is not among the selected pieces`);
+    const { tile } = pin;
+    if (typeof tile !== 'string' || !pieceIds.includes(tile)) throw new Error(`${label}: ${JSON.stringify(tile)} is not a field-path piece`);
+    if (!((weights[tile] ?? 0) > 0)) throw new Error(`${label}: ${tile} has no weight, so it is not among the selected pieces`);
     if (seen.has(`${x},${y}`)) throw new Error(`${label}: cell (${x}, ${y}) is pinned twice`);
     seen.add(`${x},${y}`);
-    return { x, y, tile: pin.tile };
+    return { x, y, tile };
   });
   return {
     width, height, seed, weights, pins,

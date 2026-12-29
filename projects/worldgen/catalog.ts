@@ -3,35 +3,44 @@
 // in Worldgen), and World Plan runs the command. Worldgen checks the values; a `min` or `max` here only guides the form. To
 // add a source, add an entry to `sources`.
 
-const tagged = kind => ({ kind: 'object', properties: { kind: { type: { kind: 'literal', value: kind } } } });
-const port = (id, label) => ({ id, label, type: tagged('worldgen.' + id) });
+import type { WorkflowEditorPortType } from '@moritzbrantner/workflow-editor/core';
+import { isRecord, type ProjectTemplate, type WorkflowDocument, type WorkflowPort } from '../../src/project.ts';
 
-const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
-function only(data, keys, label) {
+type Data = Record<string, unknown>;
+/** A node, and how its settings become fields of the request. */
+export type Entry = { template: ProjectTemplate; request(data: unknown): Data };
+export type OutputKey = 'minimap' | 'heightfield' | 'routes';
+
+const tagged = (kind: string): WorkflowEditorPortType => ({ kind: 'object', properties: { kind: { type: { kind: 'literal', value: kind } } } });
+const port = (id: string, label: string): WorkflowPort => ({ id, label, type: tagged('worldgen.' + id) });
+
+function only(data: unknown, keys: readonly string[], label: string): Data {
   if (!isRecord(data)) throw new Error(`${label} must be an object`);
   const unknown = Object.keys(data).find(key => !keys.includes(key));
   if (unknown) throw new Error(`${label} has no setting called ${unknown}`);
   return data;
 }
-function number(value, label) {
-  if (!Number.isFinite(value)) throw new Error(`${label} must be a number`);
+function number(value: unknown, label: string): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) throw new Error(`${label} must be a number`);
   return value;
 }
 
 /** Worldgen's default biome rules: what `worldgen-studio --print-default-biomes` prints. The integration test compares them. */
-const biomeDefaults = {
+const biomeDefaults: Record<string, Record<string, number>> = {
   tundra: { maxTemperature: -0.28 },
   alpine: { minContinentalness: 0.22, minRuggedness: -0.05 },
   drylands: { maxMoisture: -0.2 },
   forest: { minMoisture: 0.12 },
 };
-const biomeField = (path, label, description) => {
-  const [biome, key] = path.split('.');
-  return { path, label, kind: 'number', defaultValue: biomeDefaults[biome][key], required: true, min: -1, max: 1, step: 0.01, slider: true, description };
+const biomeField = (path: `${string}.${string}`, label: string, description: string): NonNullable<ProjectTemplate['inspectorFields']>[number] => {
+  const [biome = '', key = ''] = path.split('.');
+  const defaultValue = biomeDefaults[biome]?.[key];
+  if (defaultValue === undefined) throw new Error('No biome rule is called ' + path);
+  return { path, label, kind: 'number', defaultValue, required: true, min: -1, max: 1, step: 0.01, slider: true, description };
 };
 
 /** The nodes that feed World Plan. `request` turns a node's settings into its fields of the request. */
-export const sources = [
+export const sources: readonly Entry[] = [
   {
     template: {
       id: 'worldgen.seed', kind: 'worldgen.seed', label: 'Seed', category: 'Worldgen',
@@ -59,12 +68,12 @@ export const sources = [
       ],
     },
     request(data) {
-      only(data, Object.keys(biomeDefaults), 'Biome');
+      const biomes = only(data, Object.keys(biomeDefaults), 'Biome');
       for (const [biome, defaults] of Object.entries(biomeDefaults)) {
-        const rules = only(data[biome], Object.keys(defaults), `Biome: ${biome}`);
+        const rules = only(biomes[biome], Object.keys(defaults), `Biome: ${biome}`);
         for (const key of Object.keys(defaults)) number(rules[key], `Biome: ${biome}.${key}`);
       }
-      return { biomes: data };
+      return { biomes };
     },
   },
   {
@@ -87,17 +96,17 @@ export const sources = [
 ];
 
 /** World Plan's outputs: the command's files by their key in its manifest. */
-export const outputs = [
+export const outputs: readonly { key: OutputKey; label: string; path: string }[] = [
   { key: 'minimap', label: 'Minimap', path: 'minimap.png' },
   { key: 'heightfield', label: 'Heightfield', path: 'heightfield.png' },
   { key: 'routes', label: 'Routes', path: 'routes.json' },
 ];
 
 const planDefaults = { centreX: 0, centreZ: 0, halfExtent: 800, metresPerPixel: 2 };
-export const plan = {
+export const plan: Entry = {
   template: {
     id: 'worldgen.plan', kind: 'worldgen.plan', label: 'World Plan', category: 'Worldgen',
-    data: planDefaults, inputs: sources.map(source => source.template.outputs[0]), outputs: outputs.map(({ key, label }) => port(key, label)),
+    data: planDefaults, inputs: sources.flatMap(source => source.template.outputs), outputs: outputs.map(({ key, label }) => port(key, label)),
     inspectorFields: [
       { path: 'centreX', label: 'Centre x (m)', kind: 'number', defaultValue: 0, required: true, section: 'Area', description: 'East is positive.' },
       { path: 'centreZ', label: 'Centre z (m)', kind: 'number', defaultValue: 0, required: true, section: 'Area', description: 'South is positive.' },
@@ -108,12 +117,13 @@ export const plan = {
     ],
   },
   request(data) {
-    only(data, Object.keys(planDefaults), 'World Plan');
-    const [centreX, centreZ, halfExtent, metresPerPixel] = Object.keys(planDefaults).map(key => number(data[key], `World Plan: ${key}`));
+    const settings = only(data, Object.keys(planDefaults), 'World Plan');
+    const read = (key: keyof typeof planDefaults) => number(settings[key], `World Plan: ${key}`);
+    const centreX = read('centreX'), centreZ = read('centreZ'), halfExtent = read('halfExtent'), metresPerPixel = read('metresPerPixel');
     return { area: { centre: [centreX, centreZ], halfExtent }, metresPerPixel };
   },
 };
 
 export const nodeTemplates = [...sources.map(source => source.template), plan.template];
 export const nodeKinds = nodeTemplates.map(template => template.kind);
-export const upgradeDocument = document => document;
+export const upgradeDocument = (document: WorkflowDocument) => document;

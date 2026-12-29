@@ -9,6 +9,7 @@ const site = join(root, 'site');
 const address = 'https://moritzbrantner.github.io/procgen-studio/';
 const setup = 'https://github.com/moritzbrantner/procgen-studio#set-up';
 
+type Example = { name: string; cover: string; description: string; hint: string; download?: string };
 export const examples = {
   r077: {
     name: 'Greyhaven’s wooded hills', cover: 'covers/greyhaven.jpg', download: 'greyhaven-r077.html',
@@ -25,15 +26,19 @@ export const examples = {
     description: 'Turn a generated timber house in 3D, hide its roof and compare it with the floor plan.',
     hint: 'Drag to turn, scroll or pinch to zoom. “Hide roof” shows the rooms inside.',
   },
-};
+} satisfies Record<string, Example>;
+export type ExampleId = keyof typeof examples;
+const exampleOf = (id: ExampleId): Example => examples[id];
+type PageNode = { label: string; x: number; y: number };
 
-const megabytes = bytes => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
-const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => {
-  if (values[key] === undefined) throw new Error(`No value for {{${key}}}`);
-  return values[key];
+const megabytes = (bytes: number) => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
+const fill = (template: string, values: Record<string, string | number>) => template.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+  const value = values[key];
+  if (value === undefined) throw new Error(`No value for {{${key}}}`);
+  return String(value);
 });
 
-function pageHead({ title, description, path, cover }) {
+function pageHead({ title, description, path, cover }: { title: string; description: string; path: string; cover: string }) {
   const text = Bun.escapeHTML(description);
   return `<title>${Bun.escapeHTML(title)} · Procgen Studio</title>
   <meta name="description" content="${text}">
@@ -48,21 +53,21 @@ function pageHead({ title, description, path, cover }) {
 const frame = '<link rel="stylesheet" href="../frame.css"><script defer src="../frame.js"></script>';
 const back = '<a href="../">← Procgen Studio</a>';
 
-function decorate(html, head, body) {
-  for (const [pattern, name] of [[/<title>.*?<\/title>/, 'title'], [/<\/head>/, 'head'], [/<body>/, 'body']])
+function decorate(html: string, head: string, body: string) {
+  for (const [pattern, name] of [[/<title>.*?<\/title>/, 'title'], [/<\/head>/, 'head'], [/<body>/, 'body']] as const)
     if (!pattern.test(html)) throw new Error(`The showcase page has no ${name}.`);
   // The frame's stylesheet comes last so that it can make room for the bar.
   return html.replace(/<title>.*?<\/title>/, () => head).replace('</head>', () => frame + '</head>').replace('<body>', () => body);
 }
 
-export function decorateViewer(html, id) {
-  const example = examples[id];
+export function decorateViewer(html: string, id: ExampleId) {
+  const example = exampleOf(id);
   return decorate(html, pageHead({ ...example, title: `${example.name} in 3D`, path: `${id}/` }),
     `<body class="ps-${id}"><nav class="ps-bar" aria-label="Procgen Studio">${back}<p>${example.hint}</p><a href="workflow.html">See its graph</a></nav>`);
 }
 
-export function decorateWorkflow(html, id, workflow) {
-  const example = examples[id];
+export function decorateWorkflow(html: string, id: ExampleId, workflow: { document: { nodes: PageNode[] } }) {
+  const example = exampleOf(id);
   const steps = workflow.document.nodes.toSorted((a, b) => a.x - b.x || a.y - b.y)
     .map(node => `<li>${Bun.escapeHTML(node.label)}</li>`).join('');
   return decorate(html, pageHead({ title: `${example.name}: the graph`, path: `${id}/workflow.html`, cover: example.cover,
@@ -71,8 +76,9 @@ export function decorateWorkflow(html, id, workflow) {
 <section class="ps-narrow"><h2>The graph editor needs a wider screen</h2><p>Open this page on a computer to change settings and save the graph. It has these steps:</p><ul>${steps}</ul><button type="button" id="ps-show-editor">Show the editor anyway</button></section>`);
 }
 
-export function renderLoader(template, id, { bytes, transfer }) {
-  const example = examples[id];
+export function renderLoader(template: string, id: ExampleId, { bytes, transfer }: { bytes: number; transfer: number }) {
+  const example = exampleOf(id);
+  if (!example.download) throw new Error(`${example.name} has no scene to load`);
   const head = pageHead({ ...example, title: `${example.name} in 3D`, path: `${id}/` });
   // The scene's own panel already links to the graph.
   const body = `<body class="ps-${id}"><nav class="ps-bar" aria-label="Procgen Studio">${back}</nav>`;
@@ -82,13 +88,15 @@ export function renderLoader(template, id, { bytes, transfer }) {
   });
 }
 
-export async function assemble(showcase, out) {
+export async function assemble(showcase: string, out: string) {
   await rm(out, { recursive: true, force: true });
   await mkdir(out, { recursive: true });
   await cp(showcase, out, { recursive: true });
-  for (const file of ['style.css', 'icon.svg', 'frame.css', 'frame.js']) await cp(join(site, file), join(out, file));
-  const sizes = {};
-  for (const [id, example] of Object.entries(examples)) {
+  for (const file of ['style.css', 'icon.svg', 'frame.css']) await cp(join(site, file), join(out, file));
+  await writeFile(join(out, 'frame.js'), new Bun.Transpiler({ loader: 'ts' }).transformSync(await readFile(join(site, 'frame.ts'), 'utf8')));
+  const sizes: Record<string, string> = {};
+  for (const id of Object.keys(examples) as ExampleId[]) {
+    const example = exampleOf(id);
     const viewer = join(out, id, 'index.html');
     if (example.download) {
       const scene = await readFile(viewer);

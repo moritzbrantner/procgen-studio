@@ -20,7 +20,7 @@ const assets = resolve(values['asset-tooling'] ?? pinnedCheckout('asset-tooling'
 const require = createRequire(join(assets, 'package.json'));
 const { Document, NodeIO } = await import(pathToFileURL(require.resolve('@gltf-transform/core')).href);
 const { serializeGeometrySidecar } = await import(pathToFileURL(join(assets, 'src/geometry-nodes.ts')).href);
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const here = import.meta.dir;
 
 /** A semicircular arch of radius 1.5 m in the XY plane, rising in +Y: seven Catmull-Rom control points. */
@@ -31,7 +31,7 @@ const archPoints = Array.from({ length: arch.points }, (_, i) => {
 });
 
 /** A block over the arch's upper right: x 0.2..2.5, y 0.9..2.5, z −1..1, with its own material for the cut faces. */
-export const cutter = { min: [0.2, 0.9, -1], max: [2.5, 2.5, 1] };
+export const cutter: { min: Vec3; max: Vec3 } = { min: [0.2, 0.9, -1], max: [2.5, 2.5, 1] };
 
 async function emptyGlb() {
   const document = new Document();
@@ -39,14 +39,15 @@ async function emptyGlb() {
   return new NodeIO().writeBinary(document);
 }
 
-async function block({ min, max }) {
+type Vec3 = [x: number, y: number, z: number];
+async function block({ min, max }: { min: Vec3; max: Vec3 }) {
   const document = new Document(), buffer = document.createBuffer();
-  const positions = [], normals = [], indices = [];
-  for (let axis = 0; axis < 3; axis += 1) for (const side of [-1, 1]) {
-    const u = (axis + 1) % 3, v = (axis + 2) % 3, base = positions.length / 3;
-    const quad = side > 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] : [[0, 0], [0, 1], [1, 1], [1, 0]];
+  const positions: number[] = [], normals: number[] = [], indices: number[] = [];
+  for (const [axis, u, v] of [[0, 1, 2], [1, 2, 0], [2, 0, 1]] as const) for (const side of [-1, 1]) {
+    const base = positions.length / 3;
+    const quad = side > 0 ? [[0, 0], [1, 0], [1, 1], [0, 1]] as const : [[0, 0], [0, 1], [1, 1], [1, 0]] as const;
     for (const [a, b] of quad) {
-      const p = [0, 0, 0], n = [0, 0, 0];
+      const p: Vec3 = [0, 0, 0], n: Vec3 = [0, 0, 0];
       p[axis] = side > 0 ? max[axis] : min[axis];
       p[u] = a ? max[u] : min[u];
       p[v] = b ? max[v] : min[v];
@@ -56,7 +57,7 @@ async function block({ min, max }) {
     }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
-  const accessor = array => document.createAccessor().setType('VEC3').setArray(array).setBuffer(buffer);
+  const accessor = (array: Float32Array) => document.createAccessor().setType('VEC3').setArray(array).setBuffer(buffer);
   const primitive = document.createPrimitive()
     .setAttribute('POSITION', accessor(new Float32Array(positions))).setAttribute('NORMAL', accessor(new Float32Array(normals)))
     .setIndices(document.createAccessor().setType('SCALAR').setArray(new Uint16Array(indices)).setBuffer(buffer))

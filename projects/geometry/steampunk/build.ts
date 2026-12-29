@@ -1,23 +1,25 @@
 // Build in the real Studio adapter. Keep one cache for all the graphs that share components.
 import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
+import type { FamilyLibrary } from '../family-document.ts';
+import type { Profile } from '../workshop.ts';
 import { expandFamilies, linkFamilies } from '../stock-families.ts';
-import { buildAssemblies } from '../stock-build.ts';
+import { buildAssemblies, type FinishStock } from '../stock-build.ts';
 import { openProject } from '../project.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const output = resolve(process.argv[2] ?? 'artifacts/foundry');
 const selected = new Set(process.argv.slice(3));
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-tooling');
-const { finishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
+const { finishStock }: { finishStock: FinishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
 const family = process.env.STOCK_FAMILY;
-const supplied = family ? await Bun.file(family).json() : {};
-function recipe(script) {
+const supplied: Profile = family ? await Bun.file(family).json() : {};
+function recipe(script: string) {
   const result = Bun.spawnSync(['python3', '-B', join(import.meta.dir, script), ...(family ? [family] : [])]);
   if (result.exitCode) throw new Error(result.stderr.toString());
   return result.stdout.toString();
 }
-const linked = process.env.STOCK_LINKS
+const linked: FamilyLibrary & { recipe?: Profile } = process.env.STOCK_LINKS
   ? await Bun.file(process.env.STOCK_LINKS).json()
   : linkFamilies(JSON.parse(recipe('kit.py')));
 if (linked.recipe) {
@@ -34,11 +36,11 @@ if (process.env.STOCK_LINKS && family) {
 }
 // A saved wing must keep its size and route on the next linked rebuild.
 // A new paint profile can replace surface settings without changing the layout.
-const previous = linked.recipe ?? {};
-const spec = !family ? previous : !process.env.STOCK_LINKS ? supplied : {
+const previous: Profile = linked.recipe ?? {};
+const spec: Profile = !family ? previous : !process.env.STOCK_LINKS ? supplied : {
   version: 1, defaults: supplied.defaults ?? {}, overrides: Object.fromEntries(
     [...new Set(linked.assemblies.map(item => item.id.replace(/-inside$/, '')))].map(key => {
-      const { layers, weather, ...layout } = { ...previous.defaults, ...previous.overrides?.[key] };
+      const { layers: _layers, weather: _weather, ...layout } = { ...previous.defaults, ...previous.overrides?.[key] };
       return [key, { ...layout, ...supplied.overrides?.[key] }];
     })),
 };

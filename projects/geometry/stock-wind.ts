@@ -1,15 +1,18 @@
-import {BufferAttribute, MeshDepthMaterial, RGBADepthPacking, Vector3} from 'three';
+import {BufferAttribute, Mesh, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, Vector3, type BufferGeometry, type Material, type Object3D} from 'three';
 import {grassWind,treeWind,windFrameFields,windMaterialFields,windVertex} from 'engine-wind';
 import {vegetationMotionMargin} from 'plant-bounds';
+
+/** The panel's wind controls. `pulse` is when a disturbance started, in the same seconds as `sample`. */
+export type WindControls = {direction:HTMLInputElement; pulse:number; profile?:ReturnType<typeof treeWind>};
 
 const impulse = .16;
 const gust = .6;
 
 // Reconstruct the producer's normalized _WIND from the editable Blender fields.
 // The base of a distant card stays fixed even if it carries a flutter value.
-function weights(geometry) {
+function weights(geometry:BufferGeometry) {
   const {_bend:bend,_flutter:flutter,_gust_phase:phase,position} = geometry.attributes;
-  if (![bend,flutter,phase].every(a=>a?.count===position.count)) throw new Error('Missing plant wind inputs');
+  if (!position || !bend || !flutter || !phase || [bend,flutter,phase].some(a=>a.count!==position.count)) throw new Error('Missing plant wind inputs');
   const data = new Uint8Array(4*position.count);
   for (let i=0;i<position.count;i++) {
     const fixed = position.getY(i)<=0;
@@ -33,18 +36,20 @@ const displacement = `
   transformed += inverse(basis) * (displaced-rest);
 `;
 
-export function foliage(root,controls) {
-  const instances = [], scales = new Map(), depths = new Map();
+export function foliage(root:Object3D,controls:WindControls) {
+  const instances:Mesh<BufferGeometry,MeshStandardMaterial>[] = [];
+  const scales = new Map<BufferGeometry,number>(), depths = new Map<Material,MeshDepthMaterial>();
   root.updateMatrixWorld(true);
   let height = 0, radius = 0;
   root.traverse(node=>{
-    if (!node.isMesh) return;
-    const geometry = node.geometry;
+    if (!(node instanceof Mesh)) return;
+    if (!(node.material instanceof MeshStandardMaterial)) throw new Error('Unexpected plant material on '+node.name);
+    const geometry:BufferGeometry = node.geometry;
     if (!scales.has(geometry)) {
       weights(geometry);
       geometry.computeBoundingBox();
       geometry.computeBoundingSphere();
-      height = Math.max(height,geometry.boundingBox.max.y);
+      height = Math.max(height,geometry.boundingBox?.max.y ?? 0);
     }
     const scale = node.getWorldScale(new Vector3());
     scales.set(geometry,Math.min(scales.get(geometry)??Infinity,scale.x,scale.y,scale.z));
@@ -56,7 +61,7 @@ export function foliage(root,controls) {
   const profile = controls.profile ??= height>3 ? treeWind(height) : grassWind(height);
   const margin = vegetationMotionMargin(profile,{maxStrength:1,maxGustStrength:gust})+impulse;
   for (const [geometry,scale] of scales) {
-    if (!(scale>0)) throw new Error('Invalid plant scale');
+    if (!(scale>0) || !geometry.boundingSphere) throw new Error('Invalid plant scale');
     geometry.boundingSphere.radius += margin/scale;
   }
   const uniforms = {
@@ -64,7 +69,7 @@ export function foliage(root,controls) {
     windMaterial:{value:windMaterialFields(profile)},disturbance:{value:-1e8},
     radius:{value:Math.max(radius,1)},
   };
-  function bind(material) {
+  function bind(material:Material) {
     material.onBeforeCompile = shader=>{
       Object.assign(shader.uniforms,uniforms);
       shader.vertexShader = '#define LIT_WIND\n#define LIT_WIND_ATTRIBUTE\nuniform float disturbance, radius;\n'+
@@ -74,18 +79,19 @@ export function foliage(root,controls) {
   }
   for (const node of instances) {
     const material = node.material;
-    if (!depths.has(material)) {
-      const depth = new MeshDepthMaterial({depthPacking:RGBADepthPacking,map:material.map,
+    let depth = depths.get(material);
+    if (!depth) {
+      depth = new MeshDepthMaterial({depthPacking:RGBADepthPacking,map:material.map,
         alphaMap:material.alphaMap,alphaTest:material.alphaTest,side:material.side});
       depths.set(material,depth);
       bind(material);
       bind(depth);
     }
     node.castShadow = node.receiveShadow = true;
-    node.customDepthMaterial = depths.get(material);
+    node.customDepthMaterial = depth;
   }
   return {
-    sample(seconds,strength) {
+    sample(seconds:number,strength:number) {
       const a = controls.direction.valueAsNumber*Math.PI/180;
       const [frame,field] = windFrameFields({direction:[Math.cos(a),Math.sin(a)],strength,gustStrength:gust});
       field[2] = seconds;

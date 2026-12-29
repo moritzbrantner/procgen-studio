@@ -3,40 +3,57 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isMissingFile, type WorkflowFile } from '../../src/project.ts';
 import { graphFromList } from './catalog.ts';
+import type { PartList } from './family-document.ts';
+import type { GeometryProject, RunManifest } from './project.ts';
+import type { Profile, SurfaceOptions } from './workshop.ts';
 
-const hash = data => createHash('sha256').update(data).digest('hex');
-const fingerprint = data => hash(JSON.stringify(data));
-const fileHash = async path => hash(await readFile(path));
-const json = value => JSON.stringify(value, null, 2) + '\n';
+/** The files of a finished assembly, by name, with their SHA-256. */
+type Outputs = Record<string, string>;
+/** What the last build of an assembly was made from. */
+type State = { geometry: string; surface: string; run: string; outputs: Outputs };
+type FinishedFile = { role: string; path: string; triangles: number };
+/** Asset Tooling's scripts/finish-stock.ts. */
+export type FinishStock = (run: string, out: string, options: SurfaceOptions) => Promise<FinishedFile[]>;
+type Report = { id: string; action: 'reused' | 'refinished' | 'built'; run: string; triangles?: number; blenderRuns?: number };
+export type BuildOptions = {
+  parts: PartList[]; selected: ReadonlySet<string>; output: string; assets: string; spec: Profile; finishStock: FinishStock;
+  project: Pick<GeometryProject, 'catalog' | 'compile' | 'geometrySources' | 'completed' | 'out' | 'bake'>;
+};
 
-export function geometryKey(workflow, inputs) {
+const hash = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
+const fingerprint = (data: unknown) => hash(JSON.stringify(data));
+const fileHash = async (path: string) => hash(await readFile(path));
+const json = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
+
+export function geometryKey(workflow: Pick<WorkflowFile, 'document'>, inputs: unknown): string {
   const { nodes, edges } = workflow.document;
   return fingerprint({ inputs, nodes: nodes.map(({ id, kind, data }) => ({ id, kind, data })), edges });
 }
 
-async function intact(directory, outputs) {
+async function intact(directory: string, outputs: Outputs | undefined) {
   if (!outputs || !outputs['parts.json'] || !outputs['family.json'] || !outputs['display.glb']) return false;
   try {
     for (const [file, digest] of Object.entries(outputs)) {
       if (!/^(?:(?:display|collision|hit|hurt)\.glb|(?:parts|family)\.json)$/.test(file) ||
           await fileHash(join(directory, file)) !== digest) return false;
     }
-    const manifest = await Bun.file(join(directory, 'parts.json')).json();
+    const manifest: { files: FinishedFile[] } = await Bun.file(join(directory, 'parts.json')).json();
     return manifest.files.every(({ path }) => Object.hasOwn(outputs, path));
   } catch (error) {
-    if (error.code === 'ENOENT') return false;
+    if (isMissingFile(error)) return false;
     throw error;
   }
 }
 
-async function save(path, text) {
+async function save(path: string, text: string) {
   const temp = path + '.' + crypto.randomUUID();
   await writeFile(temp, text);
   await rename(temp, path);
 }
 
-export async function buildAssemblies({ parts, selected, project, output, assets, spec, finishStock }) {
+export async function buildAssemblies({ parts, selected, project, output, assets, spec, finishStock }: BuildOptions): Promise<Report[]> {
   for (const id of selected) if (!parts.some(part => part.id === id)) throw new Error('Unknown part ' + id);
   const plan = parts.filter(part => !selected.size || selected.has(part.id)).map(part => {
     const file = graphFromList(part, project.catalog);
@@ -51,16 +68,16 @@ export async function buildAssemblies({ parts, selected, project, output, assets
   const inputs = { sources, blender: project.catalog.blenderVersion, library: project.catalog.library,
     adapter: await fileHash(join(import.meta.dir, 'project.ts')), runtime: Bun.version };
   const finish = await Promise.all(['scripts/finish-stock.ts','src/stock-surface.ts','src/effect-flipbook-raster.ts','bun.lock'].map(p => fileHash(join(assets, p))));
-  const report = [];
+  const report: Report[] = [];
   for (const { id, file, compiled } of plan) {
     const key = id.replace(/-inside$/, '');
-    const options = { ...spec.defaults, ...spec.overrides?.[key] };
+    const options: SurfaceOptions = { ...spec.defaults, ...spec.overrides?.[key] };
     if (options.layers) options.layers = { ...spec.defaults?.layers, ...spec.overrides?.[key]?.layers };
     const geometry = geometryKey(file, inputs);
     const surface = fingerprint({ geometry, options, finish });
     const path = join(state, id + '.json');
-    const previous = await Bun.file(path).json().catch(error => {
-      if (error.code === 'ENOENT' || error instanceof SyntaxError) return null;
+    const previous: State | null = await Bun.file(path).json().catch((error: unknown) => {
+      if (isMissingFile(error) || error instanceof SyntaxError) return null;
       throw error;
     });
     const directory = join(output, 'models', id);
@@ -74,7 +91,7 @@ export async function buildAssemblies({ parts, selected, project, output, assets
     let runId = previous?.geometry === geometry ? previous.run : undefined;
     if (runId && !await project.completed(runId)) runId = undefined;
     const action = runId ? 'refinished' : 'built';
-    let run;
+    let run: string;
     if (runId) run = join(project.out, 'runs', runId);
     else {
       runId = crypto.randomUUID();
@@ -85,7 +102,7 @@ export async function buildAssemblies({ parts, selected, project, output, assets
       const files = await finishStock(run, stage, options);
       await writeFile(join(stage, 'family.json'), json({ version: 1, key, options }));
       const names = ['family.json', 'parts.json', ...files.map(f => f.path)];
-      const outputs = Object.fromEntries(await Promise.all(names.map(async name => [name, await fileHash(join(stage,name))])));
+      const outputs: Outputs = Object.fromEntries(await Promise.all(names.map(async name => [name, await fileHash(join(stage,name))])));
       await mkdir(directory, { recursive: true });
       for (const name of names) await rename(join(stage, name), join(directory, name));
       for (const role of ['collision.glb','hit.glb','hurt.glb']) {
@@ -93,8 +110,8 @@ export async function buildAssemblies({ parts, selected, project, output, assets
             await fileHash(join(directory,role)) === previous.outputs[role]) await rm(join(directory,role));
       }
       await save(path, json({ geometry, surface, run: runId, outputs }));
-      const result = await Bun.file(join(run, 'geometry.json')).json();
-      report.push({ id, action, run: runId, triangles: files.find(f => f.role === 'display').triangles,
+      const result: RunManifest = await Bun.file(join(run, 'geometry.json')).json();
+      report.push({ id, action, run: runId, triangles: files.find(f => f.role === 'display')?.triangles ?? 0,
         blenderRuns: action === 'built' ? result.nodes.filter(n => n.cache === 'miss').length : 0 });
     } finally {
       await rm(stage, { recursive: true, force: true });

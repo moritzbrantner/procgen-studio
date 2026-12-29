@@ -1,9 +1,20 @@
 // A self-contained page for one generated field-path layout: the composed image, the grid of piece ids with its pins,
 // and what replays it.
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const short = value => (typeof value === 'string' ? value.slice(0, 12) : 'unknown');
+import type { Evaluation } from './producer.ts';
+import type { Pin } from './catalog.ts';
+import type { SolverStats } from './wfc.ts';
 
-export function buildLayoutViewer({ png, layout }) {
+type Checkout = { revision: string | null; dirty: boolean | null };
+/** `layout.json` of a run: the solved grid, what it was asked for, and what made it. */
+export type Layout = {
+  width: number; height: number; size: number; grid: string[][]; pins: Pin[]; seed: string; variant: string;
+  stats: SolverStats; evaluation: Evaluation; kernel: Checkout & { sha256: string }; producer: Checkout;
+};
+
+const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const short = (value: unknown) => (typeof value === 'string' ? value.slice(0, 12) : 'unknown');
+
+export function buildLayoutViewer({ png, layout }: { png: Uint8Array; layout: Layout }): string {
   const { width, height, grid, pins, seed, variant, stats, kernel, producer, evaluation, size } = layout;
   const pinned = new Set(pins.map(pin => `${pin.x},${pin.y}`));
   const cells = grid.flatMap((row, y) => row.map((id, x) => {
@@ -31,6 +42,6 @@ aside{background:#fff;border:1px solid #d5dad5;border-radius:.35rem;padding:1rem
 </style></head><body><header><h1>Field-path layout</h1><p>${escape(`${width} × ${height} · seed ${seed} · ${variant}`)}</p>
 <button id="grid-toggle" type="button" aria-pressed="false">Show tile codes</button><a href="layout.png" download="field-path-layout.png">Download image</a><a href="layout.json" download="field-path-layout.json">Download layout</a></header>
 <main><figure><img id="layout" alt="${escape(`Composed ${width} by ${height} field-path layout`)}" width="${width * size}" height="${height * size}" src="data:image/png;base64,${Buffer.from(png).toString('base64')}"><div class="overlay" id="overlay" hidden>${cells}</div></figure>
-<aside><dl>${facts}</dl><div class="table"><table><caption>Tile grid (pins highlighted)</caption><thead><tr><th scope="col">y \\ x</th>${grid[0].map((_, x) => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></aside></main>
+<aside><dl>${facts}</dl><div class="table"><table><caption>Tile grid (pins highlighted)</caption><thead><tr><th scope="col">y \\ x</th>${(grid[0] ?? []).map((_, x) => `<th scope="col">${x}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></aside></main>
 <script>if(window.parent!==window)document.documentElement.dataset.embedded='comparison';const b=document.getElementById('grid-toggle'),o=document.getElementById('overlay');b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));o.hidden=!on;});</script></body></html>`;
 }

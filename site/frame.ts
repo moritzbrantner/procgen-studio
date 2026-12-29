@@ -1,5 +1,5 @@
 // Runs on the generated showcase pages: says when 3D cannot be drawn, and opens the graph editor on narrow screens.
-function notice(text, action) {
+function notice(text: string, action?: string) {
   document.querySelector('.ps-notice')?.remove();
   const box = document.createElement('section');
   box.className = 'ps-notice';

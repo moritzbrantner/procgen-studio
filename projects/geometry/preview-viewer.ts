@@ -1,13 +1,13 @@
 // The page the editor's preview pane embeds (served at /studio/preview-viewer): the geometry viewer's stage with no
 // run behind it. preview-browser.ts draws what the pane posts to it.
-const json = value => JSON.stringify(value).replaceAll('<', '\\u003c');
-let page;
+import { bundleViewer } from '../../src/author.ts';
 
-export function buildGeometryPreviewViewer() {
+const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
+let page: Promise<string> | undefined;
+
+export function buildGeometryPreviewViewer(): Promise<string> {
   page ??= (async () => {
-    const result = await Bun.build({ entrypoints: [new URL('./preview-browser.ts', import.meta.url).pathname], target: 'browser', minify: true });
-    if (!result.success) throw new Error('Could not build the geometry preview: ' + result.logs.join('\n'));
-    const code = (await result.outputs[0].text()).replaceAll('</script', '<\\/script');
+    const code = await bundleViewer(new URL('./preview-browser.ts', import.meta.url).pathname, 'geometry preview');
     const licenses = json({
       'Three.js': await Bun.file(new URL('../LICENSE', import.meta.resolve('three'))).text(),
       'Procgen Studio': await Bun.file(new URL('../../LICENSE', import.meta.url)).text(),

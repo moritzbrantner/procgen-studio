@@ -234,7 +234,7 @@ Pack the example with the verified release library, runtime models and two distr
 ```sh
 STOCK_LIBRARY=/work/releases STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.ts \
   /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html /work/seed-71 /work/seed-92
-bun run typecheck:motion
+bun run typecheck
 bun test test/stock-trace.test.ts test/stock-support.test.ts
 heavy --gpu bun test/stock-support.browser.ts /work/Workshop.html
 heavy --gpu bun test/stock-live.browser.ts /work/Workshop.html

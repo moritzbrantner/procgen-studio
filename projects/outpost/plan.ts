@@ -1,10 +1,24 @@
-const wallWidths = { wall: 2, 'wall-half': 1, 'wall-window': 2, 'wall-door': 2, 'wall-hearth': 3, 'partition-door': 7 };
-const ink = { wall: '#3e4136', window: '#397b84', entry: '#af512c', floor: '#e5cda9', porch: '#8b826c' };
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+type Point = [x: number, z: number];
+type Vec3 = [x: number, y: number, z: number];
+/** The parts of Asset Tooling's floor plan that Studio draws and measures. Metres, +Y up. */
+export type HousePlan = {
+  footprint: { width: number; depth: number; outline?: Point[]; enclosedOutline?: Point[] };
+  floor?: { tiles?: { translation: Vec3; scale: Vec3 }[] };
+  items: { key: string; translation: Vec3; yawDegrees: number; scale?: Vec3 }[];
+  porch?: { side?: 'left' | 'right'; supports?: Vec3[] };
+  entry?: { threshold?: Vec3 };
+  steps: { translation: Vec3 }[];
+};
+/** The parts of a house request that the pages name. */
+export type HouseRequest = { variant: string; set: { entryProfile: string; flooring: string } };
 
-export function previewPlan(plan, request, { embedded = false } = {}) {
+const wallWidths: Record<string, number> = { wall: 2, 'wall-half': 1, 'wall-window': 2, 'wall-door': 2, 'wall-hearth': 3, 'partition-door': 7 };
+const ink = { wall: '#3e4136', window: '#397b84', entry: '#af512c', floor: '#e5cda9', porch: '#8b826c' };
+const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+export function previewPlan(plan: HousePlan, request: HouseRequest, { embedded = false } = {}) {
   const { width, depth } = plan.footprint;
-  const outline = plan.footprint.outline ?? [
+  const outline: Point[] = plan.footprint.outline ?? [
     [-width / 2, -depth / 2], [width / 2, -depth / 2], [width / 2, depth / 2], [-width / 2, depth / 2],
   ];
   const left = Math.min(...outline.map(([x]) => x)) - 1;
@@ -18,8 +32,9 @@ export function previewPlan(plan, request, { embedded = false } = {}) {
     `<rect x="${x - w / 2}" y="${-z - d / 2}" width="${w}" height="${d}" fill="${ink.floor}" stroke="#baa283" stroke-width=".015"/>`).join('');
   const walls = plan.items.flatMap(item => {
     const key = item.key.replace('outpost.kit.', '');
-    if (!Object.hasOwn(wallWidths, key)) return [];
-    const size = wallWidths[key] * (item.scale?.[0] ?? 1);
+    const width = Object.hasOwn(wallWidths, key) ? wallWidths[key] : undefined;
+    if (width === undefined) return [];
+    const size = width * (item.scale?.[0] ?? 1);
     const angle = item.yawDegrees * Math.PI / 180;
     const dx = Math.cos(angle) * size / 2, dz = -Math.sin(angle) * size / 2;
     const [x, , z] = item.translation;
@@ -30,7 +45,7 @@ export function previewPlan(plan, request, { embedded = false } = {}) {
     `<rect x="${x - .1}" y="${-z - .1}" width=".2" height=".2" fill="${ink.wall}"><title>Porch post</title></rect>`).join('');
   const threshold = plan.entry?.threshold ?? plan.steps[0]?.translation;
   const entry = threshold ? `<circle cx="${threshold[0]}" cy="${-threshold[2]}" r=".105" fill="${ink.entry}"><title>Entry threshold</title></circle>` : '';
-  const legend = [['Wall', ink.wall], ['Window', ink.window], ['Doorway', ink.entry]];
+  const legend: [label: string, color: string][] = [['Wall', ink.wall], ['Window', ink.window], ['Doorway', ink.entry]];
   if (tiles) legend.push(['Floor panel', ink.floor]);
   if (supports) legend.push(['Covered footprint', ink.porch]);
 

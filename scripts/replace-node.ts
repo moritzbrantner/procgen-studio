@@ -19,7 +19,7 @@ if (!file || !node || !group) {
   console.error(usage);
   process.exit(2);
 }
-const pair = text => {
+const pair = (text: string): [string, string] => {
   const at = text.indexOf('=');
   if (at < 1) throw new Error(`Expected name=value, got ${text}`);
   return [text.slice(0, at), text.slice(at + 1)];

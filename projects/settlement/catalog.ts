@@ -1,23 +1,37 @@
-const assetType = { kind: 'object', properties: { kind: { type: { kind: 'literal', value: 'settlement.asset' } } } };
-const output = { id: 'asset', label: 'Generated prop', type: assetType };
-export const showcase = {
+import type { WorkflowEditorPortType } from '@moritzbrantner/workflow-editor/core';
+import { isRecord, type ProjectTemplate, type WorkflowPort } from '../../src/project.ts';
+
+type FieldType = 'integer' | 'number' | 'boolean';
+type Parameter = { type: FieldType; title?: string; description?: string; default: number | boolean; minimum?: number; maximum?: number };
+/** One prop of Asset Tooling's `settlement-prop-catalog-v1`. `createSettlementCatalog` checks every field before it is used. */
+export type Prop = {
+  id: string; key: string; label: string; family: string; triangleBudget: number;
+  parameterSchema: { type: string; additionalProperties: boolean; properties: Record<string, Parameter>; 'x-opt-in'?: boolean };
+};
+export type PropSettings = Record<string, number | boolean>;
+export type SettlementCatalog = { entries: Map<string, Prop>; templates: Map<string, ProjectTemplate> };
+
+const assetType: WorkflowEditorPortType = { kind: 'object', properties: { kind: { type: { kind: 'literal', value: 'settlement.asset' } } } };
+const output: WorkflowPort = { id: 'asset', label: 'Generated prop', type: assetType };
+export const showcase: ProjectTemplate = {
   id: 'settlement.showcase', kind: 'settlement.showcase', label: 'Inspect generated props', category: 'Review', data: {},
   inputs: [{ id: 'assets', label: 'Generated props', type: { kind: 'array', element: assetType }, cardinality: { min: 1 } }],
   outputs: [],
 };
 
-export const isObject = value => Boolean(value && typeof value === 'object' && !Array.isArray(value));
+export const isObject = isRecord;
 const assetId = /^[a-z]+(?:-[a-z]+)*$/;
 const furnitureIds = new Set(['table', 'bench', 'stool']);
-const furnitureFields = {
+const furnitureFields: Record<string, FieldType> = {
   seed: 'integer', length: 'number', width: 'number', height: 'number',
   plankCount: 'integer', plankThickness: 'number', beamThickness: 'number',
   taper: 'number', splay: 'number', runner: 'boolean',
 };
-const numericCheck = type => type === 'integer' ? Number.isSafeInteger : Number.isFinite;
-const matchingKeys = (object, keys) => Object.keys(object).every(key => keys.includes(key));
+const numericCheck = (type: FieldType | undefined) => (value: unknown): value is number =>
+  type === 'integer' ? Number.isSafeInteger(value) : Number.isFinite(value);
+const matchingKeys = (object: object, keys: readonly string[]) => Object.keys(object).every(key => keys.includes(key));
 
-function parameterSchema(asset) {
+function parameterSchema(asset: Prop) {
   const schema = asset.parameterSchema;
   const furniture = schema?.['x-opt-in'] === true && furnitureIds.has(asset.id);
   if (!isObject(schema) || schema.type !== 'object' || schema.additionalProperties !== false || !isObject(schema.properties) ||
@@ -27,7 +41,7 @@ function parameterSchema(asset) {
   return { schema, furniture };
 }
 
-function inspectorField(asset, name, field, furniture) {
+function inspectorField(asset: Prop, name: string, field: Parameter, furniture: boolean): NonNullable<ProjectTemplate['inspectorFields']>[number] {
   const expected = furniture && Object.hasOwn(furnitureFields, name) ? furnitureFields[name] :
     asset.id === 'vegetable-bed' && name === 'cropSeed' ? 'integer' : undefined;
   const numeric = expected !== 'boolean';
@@ -46,20 +60,20 @@ function inspectorField(asset, name, field, furniture) {
     path: name, label: field.title ?? (name === 'cropSeed' ? 'Crop seed' : name), kind: numeric ? 'number' : 'boolean',
     defaultValue: field.default, required: true,
     ...(expected === 'integer' ? { integer: true } : {}),
-    ...(name === (furniture ? 'length' : 'cropSeed') ? { inlinePort: { direction: 'output', id: output.id } } : {}),
-    ...(numeric ? { min: field.minimum, max: field.maximum } : {}),
+    ...(name === (furniture ? 'length' : 'cropSeed') ? { inlinePort: { direction: 'output' as const, id: output.id } } : {}),
+    ...(field.minimum === undefined ? {} : { min: field.minimum }), ...(field.maximum === undefined ? {} : { max: field.maximum }),
     ...(readOnly ? { readOnly: true } : {}),
     ...(field.description === undefined ? {} : { description: field.description }),
   };
 }
 
-export function createSettlementCatalog(value) {
+export function createSettlementCatalog(value: unknown): SettlementCatalog {
   if (!isObject(value) || value.schema !== 'settlement-prop-catalog-v1' || !Array.isArray(value.assets) || !value.assets.length) {
     throw new Error('Unsupported settlement prop catalog schema');
   }
-  const entries = new Map();
+  const entries = new Map<string, Prop>();
   const templates = new Map([[showcase.kind, showcase]]);
-  for (const asset of value.assets) {
+  for (const asset of value.assets as Prop[]) {
     if (!isObject(asset) || typeof asset.id !== 'string' || !assetId.test(asset.id) ||
         asset.key !== 'settlement.props.' + asset.id || entries.has(asset.key) ||
         typeof asset.label !== 'string' || !asset.label || typeof asset.family !== 'string' || !asset.family ||
@@ -80,7 +94,7 @@ export function createSettlementCatalog(value) {
   return { entries, templates };
 }
 
-export function settlementSettings(entry, data) {
+export function settlementSettings(entry: Pick<Prop, 'id' | 'label' | 'parameterSchema'>, data: unknown): PropSettings {
   if (!isObject(data)) throw new Error('Settlement prop settings must be an object');
   const { properties, 'x-opt-in': optIn } = entry.parameterSchema;
   const keys = Object.keys(data);
@@ -88,22 +102,26 @@ export function settlementSettings(entry, data) {
   for (const key of keys) {
     if (!Object.hasOwn(properties, key)) throw new Error('Unsupported parameter ' + key + ' on ' + entry.id);
   }
-  const settings = {};
+  const settings: PropSettings = {};
   for (const [key, schema] of Object.entries(properties)) {
     const value = Object.hasOwn(data, key) ? data[key] : schema.default;
+    const { minimum = -Infinity, maximum = Infinity } = schema;
     if (schema.type === 'boolean') {
       if (typeof value !== 'boolean') throw new Error(`${entry.label} ${key} must be a boolean`);
       if (key === 'runner' && entry.id !== 'table' && value) throw new Error(`${entry.label} runner must be false`);
-    } else if (!numericCheck(schema.type)(value) || value < schema.minimum || value > schema.maximum) {
+      settings[key] = value;
+      continue;
+    }
+    if (!numericCheck(schema.type)(value) || value < minimum || value > maximum) {
       const expected = schema.type === 'integer' ? 'an integer' : 'a number';
-      throw new Error(`${entry.label} ${key} must be ${expected} from ${schema.minimum} to ${schema.maximum}`);
+      throw new Error(`${entry.label} ${key} must be ${expected} from ${minimum} to ${maximum}`);
     }
     settings[key] = value;
   }
   return settings;
 }
 
-export function settlementCatalogSource(catalog) {
+export function settlementCatalogSource(catalog: SettlementCatalog): string {
   return `export const nodeTemplates = ${JSON.stringify([...catalog.templates.values()])};
 export const nodeKinds = nodeTemplates.map(template => template.kind);
 export const upgradeDocument = document => document;`;

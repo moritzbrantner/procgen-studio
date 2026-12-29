@@ -8,52 +8,69 @@ import { referenceLevel, mipBytes } from './stock-metrics.ts';
 import { densityLayer } from './stock-density.ts';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGeometryStage, dispose } from './draw.ts';
+import { embedded, find, parsedGltf } from '../../src/model-viewer/stage.ts';
+import { messageOf } from '../../src/project.ts';
+import type { Atlas, Surface } from 'stock-surface';
+import type { MotionOptions, MotionPanel } from './stock-motion.ts';
+import type { Painted, PaintRequest } from './stock-paint.ts';
+import type { Box, Contact, Item, Level, SurfaceOptions, WorkshopData } from './workshop.ts';
+import type { Route } from './motion/trace.ts';
 
-const $ = id => document.getElementById(id);
-const { parts, districts, motion, models, blobs, spec, worker } = JSON.parse($('library').textContent);
+/** The page's controls that are more than a plain element. Any other ID is an HTMLElement. */
+type Controls = {
+  query: HTMLInputElement; distance: HTMLInputElement; metres: HTMLOutputElement; level: HTMLSelectElement; light: HTMLSelectElement;
+  scope: HTMLSelectElement; material: HTMLSelectElement; inherit: HTMLButtonElement;
+};
+const $ = <Id extends string>(id: Id) => find<Id extends keyof Controls ? Controls[Id] : HTMLElement>('#'+id);
+const { parts, districts, motion, models, blobs, spec, worker } = embedded<WorkshopData>('#library');
 motion.push(...mechanisms(parts));
 const workerURL = URL.createObjectURL(new Blob([worker], { type:'text/javascript' }));
 const { show, stage, fit } = createGeometryStage($('stage'), 'Assembly preview');
-stage.scene.background.set('#343c3c');
-stage.scene.children.find(c => c.isGridHelper || c.type === 'GridHelper').visible = false;
+stage.scene.background = new THREE.Color('#343c3c');
+for (const child of stage.scene.children) if (child instanceof THREE.GridHelper) child.visible = false;
 const layers = ['weather','rain','soot','wear','oxidation','scratches','trim','warning'];
 const family = () => part.key.replace(/-inside$/, '');
 const local = () => profile.overrides?.[family()] ?? {};
-const options = () => ({ ...profile.defaults, ...local(), layers: {...profile.defaults?.layers, ...local().layers} });
-const title = text => text.replace(/(^|[-_])([a-z])/g, (_, space, letter) => (space ? ' ' : '') + letter.toUpperCase());
-const problem = error => { $('problem').textContent = error.message; $('state').textContent = 'Preview failed'; };
-let summary, player, displayedLevel;
-let profile = structuredClone(spec), part, root, materials, paint, atlas, generation = 0, job, timer;
-function download(file, blob) {
+const options = (): SurfaceOptions => ({ ...profile.defaults, ...local(), layers: {...profile.defaults?.layers, ...local().layers} });
+const title = (text: string) => text.replace(/(^|[-_])([a-z])/g, (_, space: string, letter: string) => (space ? ' ' : '') + letter.toUpperCase());
+const problem = (error: unknown) => { $('problem').textContent = messageOf(error); $('state').textContent = 'Preview failed'; };
+const initial = parts.find(p => p.key==='boiler') ?? parts[0];
+if (!initial) throw new Error('This Workshop has no assemblies.');
+let summary = '', player: MotionPanel | undefined, mechanism: ReturnType<typeof machinePanel> | undefined, displayedLevel: string | undefined;
+let profile = structuredClone(spec), part: Item = initial;
+let materials: THREE.MeshStandardMaterial[] | undefined, paint: Surface[] | undefined, atlas: Atlas | undefined;
+let generation = 0, job: Worker | undefined, timer: ReturnType<typeof setTimeout> | undefined;
+function download(file: string, blob: Blob) {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(blob);
   link.download = file;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
-function png(name, pixels, width) {
+function png(name: string, pixels: Uint8Array<ArrayBuffer>, width: number) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = pixels.length / (4*width);
   const data = new ImageData(new Uint8ClampedArray(pixels.buffer), width, canvas.height);
-  canvas.getContext('2d').putImageData(data, 0, 0);
-  canvas.onclick = () => canvas.toBlob(blob => download(name + '.png', blob));
+  canvas.getContext('2d')?.putImageData(data, 0, 0);
+  canvas.onclick = () => canvas.toBlob(blob => { if (blob) download(name + '.png', blob); });
   return canvas;
 }
 function maps() {
   $('maps').replaceChildren();
   $('node-layers').textContent = '';
-  if (!paint) return;
+  if (!paint || !materials) return;
   const pixels = paint[$('material').selectedIndex];
   if (!pixels) return;
-  const overrides = materials[$('material').selectedIndex].userData.stockLayers;
+  const overrides: Record<string, number> | undefined = materials[$('material').selectedIndex]?.userData.stockLayers;
   if (overrides) {
     const values = Object.entries(overrides).map(([key,v]) => title(key)+' '+Math.round(v*100)+'%');
     $('node-layers').textContent = 'Set by workflow nodes · '+values.join(' · ');
   }
-  for (const [field, label] of [['colour','Colour'],['normal','Normal'],['orm','ORM']]) {
-    if (!pixels[field]) continue;
-    const canvas = png($('material').value + '-' + field, pixels[field], pixels.edge);
+  for (const [field, label] of [['colour','Colour'],['normal','Normal'],['orm','ORM']] as const) {
+    const channel = pixels[field];
+    if (!channel) continue;
+    const canvas = png($('material').value + '-' + field, channel, pixels.edge);
     const button = document.createElement('button');
     button.append(canvas, label);
     button.onclick = event => { if (event.target !== canvas) canvas.click(); };
@@ -61,12 +78,15 @@ function maps() {
   }
 }
 function applyTextures() {
+  if (!materials || !paint) return;
   for (const [index, material] of materials.entries()) {
     const data = paint[index];
+    if (!data) throw new Error('No surface for '+material.name);
+    const { edge } = data;
     const previous = new Set([material.map,material.normalMap,material.roughnessMap,material.aoMap]);
-    function texture(bytes, colour = false) {
+    function texture(bytes: Uint8Array<ArrayBuffer> | undefined, colour = false) {
       if (!bytes) return null;
-      const map = new THREE.DataTexture(bytes,data.edge,data.edge);
+      const map = new THREE.DataTexture(bytes,edge,edge);
       if (colour) map.colorSpace = THREE.SRGBColorSpace;
       map.wrapS = map.wrapT = THREE.RepeatWrapping;
       map.generateMipmaps = true;
@@ -87,7 +107,7 @@ function applyTextures() {
   $('stats').textContent = summary+' · '+(bytes/1048576).toFixed(1)+' MiB RGBA maps with mips';
   maps();
   stage.render();
-  $('state').textContent = 'Profile applied · ' + title(part.options.family ?? part.key);
+  $('state').textContent = 'Profile applied · ' + title(part.options?.family ?? part.key);
 }
 function cancelPaint() {
   clearTimeout(timer);
@@ -99,14 +119,16 @@ function repaint() {
   $('state').textContent = 'Updating surfaces…';
   timer = setTimeout(() => {
     const active = job = new Worker(workerURL);
-    active.onerror = problem;
-    active.onmessage = event => {
+    active.onerror = event => problem(event.message);
+    active.onmessage = (event: MessageEvent<Painted>) => {
       if (job !== active) return;
       ({ materials: paint, atlas } = event.data);
       active.terminate();
       applyTextures();
     };
-    active.postMessage({ overrides: materials.map(m => m.userData.stockLayers), names: materials.map(m => m.name.replace(/^Stock /,'')), options: options() });
+    if (!materials) return;
+    const request: PaintRequest = { overrides: materials.map(m => m.userData.stockLayers), names: materials.map(m => m.name.replace(/^Stock /,'')), options: options() };
+    active.postMessage(request);
   }, 85);
 }
 function controls() {
@@ -119,14 +141,15 @@ function controls() {
     const slider = document.createElement('input'), value = document.createElement('output');
     const initial = name === 'weather' ? values.weather : values.layers?.[name];
     const inherited = name === 'weather' ? local().weather : local().layers?.[name];
-    slider.type = 'range'; slider.min = 0; slider.max = 100;
-    slider.value = Math.round((initial ?? 0)*100);
+    slider.type = 'range'; slider.min = '0'; slider.max = '100';
+    slider.value = String(Math.round((initial ?? 0)*100));
     slider.setAttribute('aria-label',title(name));
     value.textContent = slider.value;
     slider.oninput = () => {
       const row = shared ? (profile.defaults ??= {}) : ((profile.overrides ??= {})[family()] ??= {});
-      const field = name === 'weather' ? row : (row.layers ??= {});
-      field[name] = Number(slider.value)/100;
+      const chosen = Number(slider.value)/100;
+      if (name === 'weather') row.weather = chosen;
+      else (row.layers ??= {})[name] = chosen;
       $('inherit').disabled = !profile.overrides?.[family()];
       value.textContent = slider.value;
       repaint();
@@ -140,9 +163,13 @@ function controls() {
   }
 }
 const colours = {collision:0x5ae8ff,hit:0xff784c,hurt:0xf292dd,path:0xf6d66e};
-function overlays() {
+/** The boxes of a solid that is one box or several. */
+function boxesOf({ boxes, min, max }: Contact): Box[] {
+  return boxes ?? (min && max ? [{ min, max }] : []);
+}
+function overlays(root: THREE.Object3D, materials: THREE.MeshStandardMaterial[]) {
   $('switches').replaceChildren();
-  function toggle(label, change) {
+  function toggle(label: string, change: (on: boolean) => void) {
     const input = document.createElement('input');
     const wrap = document.createElement('label');
     input.type = 'checkbox';
@@ -150,14 +177,14 @@ function overlays() {
     wrap.append(input,label);
     $('switches').append(wrap);
   }
-  const helpers = new Map();
+  const helpers = new Map<string, THREE.Box3Helper>();
   for (const contact of part.contacts) {
     const group = new THREE.Group();
     group.visible = false;
-    for (const box of contact.boxes ?? [contact]) {
+    for (const box of boxesOf(contact)) {
       const bounds = new THREE.Box3(new THREE.Vector3(...box.min),new THREE.Vector3(...box.max));
       const helper = new THREE.Box3Helper(bounds,colours[contact.role]);
-      helper.material.depthTest = false;
+      for (const material of [helper.material].flat()) material.depthTest = false;
       helper.renderOrder = 5;
       if (box.id) helpers.set(box.id, helper);
       group.add(helper);
@@ -173,12 +200,12 @@ function overlays() {
     toggle('Walk route', visible => line.visible = visible);
   }
   const { layer, median, collapsed, syncPositions } = densityLayer(root);
-  if (!$('level').selectedIndex) slidingPanels(part, root, helpers, changed => {
+  if (!$('level').selectedIndex && part.sliders) slidingPanels(part, root, helpers, changed => {
     syncPositions(changed);
     stage.render();
   });
   summary += ' · '+median+' px/m median · '+collapsed+' collapsed';
-  const display = root.children.filter(node => node.isMesh || node.type==='Object3D');
+  const display = root.children.filter(node => node instanceof THREE.Mesh || node.type==='Object3D');
   root.add(layer);
   $('legend').hidden = true;
   toggle('UV density', on => {
@@ -190,7 +217,7 @@ function overlays() {
 }
 function entries() {
   const query = $('query').value.toLowerCase();
-  const matches = [...motion,...parts].filter(p => [p.key,title(p.key),p.options.family,...p.contacts.map(c=>c.role)]
+  const matches = [...motion,...parts].filter(p => [p.key,title(p.key),p.options.family ?? '',...p.contacts.map(c=>c.role)]
     .join(' ').toLowerCase().includes(query));
   $('results').replaceChildren();
   $('count').textContent = matches.length + (motion.length ? ' assets' : ' assemblies');
@@ -202,23 +229,31 @@ function entries() {
     $('results').append(button);
   }
 }
-function loadModel(level,binary) {
-  let model;
+function loadModel(level: Level | undefined,binary: boolean) {
+  if (!level) throw new Error('This assembly has no such level');
+  let model: ArrayBuffer | string;
   if (binary) {
     model = assemble(level,blobs);
   } else {
-    model = structuredClone(models[level.path]);
-    for (const image of model.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
-    for (const buffer of model.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
+    const stored = models[level.path];
+    if (!stored) throw new Error('Missing model '+level.path);
+    const document = structuredClone(stored);
+    for (const image of document.images) image.uri = 'data:image/png;base64,' + blobs[image.uri];
+    for (const buffer of document.buffers) buffer.uri = 'data:application/octet-stream;base64,' + blobs[buffer.uri];
+    model = parsedGltf(document);
   }
   return new GLTFLoader().parseAsync(model,'');
 }
-const routes = districts.flatMap(district=>district.stops.filter(stop=>stop.key!=='bridge').map(stop=>({
+const routes: Route[] = districts.flatMap(district=>district.stops.filter(stop=>stop.key!=='bridge').map(stop=>({
   scene:district.key,
   name:district.seed+' · '+stop.key.replace('-inside','')+' '+(stop.row?'S':'N')+(stop.col+1),
   path:district.path.slice(stop.index-1,stop.index+2),
 })));
-const preview = {
+/** One assembly's finest level, by the assembly's key. */
+async function loadPart(key: string) {
+  return (await loadModel(parts.find(p=>p.key===key)?.levels[0],false)).scene;
+}
+const preview: MotionOptions = {
   stage, routes, release:dispose, save:download,
   restoreSummary() { $('stats').textContent = summary; },
   async fixture(key,surface,operation) {
@@ -229,13 +264,14 @@ const preview = {
   },
   async load(route) {
     const district = districts.find(item=>item.key===route.scene);
-    return (await loadModel(district.levels[0],false)).scene;
+    return (await loadModel(district?.levels[0],false)).scene;
   },
 };
-async function load(keepCamera) {
+async function load(keepCamera: boolean) {
   if (!keepCamera) {
     player?.dispose();
-    player = undefined;
+    mechanism?.dispose();
+    player = mechanism = undefined;
     displayedLevel = undefined;
   }
   const revision = ++generation;
@@ -245,42 +281,44 @@ async function load(keepCamera) {
   $('state').textContent = 'Loading geometry…';
   $('switches').replaceChildren();
   maps();
-  const level = part.levels[$('level').selectedIndex];
-  let scene;
-  const used = new Set();
+  const { selectedIndex } = $('level'), shown = part.levels[selectedIndex]?.variant;
+  let scene: THREE.Object3D | undefined;
+  const used = new Set<THREE.MeshStandardMaterial>();
   let triangles = 0, vertices = 0, draws = 0;
   try {
-    const loaded = part.rig
-      ? await machine(part.rig,level,async key=>(await loadModel(parts.find(p=>p.key===key).levels[0],false)).scene,dispose)
-      : await loadModel(level,part.kind);
-    scene = loaded.scene;
-    if (revision !== generation) return dispose(scene);
-    scene.traverse(node => {
-      if (!node.isMesh) return;
-      vertices += node.geometry.attributes.position.count;
-      triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count)/3;
+    const built = part.rig ? await machine(part.rig,part.levels[selectedIndex] ?? {},loadPart,dispose) : undefined;
+    const level = part.rig ? undefined : part.levels[selectedIndex];
+    const loaded = built ? undefined : await loadModel(level,part.kind !== undefined);
+    const model: THREE.Object3D | undefined = built?.scene ?? loaded?.scene;
+    if (!model) throw new Error('This level has no scene');
+    scene = model;
+    if (revision !== generation) return dispose(model);
+    model.traverse(node => {
+      if (!(node instanceof THREE.Mesh)) return;
+      const count = node.geometry.getAttribute('position').count;
+      vertices += count;
+      triangles += (node.geometry.index?.count ?? count)/3;
       for (const mat of [node.material].flat()) { used.add(mat); draws++; }
     });
-    if (part.rig) {
-      if (player) player.replace(loaded);
-      else player = machinePanel($('itinerary'),loaded,stage.render);
-      displayedLevel = level.variant;
-    } else if (part.kind) {
-      if (level.triangles!==triangles) throw new Error('Triangle count changed during import');
-      if (player) player.replace(scene,loaded.animations);
-      else player = motionPanel($('itinerary'),part,scene,loaded.animations,stage.render,preview);
-      displayedLevel = level.variant;
+    if (built) {
+      if (mechanism) mechanism.replace(built);
+      else mechanism = machinePanel($('itinerary'),built,stage.render);
+      displayedLevel = shown;
+    } else if (loaded && (part.kind === 'resident' || part.kind === 'habitat')) {
+      if (level?.triangles!==triangles) throw new Error('Triangle count changed during import');
+      if (player) player.replace(model,loaded.animations);
+      else player = motionPanel($('itinerary'),part,model,loaded.animations,stage.render,preview);
+      displayedLevel = shown;
     }
   } catch (error) {
     if (scene) dispose(scene);
     if (revision !== generation) return;
-    if (!player) throw error;
+    if ((!player && !mechanism) || displayedLevel === undefined) throw error;
     $('level').value = displayedLevel;
-    $('problem').textContent = error.message;
+    $('problem').textContent = messageOf(error);
     $('state').textContent = 'Ready · '+part.key+' · '+displayedLevel;
     return;
   }
-  root = scene;
   materials = [...used];
   summary = [triangles.toLocaleString()+' triangles',vertices.toLocaleString()+' vertices',
     used.size+' materials',draws+' primitives'].join('   ·   ');
@@ -302,36 +340,37 @@ async function load(keepCamera) {
     $('fit').onclick = home;
     roomControls(part,stage,home);
   }
-  show(root,{keepCamera:true});
+  show(scene,{keepCamera:true});
   if (!keepCamera) home();
   if (part.kind) {
-    if (!player.live) $('stats').textContent = summary;
-    $('state').textContent = 'Ready · '+part.key+' · '+level.variant;
+    if (!player?.live) $('stats').textContent = summary;
+    $('state').textContent = 'Ready · '+part.key+' · '+shown;
     return;
   }
-  overlays();
+  overlays(scene, materials);
   if (part.stops) {
     $('stats').textContent = summary;
     $('state').textContent = 'District loaded · Seed '+part.seed;
   } else repaint();
 }
-function choose(next) {
+function choose(next: Item) {
   part = next;
-  $('level').hidden = Boolean(part.stops || part.rig && part.levels.length===1);
+  $('level').hidden = Boolean(part.stops || (part.rig && part.levels.length===1));
   $('level').setAttribute('aria-label',part.rig?'Gear teeth':'Detail level');
   $('legend').hidden = true;
   $('profile').hidden = $('reset').hidden = $('save').hidden = Boolean(part.stops || part.kind);
   $('itinerary').hidden = !(part.stops || part.kind);
   $('rooms').replaceChildren();
   $('itinerary').replaceChildren();
+  const seed = part.stops ? String(part.seed) : undefined;
   for (const button of $('districts').querySelectorAll('button'))
-    button.setAttribute('aria-pressed',String(button.dataset.seed === String(part.seed)));
+    button.setAttribute('aria-pressed',String(button.dataset.seed === seed));
   $('title').textContent = title(part.key);
   $('level').replaceChildren(...part.levels.map((l,i) => new Option(part.rig?l.variant:'LOD '+i,l.variant)));
   for (const button of $('results').children) button.setAttribute('aria-pressed',String(button.textContent === title(part.key)));
   $('scrub').hidden = !part.chain;
-  $('distance').max = (part.chain?.levels.at(-2)?.referenceMaxDistance ?? 1)*1.3;
-  $('distance').value = 0;
+  $('distance').max = String((part.chain?.levels.at(-2)?.referenceMaxDistance ?? 1)*1.3);
+  $('distance').value = '0';
   $('metres').textContent = '0 m';
   if (!part.stops && !part.kind) controls();
   load(false).catch(problem);
@@ -341,11 +380,13 @@ $('fit').onclick = fit;
 $('level').onchange = () => {
   if (part.kind) return load(true).catch(problem);
   const index = $('level').selectedIndex;
-  $('distance').value = index ? Math.ceil(part.chain.levels[index-1].referenceMaxDistance*10)/10 : 0;
+  const nearer = part.chain?.levels[index-1]?.referenceMaxDistance;
+  $('distance').value = String(nearer ? Math.ceil(nearer*10)/10 : 0);
   $('metres').textContent = $('distance').value+' m';
   load(true).catch(problem);
 };
 $('distance').oninput = () => {
+  if (!part.chain) return;
   const index = referenceLevel(part.chain.levels,Number($('distance').value));
   $('metres').textContent = $('distance').value+' m';
   if (index === $('level').selectedIndex) return;
@@ -355,12 +396,13 @@ $('distance').oninput = () => {
 $('scope').onchange = controls;
 $('material').onchange = maps;
 $('light').onchange = () => {
-  const [colour,intensity,exposure] = [[0xffedce,3,1.15],[0xc4dcff,1.6,1],[0xffb15a,4,.78]][$('light').selectedIndex];
+  const daylight = [0xffedce,3,1.15] as const;
+  const [colour,intensity,exposure] = [daylight,[0xc4dcff,1.6,1] as const,[0xffb15a,4,.78] as const][$('light').selectedIndex] ?? daylight;
   stage.sun.color.set(colour); stage.sun.intensity = intensity;
   stage.renderer.toneMappingExposure = exposure;
   stage.render();
 };
-$('inherit').onclick = () => { delete profile.overrides[family()]; controls(); repaint(); };
+$('inherit').onclick = () => { delete profile.overrides?.[family()]; controls(); repaint(); };
 $('reset').onclick = () => { profile = structuredClone(spec); controls(); repaint(); };
 $('save').onclick = () => download('profile.json',new Blob([JSON.stringify(profile,null,2)],{type:'application/json'}));
 $('atlas').onclick = () => { if (atlas) png(atlas.tiles.join('-'),atlas.rgba,atlas.resolution).click(); };
@@ -371,11 +413,11 @@ if (districts.length) {
   $('districts').append(heading);
   for (const district of districts) {
     const button = document.createElement('button');
-    button.dataset.seed = district.seed;
+    button.dataset.seed = String(district.seed);
     button.textContent = 'Seed '+district.seed;
     button.onclick = () => choose(district);
     $('districts').append(button);
   }
 }
 entries();
-choose(parts.find(p => p.key==='boiler') ?? parts[0]);
+choose(initial);

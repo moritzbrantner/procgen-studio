@@ -1,19 +1,18 @@
+import { embedded, find } from '../../src/model-viewer/stage.ts';
+import { messageOf } from '../../src/project.ts';
 import { createGeometryStage, dispose, outputObjects } from './draw.ts';
+import type { ViewerData, ViewerNode } from './viewer.ts';
 
-const data = JSON.parse(document.querySelector('#geometry-data').textContent);
-const list = document.querySelector('#list');
-const status = document.querySelector('#status');
-const title = document.querySelector('#title');
-const summary = document.querySelector('#summary');
-const downloads = document.querySelector('#downloads');
-const viewport = document.querySelector('#viewport');
-document.querySelector('#notices').textContent = data.notices.join('\n');
+const data = embedded<ViewerData>('#geometry-data');
+const list = find('#list'), status = find('#status'), title = find('#title'), summary = find('#summary'), downloads = find('#downloads');
+const viewport = find('#viewport');
+find('#notices').textContent = data.notices.join('\n');
 const view = createGeometryStage(viewport, '3D geometry. Drag to orbit, scroll to zoom, or use arrow keys to rotate.');
-let selected, sequence = 0;
+let selected: ViewerNode | undefined, sequence = 0;
 
-document.querySelector('#fit').addEventListener('click', view.fit);
+find('#fit').addEventListener('click', view.fit);
 
-function link(href, text, name) {
+function link(href: string, text: string, name: string) {
   const anchor = document.createElement('a');
   anchor.href = href; anchor.textContent = text; anchor.setAttribute('download', name);
   return anchor;
@@ -39,7 +38,7 @@ function drawList() {
   }
 }
 
-async function select(node) {
+async function select(node: ViewerNode) {
   selected = node; const current = ++sequence;
   drawList();
   title.textContent = node.group && node.group !== node.label ? `${node.label} · ${node.group}` : node.label;
@@ -70,7 +69,7 @@ async function select(node) {
     status.textContent = empty ? 'This node produced empty geometry.'
       : node.outputs.some(output => output.material) ? 'Plain colour on a ball. The pattern appears on a mesh after Set Material and Bake Maps.' : '';
   } catch (error) {
-    if (current === sequence) status.textContent = `Unable to display the geometry: ${error.message}`;
+    if (current === sequence) status.textContent = `Unable to display the geometry: ${messageOf(error)}`;
   }
 }
 
@@ -78,7 +77,7 @@ function fromHash() {
   const id = decodeURIComponent(/(?:^#|&)node=([^&]+)/.exec(location.hash)?.[1] ?? '');
   return data.nodes.find(node => node.id === id);
 }
-window.addEventListener('hashchange', () => { const node = fromHash(); if (node) select(node); });
+window.addEventListener('hashchange', () => { const node = fromHash(); if (node) void select(node); });
 drawList();
 const initial = fromHash() ?? [...data.nodes].reverse().find(node => node.group) ?? data.nodes[0];
-if (initial) select(initial);
+if (initial) void select(initial);

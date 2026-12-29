@@ -10,6 +10,7 @@ type Options = {
 };
 type Player = {select:(duration:number)=>void;currentTime:()=>number; seek:(seconds:number)=>void};
 type Level = {root:Object3D; clips:Map<string,AnimationClip>; clear:()=>void; sample:(t:number)=>void; idle:()=>void};
+const isBound = (clip:Clip):clip is BoundAction & Clip => clip.binding!==undefined;
 
 export function station(panel:HTMLElement,options:Options,role:{attachment?:{item:string;rest?:Rest};height:number;clips:Clip[]},
   controls:Player) {
@@ -50,13 +51,13 @@ export function station(panel:HTMLElement,options:Options,role:{attachment?:{ite
     knobs.hidden = true;
     status.value = '';
   }
-  function choose(level:Level,clip:(BoundAction & Clip)|undefined,seconds:number) {
+  function choose(level:Level,clip:Clip|undefined,seconds:number) {
     release();
     solver = undefined;
     duration = seconds;
     block.hidden = !clip?.binding;
     enable.checked = false;
-    action = clip;
+    action = clip && isBound(clip) ? clip : undefined;
     plan = clip && route(role.clips,clip);
     full.parentElement!.hidden=!plan;
     full.checked=false;

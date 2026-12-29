@@ -1,14 +1,16 @@
-let bundle;
-async function browserCode() {
-  if (!bundle) bundle = (async () => {
-    const result = await Bun.build({ entrypoints: [new URL('./viewer-browser.ts', import.meta.url).pathname], target: 'browser', minify: true });
-    if (!result.success) throw new Error('Could not build settlement viewer: ' + result.logs.join('\n'));
-    return (await result.outputs[0].text()).replaceAll('</script', '<\\/script');
-  })();
-  return bundle;
-}
+import type { AssetOutput } from '../../src/asset-downloads.ts';
+import { bundleViewer } from '../../src/author.ts';
 
-export async function buildSettlementViewer({ assets }) {
+let bundle: Promise<string> | undefined;
+const browserCode = () => bundle ??= bundleViewer(new URL('./viewer-browser.ts', import.meta.url).pathname, 'settlement viewer');
+
+/** A prop on the page: a generated one with its model, or one the producer could make. */
+type ShownProp = {
+  id: string; assetId?: string; label: string; family?: string; status: 'generated' | 'executable'; evidence?: string; bounds?: unknown;
+  downloads?: Omit<AssetOutput, 'key'>;
+};
+export type ViewerProp = ShownProp & { glb?: string };
+export async function buildSettlementViewer({ assets }: { assets: (ShownProp & { glb?: Uint8Array })[] }): Promise<string> {
   const [code, threeLicense, studioLicense] = await Promise.all([
     browserCode(), Bun.file(new URL('../LICENSE', import.meta.resolve('three'))).text(), Bun.file(new URL('../../LICENSE', import.meta.url)).text(),
   ]);

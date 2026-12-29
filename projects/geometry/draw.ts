@@ -4,27 +4,33 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createModelStage } from '../../src/model-viewer/stage.ts';
-import { cloudPoints, curvePolylines } from './sidecar.ts';
+import type { Sidecar } from './contract.ts';
+import { cloudPoints, curvePolylines, type Point } from './sidecar.ts';
 
 const direction = new THREE.Vector3(0.2, 0.45, 1).normalize();
 const curveColour = 0x1f5fbf, pointColour = 0xc2410c;
 
-export function dispose(root) {
+/** Whether an object draws geometry with a material, whatever kind it is. */
+const isDrawn = (object: THREE.Object3D): object is THREE.Mesh | THREE.Line | THREE.Points =>
+  object instanceof THREE.Mesh || object instanceof THREE.Line || object instanceof THREE.Points;
+
+export function dispose(root: THREE.Object3D) {
   root.traverse(object => {
-    object.geometry?.dispose();
-    for (const material of [object.material].flat().filter(Boolean)) {
-      for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
+    if (!isDrawn(object)) return;
+    object.geometry.dispose();
+    for (const material of [object.material].flat()) {
+      for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
       material.dispose();
     }
   });
 }
 
-function vectors(points) {
+function vectors(points: readonly Point[]) {
   return new THREE.BufferGeometry().setFromPoints(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
 }
 
 /** The point cloud and the curves of one sidecar as three.js objects: points as dots, each curve as a line. */
-export function sidecarObjects(sidecar) {
+export function sidecarObjects(sidecar: Pick<Sidecar, 'pointCloud' | 'curves'>): THREE.Group {
   const group = new THREE.Group();
   const points = cloudPoints(sidecar);
   if (points.length) {
@@ -50,7 +56,8 @@ export function sidecarObjects(sidecar) {
  * One node's outputs as a three.js group. Each output is `{ glb, sidecar, material }`: the GLB's bytes (an ArrayBuffer),
  * the parsed sidecar or null, and whether it is a material output.
  */
-export async function outputObjects(outputs) {
+export type DrawnOutput = { glb: ArrayBuffer; sidecar: Sidecar | null; material: boolean };
+export async function outputObjects(outputs: readonly DrawnOutput[]): Promise<THREE.Group> {
   const root = new THREE.Group();
   try {
     for (const output of outputs) {
@@ -64,10 +71,10 @@ export async function outputObjects(outputs) {
         continue;
       }
       gltf.scene.traverse(object => {
-        if (!object.isMesh) return;
+        if (!(object instanceof THREE.Mesh)) return;
         object.castShadow = true; object.receiveShadow = true;
         // glTF has no field for an object-space normal map; Asset Tooling's bakes mark the material.
-        for (const material of [object.material].flat()) if (material.userData.normalMapSpace === 'object') material.normalMapType = THREE.ObjectSpaceNormalMap;
+        for (const material of [object.material].flat()) if (material instanceof THREE.MeshStandardMaterial && material.userData.normalMapSpace === 'object') material.normalMapType = THREE.ObjectSpaceNormalMap;
       });
       root.add(gltf.scene);
       if (output.sidecar) root.add(sidecarObjects(output.sidecar));
@@ -80,7 +87,7 @@ export async function outputObjects(outputs) {
 }
 
 /** The stage a geometry viewer draws on. `show` replaces what is on it; `fit` frames it from the camera's direction. */
-export function createGeometryStage(viewport, label) {
+export function createGeometryStage(viewport: HTMLElement, label: string) {
   const stage = createModelStage(viewport, label);
   const { scene, camera, controls, sun, render } = stage;
   const grid = new THREE.GridHelper(20, 20, 0x7d8e82, 0xb5c4ba);
@@ -93,7 +100,7 @@ export function createGeometryStage(viewport, label) {
   camera.position.copy(controls.target).addScaledVector(direction, 6);
   controls.update();
   stage.resize();
-  let content, bounds;
+  let content: THREE.Object3D | undefined, bounds: THREE.Box3 | undefined;
 
   function fit() {
     if (!bounds || bounds.isEmpty()) return;
@@ -114,7 +121,7 @@ export function createGeometryStage(viewport, label) {
   }
 
   /** Put `root` on the stage in place of what is there. With `keepCamera` the camera stays where the person left it. */
-  function show(root, { keepCamera = false } = {}) {
+  function show(root: THREE.Object3D, { keepCamera = false } = {}) {
     if (content) { scene.remove(content); dispose(content); }
     content = root;
     scene.add(root);

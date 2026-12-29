@@ -1,6 +1,7 @@
 // The comparison page for one batch: a viewer grid with linked cameras and a metrics table.
+import type { BatchView } from './server.ts';
 
-const escapeJson = value => JSON.stringify(value).replaceAll('<', '\\u003c');
+const escapeJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
 
 const style = `
 :root { color-scheme: light dark; --ground: #f6f5f1; --surface: #ffffff; --text: #1d211e; --muted: #5d655f;
@@ -121,7 +122,7 @@ async function poll(batch) {
 poll(data);
 `;
 
-export function comparePage(manifest) {
+export function comparePage(manifest: BatchView) {
   return `<!doctype html>
 <html lang="en">
 <head>

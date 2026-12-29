@@ -1,3 +1,4 @@
+import type {Assembly,Box,District,GltfDocument,Item,Level,Moving,Profile,Resident,ResidentRole,Stop,Vec3,WorkshopData} from './workshop.ts';
 import {ranges} from './motion/resources.ts';
 import {contactSurface} from './motion/fixture.ts';
 // Bundle a portable inspector for a checked runtime kit. Keep each shared buffer
@@ -11,33 +12,42 @@ import { join, resolve } from 'node:path';
 const [, , kit, profile, output, ...blocks] = process.argv;
 if (!kit || !profile || !output) throw new Error('Expected stock kit, material profile and output HTML');
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-tooling');
-const { parts, version, units, up } = await Bun.file(join(kit,'parts.json')).json();
+type Checked = {path:string; sha256:string; byteLength:number};
+/** The runtime exporter's index.json (scripts/stock-runtime.py). */
+type RuntimeIndex = {version:number;up:string;units:string;models:{name:string;kind:string;levels:(Level & {bytes:number})[];role?:ResidentRole}[]};
+type Plan = {placements:{role:string}[];length:number;depth:number;walk:number;width:number};
+/** Asset Tooling's district scripts. */
+type Waterfront = {waterfront(parts:Assembly[],seed:number,options:unknown):Plan};
+type Crossing = {crossing(parts:Assembly[],plan:Plan):{boxes:Box[];path:Vec3[];stops:Stop[]}};
+type Validator = {validateBytes(bytes:Uint8Array):Promise<{issues:{numErrors:number;numWarnings:number;messages:{severity:number;message:string}[]}}>};
+
+const { parts, version, units, up }: {parts:Assembly[];version:number;units:string;up:string} = await Bun.file(join(kit,'parts.json')).json();
 if (version !== 1 || units !== 'm' || up !== 'Y' || !parts.length) throw new Error('Expected a stock kit in metres, Y up');
-const spec = await Bun.file(profile).json();
+const spec: Profile = await Bun.file(profile).json();
 const validate = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'steampunk/family.py'), resolve(profile)]);
 if (validate.exitCode) throw new Error(validate.stderr.toString());
-const blobs = Object.create(null);
-const models = Object.create(null);
-async function checked({path, sha256, byteLength}, folder) {
+const blobs: WorkshopData['blobs'] = Object.create(null);
+const models: WorkshopData['models'] = Object.create(null);
+async function checked({path, sha256, byteLength}: Checked, folder: string) {
   if (!/^[\w-]+(?:\.[\w-]+)+$/.test(path)) throw new Error('Invalid stock path');
   const bytes = await readFile(join(folder,path));
   if (bytes.length !== byteLength || createHash('sha256').update(bytes).digest('hex') !== sha256)
     throw new Error('Stale stock resource ' + path);
   return bytes;
 }
-const motion = [];
+const motion: Moving[] = [];
 const runtime = process.env.STOCK_RUNTIME;
 if (runtime) {
-  const { validateBytes } = createRequire(join(assets,'package.json'))('gltf-validator');
-  const index = await Bun.file(join(runtime,'index.json')).json();
+  const { validateBytes }: Validator = createRequire(join(assets,'package.json'))('gltf-validator');
+  const index: RuntimeIndex = await Bun.file(join(runtime,'index.json')).json();
   if (index.version!==1 || index.up!=='Y' || index.units!=='m') throw new Error('Expected Y-up runtime models');
   const library = process.env.STOCK_LIBRARY;
-  const presets = library ? await Bun.file(process.env.STOCK_RESIDENTS ?? join(import.meta.dir,'steampunk/residents.json')).json() : [];
+  const presets: Resident[] = library ? await Bun.file(process.env.STOCK_RESIDENTS ?? join(import.meta.dir,'steampunk/residents.json')).json() : [];
   for (const {name,kind,levels,role:exported} of index.models) {
-    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/.test(name) || !['resident','habitat'].includes(kind))
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9 _-]*$/.test(name) || (kind!=='resident' && kind!=='habitat'))
       throw new Error('Invalid runtime model');
     const preset = presets.find(p=>p.name===name);
-    const original = kind==='resident' && preset ? await residentRole(library,preset,levels,exported) : undefined;
+    const original = kind==='resident' && library && preset ? await residentRole(library,preset,levels,exported) : undefined;
     if (original && exported && (original.bundle!==exported.bundle || original.body!==exported.body ||
         original.height!==exported.height || original.attachment?.item!==exported.attachment?.item ||
         original.attachment?.socket!==exported.attachment?.socket || original.clips.some(clip=>
@@ -66,29 +76,31 @@ if (runtime) {
     motion.push({ key:name, kind, role, levels, contacts:[], options:{family:kind} });
   }
 }
-const districts = [];
+const districts: District[] = [], folders = new Map<Item,string>();
 for (const folder of blocks) {
-  const { waterfront } = await import(join(assets,'scripts/stock-waterfront.ts'));
-  const { crossing } = await import(join(assets,'scripts/stock-crossing.ts'));
-  const layout = await Bun.file(join(folder,'layout.json')).json();
+  const { waterfront }: Waterfront = await import(join(assets,'scripts/stock-waterfront.ts'));
+  const { crossing }: Crossing = await import(join(assets,'scripts/stock-crossing.ts'));
+  const layout: {seed:number;waterfront:unknown;plan:unknown} = await Bun.file(join(folder,'layout.json')).json();
   const plan = waterfront(parts,layout.seed,layout.waterfront);
   if (JSON.stringify(plan) !== JSON.stringify(layout.plan)) throw new Error('Stale waterfront');
   const { boxes,path,stops } = crossing(parts,plan);
-  const manifest = await Bun.file(join(folder,'manifest.json')).json();
+  const manifest: {assets:(Level & {key:string})[]} = await Bun.file(join(folder,'manifest.json')).json();
   const level = manifest.assets.find(a => a.key === 'a-block' && a.variant === 'default');
   if (!level || districts.some(d => d.seed === layout.seed)) throw new Error('Missing block or duplicate seed');
   const buildings = plan.placements.filter(item => item.role === 'building');
-  districts.push({
+  const district: District = {
     key:'Canal · '+layout.seed, levels:[level], seed:layout.seed, stops, path,
     contacts:[{role:'collision', boxes}], buildings, length:plan.length,
     min:[-plan.length/2, -3.3, -plan.depth-plan.walk-plan.width/2],
     max:[plan.length/2, 0, plan.depth+plan.walk+plan.width/2],
-  });
+  };
+  districts.push(district);
+  folders.set(district,folder);
 }
 for (const part of [...parts,...districts]) {
-  const folder = part.stops ? blocks[districts.indexOf(part)] : kit;
+  const folder = folders.get(part) ?? kit;
   for (const level of part.levels) {
-    const model = JSON.parse((await checked(level,folder)).toString());
+    const model: GltfDocument = JSON.parse((await checked(level,folder)).toString());
     const resources = new Map(level.resources.map(r => [r.uri, r]));
     for (const ref of [...model.buffers, ...model.images]) {
       const file = resources.get(ref.uri);
@@ -102,7 +114,7 @@ for (const part of [...parts,...districts]) {
 }
 const habitats = motion.some(item=>item.kind==='habitat');
 const engine = resolve(process.env.GEOMETRY_RENDER_ENGINE ?? '.producers/render-engine');
-async function bundle(entry) {
+async function bundle(entry: string) {
   const result = await Bun.build({
     entrypoints: [join(import.meta.dir,entry)], target:'browser', minify:true, format:'iife',
     define: {HAS_HABITAT:String(habitats)},
@@ -112,12 +124,14 @@ async function bundle(entry) {
       build.onResolve({ filter: /^stock-surface$/ }, () => ({ path: join(assets,'src/stock-surface.ts') }));
     } }],
   });
-  if (!result.success) throw new Error(result.logs.join('\n'));
-  return result.outputs[0].text();
+  const [code] = result.outputs;
+  if (!result.success || !code) throw new Error(result.logs.join('\n'));
+  return code.text();
 }
 const worker = await bundle('stock-paint.ts');
 const client = await bundle('workshop-browser.ts');
-const data = JSON.stringify({ parts, districts, motion, models, blobs, spec, worker }).replaceAll('<','\\u003c');
+const library: WorkshopData = { parts, districts, motion, models, blobs, spec, worker };
+const data = JSON.stringify(library).replaceAll('<','\\u003c');
 const page = await Bun.file(join(import.meta.dir,'workshop.html')).text();
 await writeFile(output,page.replace('<!-- workshop -->', () =>
   '<script id="library" type="application/json">'+data+'</script><script>'+client.replaceAll('</script','<\\/script')+'</script>'));

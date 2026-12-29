@@ -161,21 +161,23 @@ export function usePictures(document: WorkflowEditorDocument) {
 }
 
 type Assembly = { id: string; name: string; instances: { definition: string }[] };
-type Definition = { label: string; group: string };
+type Definition = { label?: string; group: string };
 
 /** Look up a reusable part by the thing it makes or by a group inside it. */
 export function AssemblyBrowser({ assemblies, definitions, current, onChoose }: {
   assemblies: Assembly[];
   definitions: Record<string, Definition>;
-  current?: string;
+  current: string | undefined;
   onChoose: (id: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const index = useMemo(() => assemblies.map(assembly => {
     const names = new Set([assembly.name, assembly.id]);
     for (const { definition } of assembly.instances) {
-      names.add(definitions[definition].group);
-      names.add(definitions[definition].label);
+      const part = definitions[definition];
+      if (!part) continue;
+      names.add(part.group);
+      if (part.label) names.add(part.label);
     }
     return { assembly, text: [...names].join(" ").toLowerCase() };
   }), [assemblies, definitions]);

@@ -1,4 +1,5 @@
-import type { WorkflowEditorDocument, WorkflowEditorNodeTemplate, WorkflowEditorPort, WorkflowEditorPortType } from '@moritzbrantner/workflow-editor/core';
+import type { ProjectTemplate } from '../../src/project.ts';
+import type { WorkflowEditorDocument, WorkflowEditorPort, WorkflowEditorPortType } from '@moritzbrantner/workflow-editor/core';
 
 const families = [
   { value: 'long-house', label: 'Long house' },
@@ -55,7 +56,7 @@ const attachmentDefaults = { attachment: 'side-porch' };
 const layoutDefaults = { layoutSeed: 7 };
 const paintDefaults = { color: '#5b6b7a' };
 
-const templates: Record<'roof' | 'attachment' | 'layout' | 'paint' | 'house' | 'model' | 'preview', WorkflowEditorNodeTemplate> = {
+const templates: Record<'roof' | 'attachment' | 'layout' | 'paint' | 'house' | 'model' | 'preview', ProjectTemplate> = {
   roof: {
     id: 'outpost.roof', kind: 'outpost.roof', label: 'Roof material', category: 'House design',
     data: roofDefaults, inputs: [], outputs: [roofPort],
@@ -198,7 +199,7 @@ export function defaultDocument(): WorkflowEditorDocument {
   ] as const;
   return {
     nodes: positions.map(position => {
-      const { kind, label, inputs = [], outputs = [], data } = templates[position.id];
+      const { kind, label, inputs, outputs, data } = templates[position.id];
       return { ...position, kind, label, inputs, outputs, data };
     }),
     edges: [

@@ -9,13 +9,33 @@ import { existsSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { messageOf, type Notify } from '../../src/project.ts';
 
-const definitions = JSON.parse(await readFile(join(import.meta.dir, 'releases.json'), 'utf8'));
+/** One entry of releases.json: the graph file in Asset Tooling, and the nodes its kit takes. */
+type Release = { graph: string; pieces: string[] };
+const definitions: Record<string, Release> = JSON.parse(await readFile(join(import.meta.dir, 'releases.json'), 'utf8'));
 const workflow = 'publish-releases.yml';
 /** Folders of the producer that no build reads, left out of its copy. */
 const unread = ['review', 'test', 'docs'];
 
-async function load(assets, path, names) {
+type Step = { id: string };
+type Graph = { nodes: Step[] };
+type Consumer = { repo: string };
+/** The parts of Asset Tooling's release scripts that a publish uses, by file. */
+type ReleaseModules = {
+  'src/geometry-graph.ts': {
+    parseGeometryGraph(text: string): Graph;
+    geometryGraphSteps(graph: Graph, targets: readonly string[]): Step[];
+  };
+  'scripts/prepare-release.ts': {
+    loadConsumers(): Promise<Consumer[]>;
+    findConsumers(consumers: Consumer[], release: string): { pinned: Consumer[]; renovate: Consumer[]; unpinned: Consumer[] };
+    readArtifacts(directory: string): Promise<{ tar: string }>;
+  };
+  'scripts/repeatable-blender.ts': { writeLauncher(blender: string, destination: string): Promise<string> };
+};
+
+async function load<Path extends keyof ReleaseModules>(assets: string, path: Path, names: (string & keyof ReleaseModules[Path])[]): Promise<ReleaseModules[Path]> {
   const module = existsSync(join(assets, path)) ? await import(pathToFileURL(join(assets, path)).href) : {};
   const missing = names.find(name => typeof module[name] !== 'function');
   if (missing) throw new Error(`Asset Tooling at ${assets} has no ${missing} in ${path}. Publishing needs moritzbrantner/asset-tooling#1406.`);
@@ -23,23 +43,26 @@ async function load(assets, path, names) {
 }
 
 /** Runs a command and returns its output. `live` sends the output to stderr as it comes instead. */
-async function command(args, { live = false, signal, ...options } = {}) {
+type CommandOptions = { live?: boolean; signal?: AbortSignal | undefined; cwd?: string; env?: NodeJS.ProcessEnv };
+async function command(args: string[], { live = false, signal, ...options }: CommandOptions = {}): Promise<string> {
   signal?.throwIfAborted();
-  const child = Bun.spawn(args, { env: process.env, ...options, signal, stdin: 'ignore', stdout: live ? 2 : 'pipe', stderr: live ? 2 : 'pipe' });
-  const [status, output, messages] = await Promise.all([child.exited, ...[child.stdout, child.stderr].map(stream => live ? '' : new Response(stream).text())]);
+  const child = Bun.spawn(args, { env: process.env, ...options, ...(signal ? { signal } : {}), stdin: 'ignore', stdout: live ? 2 : 'pipe', stderr: live ? 2 : 'pipe' });
+  const text = (stream: ReadableStream | number | undefined) => stream instanceof ReadableStream ? new Response(stream).text() : '';
+  const [status, output, messages] = await Promise.all([child.exited, text(child.stdout), text(child.stderr)]);
   signal?.throwIfAborted();
   if (status !== 0) throw new Error(`${args.slice(0, 4).join(' ')} failed${live ? ', see its messages above' : ': ' + (messages || output).trim()}`);
   return output;
 }
 
 /** The nodes that differ between two sets of steps, by ID. The order of steps does not matter. */
-export function changedSteps(before, after) {
-  const [old, now] = [before, after].map(steps => new Map(steps.map(step => [step.id, step])));
+export function changedSteps(before: readonly Step[], after: readonly Step[]): string[] {
+  const byId = (steps: readonly Step[]) => new Map(steps.map(step => [step.id, step]));
+  const old = byId(before), now = byId(after);
   return [...new Set([...old.keys(), ...now.keys()])].filter(id => !isDeepStrictEqual(old.get(id), now.get(id))).sort();
 }
 
 /** What a new archive changes, from the SHA-256 of each file in both. */
-export function changedFiles(before, after) {
+export function changedFiles(before: ReadonlyMap<string, string>, after: ReadonlyMap<string, string>) {
   return {
     changed: [...after.keys()].filter(path => before.has(path) && before.get(path) !== after.get(path)).sort(),
     added: [...after.keys()].filter(path => !before.has(path)).sort(),
@@ -47,24 +70,24 @@ export function changedFiles(before, after) {
   };
 }
 
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
-async function archiveFiles(archive, directory) {
+async function archiveFiles(archive: string, directory: string): Promise<Map<string, string>> {
   await mkdir(directory, { recursive: true });
   await command(['tar', '-xf', archive, '-C', directory]);
   const files = (await readdir(directory, { recursive: true, withFileTypes: true })).filter(entry => entry.isFile())
     .map(entry => join(entry.parentPath, entry.name));
-  return new Map(await Promise.all(files.map(async path => [relative(directory, path), sha256(await readFile(path))])));
+  return new Map(await Promise.all(files.map(async (path): Promise<[string, string]> => [relative(directory, path), sha256(await readFile(path))])));
 }
 
 /**
  * A copy of the producer with the run's graph in place of the kit's. The producer's own checkout is never changed. Its
  * assets are copied too, at most about 550 MB, because its catalog refuses symbolic links.
  */
-async function producerWithGraph(assets, copy, path, text) {
+async function producerWithGraph(assets: string, copy: string, path: string, text: string) {
   const files = (await command(['git', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: assets })).split('\0').filter(Boolean);
   for (const file of new Set(files)) {
-    if (unread.includes(file.split('/')[0]) || !existsSync(join(assets, file))) continue;
+    if (unread.some(folder => file.startsWith(folder + '/')) || !existsSync(join(assets, file))) continue;
     await mkdir(dirname(join(copy, file)), { recursive: true });
     await copyFile(join(assets, file), join(copy, file), constants.COPYFILE_FICLONE);
   }
@@ -77,7 +100,10 @@ async function producerWithGraph(assets, copy, path, text) {
  * change. `assets` is the producer checkout, `repository` its GitHub URL and `out` where archives go. Returns the
  * archive's path, or the address of the started workflow.
  */
-export async function publishRun({ assets, repository, release, id, text, out, dryRun, notify, signal }) {
+export type PublishOptions = {
+  assets: string; repository: string; release: string; id: string; text: string; out: string; dryRun: boolean; notify: Notify; signal?: AbortSignal | undefined;
+};
+export async function publishRun({ assets, repository, release, id, text, out, dryRun, notify, signal }: PublishOptions): Promise<string> {
   const definition = Object.hasOwn(definitions, release) ? definitions[release] : undefined;
   if (!definition) throw new Error(`No release ${release} is built from a graph. Choose from ${Object.keys(definitions).join(', ')}`);
   const repo = new URL(repository).pathname.slice(1);
@@ -86,9 +112,9 @@ export async function publishRun({ assets, repository, release, id, text, out, d
 
   // The producer's own reading of the graph, which refuses a missing piece or step by name.
   const graph = parseGeometryGraph(text);
-  let steps;
+  let steps: Step[];
   try { steps = geometryGraphSteps(graph, definition.pieces); } catch (error) {
-    throw new Error(`Run ${id} cannot become ${release}: ${error.message}`);
+    throw new Error(`Run ${id} cannot become ${release}: ${messageOf(error)}`);
   }
   const taken = new Set(steps.map(step => step.id));
   const preview = graph.nodes.map(node => node.id).filter(node => !taken.has(node));
@@ -131,7 +157,7 @@ export async function publishRun({ assets, repository, release, id, text, out, d
     const { tar } = await readArtifacts(target);
 
     await command(['gh', 'release', 'download', release, '--repo', repo, '--pattern', tar, '--dir', stage], { signal });
-    const [old, now] = await Promise.all([stage, target].map(directory => readFile(join(directory, tar))));
+    const [old, now] = await Promise.all([readFile(join(stage, tar)), readFile(join(target, tar))]);
     notify(`Live archive: ${old.length} bytes, SHA-256 ${sha256(old)}`);
     notify(`This archive: ${now.length} bytes, SHA-256 ${sha256(now)}`);
     if (old.equals(now)) notify('No difference: publishing it would change nothing');

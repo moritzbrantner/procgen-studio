@@ -2,9 +2,21 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { linkCamera } from './camera-link.ts';
 
+/** An element the viewer's own page is known to have. */
+export function find<Kind extends HTMLElement = HTMLElement>(selector: string): Kind {
+  const element = document.querySelector<Kind>(selector);
+  if (!element) throw new Error('The page has no ' + selector);
+  return element;
+}
+/** A parsed glTF document for `GLTFLoader.parseAsync`, which takes one although its types name only text and bytes. */
+export const parsedGltf = (document: object) => document as unknown as string;
+/** The data a viewer page embeds as JSON. */
+export const embedded = <Data>(selector: string): Data => JSON.parse(find(selector).textContent ?? 'null');
+
 // A rendering surface shared by model inspectors. Domain-specific selection and
 // framing stay with the caller; this owns only rendering and camera input.
-export function createModelStage(viewport, label) {
+export type ModelStage = ReturnType<typeof createModelStage>;
+export function createModelStage(viewport: HTMLElement, label: string) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;

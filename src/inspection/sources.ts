@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 export type Shot = { id: string; camera: unknown; levels?: number[]; frame?: number };
 export type Source = {
-  identity: { lane: string; seed: string; size: number[] };
+  identity: { lane: string; seed: string; size: [width: number, height: number] };
   context: unknown;
   shots: Shot[];
   file: (shot: Shot) => string;

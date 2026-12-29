@@ -160,6 +160,8 @@ The Studio owns its local HTTP interface, run controls, artifact delivery and sh
 
 ## Verification
 
+Run `bun run typecheck` to check every source file against strict TypeScript settings. It reads the types of the pinned Workflow Editor and Workflow Runner, so fetch them first with `bun run producers workflow-editor workflow-runner`. What an adapter gives the Studio is described in [`src/project.ts`](src/project.ts). The tests run without a type check.
+
 After building the guide and copying its stylesheet, run `heavy --gpu bun test/guide.browser.ts` with Playwright available (or set `PLAYWRIGHT_MODULE` to its absolute entry point). This exercises filtering, deep links, mobile layout and screenshots.
 
 Run `bun test` from this checkout. The editor integration tests use the pinned Workflow Editor and Workflow Runner from `bun run producers`, or the checkouts selected by `WORKFLOW_EDITOR_TEST_DIR` and `WORKFLOW_RUNNER_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.ts` (see each project's README).

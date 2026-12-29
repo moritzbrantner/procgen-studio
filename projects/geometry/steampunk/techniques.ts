@@ -1,6 +1,11 @@
 // Feed the same artist-editable groups to the normal assembly editor, Blender bridge and stock build.
-export function techniqueExamples() {
-  const examples = [
+import type { Connection, PartList, PartNode, Settings } from '../family-document.ts';
+
+/** A blank piece of stock and the finishing groups that follow it. */
+type Example = { id: string; name: string; source: string; collision?: boolean; stock: Settings; steps: [group: string, settings: Settings][] };
+
+export function techniqueExamples(): PartList[] {
+  const examples: Example[] = [
     {
       id:'service-panel', name:'Enamel service panel', source:'Cut Stock', collision:true,
       stock:{size:[1.6,.12,1.6],centre:[0,0,.8],finish:9},
@@ -26,11 +31,13 @@ export function techniqueExamples() {
     },
   ];
   return examples.map(({id,name,source,stock,steps,collision}) => {
-    const nodes = [{id:'blank',label:source,group:source,settings:stock,x:0,y:0}];
-    const connections = [];
+    const nodes: PartNode[] = [{id:'blank',label:source,group:source,settings:stock,x:0,y:0}];
+    const connections: Connection[] = [];
+    let last = 'blank';
     for (const [i,[group,settings]] of steps.entries()) {
       const key = i===steps.length-1 ? 'display' : group.toLowerCase().replaceAll(' ','-');
-      connections.push([nodes.at(-1).id+'.mesh',key+'.part']);
+      connections.push([last+'.mesh',key+'.part']);
+      last = key;
       nodes.push({id:key,label:group,group,settings,x:(i+1)*335,y:0});
     }
     if (collision) {

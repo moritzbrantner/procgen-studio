@@ -1,22 +1,28 @@
 // A self-contained page for one geometry run: every node's output geometry (meshes and instances from the GLB, point
 // clouds and curves from the sidecar) in a three.js viewer, with the downloads and the replay facts.
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-const json = value => JSON.stringify(value).replaceAll('<', '\\u003c');
-let bundle;
+import { bundleViewer } from '../../src/author.ts';
+import type { Sidecar } from './contract.ts';
+import type { RunManifest } from './project.ts';
 
-async function browserCode() {
-  if (!bundle) {
-    bundle = (async () => {
-      const result = await Bun.build({ entrypoints: [new URL('./viewer-browser.ts', import.meta.url).pathname], target: 'browser', minify: true });
-      if (!result.success) throw new Error('Could not build the geometry viewer: ' + result.logs.join('\n'));
-      return (await result.outputs[0].text()).replaceAll('</script', '<\\/script');
-    })();
-  }
-  return bundle;
-}
+const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+const json = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
+let bundle: Promise<string> | undefined;
+const browserCode = () => bundle ??= bundleViewer(new URL('./viewer-browser.ts', import.meta.url).pathname, 'geometry viewer');
+
+type ViewerSource = { manifest: RunManifest; read: (path: string) => Promise<Uint8Array> };
+export type ViewerOutput = {
+  socket: string; description: string; material: boolean; glb: string; glbPath: string; glbSha256: string; sidecar: Sidecar | null; sidecarPath: string | null;
+};
+export type ViewerNode = {
+  id: string; label: string; group: string | null; starter: string | null; cache: string | null; cacheKey: string | null;
+  receipt: string | null; generationReceipt: string | null; outputs: ViewerOutput[];
+};
+export type ViewerData = {
+  library: RunManifest['library']; blenderVersion: string; notices: string[]; producer: { revision: string | null; dirty: boolean | null }; nodes: ViewerNode[];
+};
 
 /** The data the page embeds: per node, its outputs with the GLB (base64), the parsed sidecar and download paths. */
-export async function viewerData({ manifest, read }) {
+export async function viewerData({ manifest, read }: ViewerSource): Promise<ViewerData> {
   return {
     library: manifest.library, blenderVersion: manifest.blenderVersion, notices: manifest.notices ?? [],
     producer: { revision: manifest.producer?.revision ?? null, dirty: manifest.producer?.dirty ?? null },
@@ -34,7 +40,7 @@ export async function viewerData({ manifest, read }) {
   };
 }
 
-export async function buildGeometryViewer({ manifest, read }) {
+export async function buildGeometryViewer({ manifest, read }: ViewerSource): Promise<string> {
   const [code, threeLicense, studioLicense, data] = await Promise.all([
     browserCode(), Bun.file(new URL('../LICENSE', import.meta.resolve('three'))).text(), Bun.file(new URL('../../LICENSE', import.meta.url)).text(),
     viewerData({ manifest, read }),

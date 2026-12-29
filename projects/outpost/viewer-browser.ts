@@ -1,24 +1,22 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createModelStage } from '../../src/model-viewer/stage.ts';
+import { createModelStage, embedded, find, type ModelStage } from '../../src/model-viewer/stage.ts';
+import { messageOf } from '../../src/project.ts';
+import type { ViewerPlan } from './viewer.ts';
 
-const viewport = document.querySelector('#viewport');
-const status = document.querySelector('#status');
-const modelButton = document.querySelector('#model-tab');
-const planButton = document.querySelector('#plan-tab');
-const plan = document.querySelector('#plan');
-let renderer, controls, camera, scene, stage;
+const viewport = find('#viewport'), status = find('#status'), modelButton = find('#model-tab'), planButton = find('#plan-tab'), plan = find('#plan');
+let stage: ModelStage | undefined;
 
 function render() {
   stage?.render();
 }
 
-function showPlan(show) {
+function showPlan(show: boolean) {
   viewport.hidden = show;
   plan.hidden = !show;
   modelButton.setAttribute('aria-pressed', String(!show));
   planButton.setAttribute('aria-pressed', String(show));
-  if (!show && renderer) resize();
+  if (!show) resize();
 }
 modelButton.addEventListener('click', () => showPlan(false));
 planButton.addEventListener('click', () => showPlan(true));
@@ -28,26 +26,26 @@ function resize() {
 }
 
 try {
-  const bytes = Uint8Array.from(atob(document.querySelector('#model-data').textContent.trim()), c => c.charCodeAt(0));
+  const bytes = Uint8Array.from(atob((find('#model-data').textContent ?? '').trim()), c => c.charCodeAt(0));
   const url = URL.createObjectURL(new Blob([bytes], { type: 'model/gltf-binary' }));
-  document.querySelector('#download').href = url;
+  find<HTMLAnchorElement>('#download').href = url;
   stage = createModelStage(viewport, '3D house model. Drag to orbit, scroll to zoom, or use arrow keys to rotate.');
-  ({ renderer, scene, camera, controls } = stage);
-  const { sun } = stage;
+  const { scene, camera, controls, sun } = stage;
   const gltf = await new GLTFLoader().loadAsync(url);
   scene.add(gltf.scene);
-  const planData = JSON.parse(document.querySelector('#viewer-plan').textContent);
-  const roofItems = new Map((planData.items || []).map((item, index) => [index, item.key?.replace('outpost.kit.', '')]).filter(([, key]) => key === 'roof' || key === 'roof-verge'));
+  const planData = embedded<ViewerPlan>('#viewer-plan');
+  const roofItems = new Map((planData.items ?? []).map((item, index): [number, string | undefined] => [index, item.key?.replace('outpost.kit.', '')]).filter(([, key]) => key === 'roof' || key === 'roof-verge'));
   gltf.scene.traverse(object => {
-    if (object.isMesh) { object.castShadow = true; object.receiveShadow = true; }
+    if (object instanceof THREE.Mesh) { object.castShadow = true; object.receiveShadow = true; }
   });
-  const roofNodeIndices = gltf.parser.json.nodes.flatMap((node, index) => {
+  const nodes: { name?: string; children?: number[] }[] = gltf.parser.json.nodes;
+  const roofNodeIndices = nodes.flatMap((node, index) => {
     const match = /^(\d+)\.(roof|roof-verge)$/.exec(node.name || '');
     return match && roofItems.get(Number(match[1])) === match[2] && node.children?.length ? [index] : [];
   });
-  const roofBranches = await Promise.all(roofNodeIndices.map(index => gltf.parser.getDependency('node', index)));
+  const roofBranches = await Promise.all(roofNodeIndices.map((index): Promise<THREE.Object3D> => gltf.parser.getDependency('node', index)));
   if (roofBranches.length) {
-    const roofButton = document.querySelector('#roof');
+    const roofButton = find('#roof');
     roofButton.hidden = false;
     roofButton.addEventListener('click', () => {
       const hide = roofButton.getAttribute('aria-pressed') !== 'true';
@@ -96,7 +94,7 @@ try {
   controls.minDistance = radius * 0.15;
   controls.maxDistance = radius * 20;
   camera.updateProjectionMatrix();
-  document.querySelector('#reset').addEventListener('click', () => {
+  find('#reset').addEventListener('click', () => {
     if (viewport.hidden) showPlan(false);
     fit();
   });
@@ -104,5 +102,5 @@ try {
   fit();
   status.textContent = '';
 } catch (error) {
-  status.textContent = `Unable to display the model: ${error.message}. You can still open the plan or download the GLB.`;
+  status.textContent = `Unable to display the model: ${messageOf(error)}. You can still open the plan or download the GLB.`;
 }

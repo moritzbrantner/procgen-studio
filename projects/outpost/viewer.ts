@@ -1,18 +1,14 @@
-const escape = value => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-let bundle;
+import { bundleViewer } from '../../src/author.ts';
+import type { HousePlan, HouseRequest } from './plan.ts';
 
-async function browserCode() {
-  if (!bundle) {
-    bundle = (async () => {
-      const result = await Bun.build({ entrypoints: [new URL('./viewer-browser.ts', import.meta.url).pathname], target: 'browser', minify: true });
-      if (!result.success) throw new Error('Could not build the house viewer: ' + result.logs.join('\n'));
-      return (await result.outputs[0].text()).replaceAll('</script', '<\\/script');
-    })();
-  }
-  return bundle;
-}
+const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+let bundle: Promise<string> | undefined;
+const browserCode = () => bundle ??= bundleViewer(new URL('./viewer-browser.ts', import.meta.url).pathname, 'house viewer');
 
-export async function buildHouseViewer({ glb, planHtml, request, plan }) {
+type HouseView = { glb: Uint8Array; planHtml: string; request: HouseRequest; plan?: Pick<HousePlan, 'porch' | 'items'> };
+/** The parts of the plan the page needs: which side the porch is on, and which items are the roof. */
+export type ViewerPlan = Pick<HousePlan, 'porch'> & { items?: { key?: string }[] };
+export async function buildHouseViewer({ glb, planHtml, request, plan }: HouseView): Promise<string> {
   const [code, threeLicense, studioLicense] = await Promise.all([
     browserCode(),
     Bun.file(new URL('../LICENSE', import.meta.resolve('three'))).text(),

@@ -1,17 +1,29 @@
 // Expand a saved workflow into variations over node settings. Pure and shared by
 // the CLI, the local server and the browser editor.
+import { isRecord } from './project.ts';
+
+/** A value one setting can take. */
+export type Setting = string | number | boolean;
+/** One varied setting as a person gives it: `nodeId.path`, and its values as text. */
+export type Axis = { key: string; values: string };
+export type ResolvedAxis = { key: string; label: string; values: Setting[] };
+type Data = Record<string, unknown>;
+type Port = { id: string };
+/** The parts of a saved graph that variations read. The rest of the file is copied as it is. */
+export type VariedDocument = {
+  nodes: { id: string; label?: string; data?: Data; inputs?: Port[] }[];
+  edges: { sourceNodeId: string; targetNodeId: string; targetPortId: string }[];
+};
+export type VariedFile = { document: VariedDocument };
+export type Variation = { label: string; values: Record<string, Setting>; file: VariedFile };
 
 export const maxVariations = 16;
 
 const numberPattern = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const rangePattern = /^\s*([^.:\s][^:]*?)\s*\.\.\s*([^:]+?)\s*(?::\s*(.+?))?\s*$/;
 
-function isRecord(value) {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-
-function readPath(data, path) {
-  let value = data;
+function readPath(data: Data, path: string): unknown {
+  let value: unknown = data;
   for (const part of path.split('.')) {
     if (!isRecord(value) || !Object.hasOwn(value, part)) return undefined;
     value = value[part];
@@ -19,17 +31,19 @@ function readPath(data, path) {
   return value;
 }
 
-function writePath(data, path, value) {
-  const parts = path.split('.');
+function writePath(data: Data, path: string, value: unknown) {
+  const parts = path.split('.'), last = parts.pop() ?? path;
   let target = data;
-  for (const part of parts.slice(0, -1)) {
-    if (!isRecord(target[part])) target[part] = {};
-    target = target[part];
+  for (const part of parts) {
+    const inner = target[part];
+    const next = isRecord(inner) ? inner : {};
+    target[part] = next;
+    target = next;
   }
-  target[parts.at(-1)] = value;
+  target[last] = value;
 }
 
-function number(token, label) {
+function number(token: string, label: string) {
   if (!numberPattern.test(token)) throw new Error(`${label}: ${JSON.stringify(token)} is not a number`);
   const value = Number(token);
   if (!Number.isFinite(value)) throw new Error(`${label}: ${JSON.stringify(token)} is not a finite number`);
@@ -37,7 +51,7 @@ function number(token, label) {
 }
 
 /** Return the node and data path addressed by `nodeId.path`, preferring the longest matching node ID. */
-export function resolveTarget(document, key) {
+export function resolveTarget(document: VariedDocument, key: unknown) {
   if (typeof key !== 'string' || !key.trim()) throw new Error('Name a node setting such as terrain.worksSeed');
   const node = [...document.nodes]
     .sort((a, b) => b.id.length - a.id.length)
@@ -57,17 +71,17 @@ export function resolveTarget(document, key) {
     const source = document.nodes.find(item => item.id === edge.sourceNodeId);
     throw new Error(`${label} is connected from ${source?.label ?? edge.sourceNodeId}. Vary that node's setting instead.`);
   }
-  return { node, path, label, current };
+  return { key, node, path, label, current };
 }
 
 /** Parse a comma-separated list or an inclusive numeric range `start..end[:step]`. */
-export function parseValues(text, current, label = 'Values') {
+export function parseValues(text: unknown, current: unknown, label = 'Values'): Setting[] {
   if (typeof text !== 'string' || !text.trim()) throw new Error(`${label}: give at least one value`);
   const numeric = typeof current === 'number';
   const range = (numeric || current === undefined) && !text.includes(',') ? rangePattern.exec(text) : null;
-  let values;
+  let values: Setting[];
   if (range) {
-    const [, start, end, step = '1'] = range;
+    const [, start = '', end = '', step = '1'] = range;
     const [a, b, size] = [number(start, label), number(end, label), number(step, label)];
     if (size <= 0) throw new Error(`${label}: the range step must be positive`);
     if (b < a) throw new Error(`${label}: the range must not run backwards`);
@@ -76,12 +90,13 @@ export function parseValues(text, current, label = 'Values') {
     // Round away floating-point drift such as 0.30000000000000004.
     values = Array.from({ length: count }, (_, i) => Number((a + i * size).toPrecision(12)));
   } else {
-    values = text.split(',').map(token => token.trim());
-    if (values.some(token => !token)) throw new Error(`${label}: remove the empty value`);
-    if (numeric || (current === undefined && values.every(token => numberPattern.test(token)))) {
-      values = values.map(token => number(token, label));
-    } else if (typeof current === 'boolean' || (current === undefined && values.every(token => /^(true|false)$/i.test(token)))) {
-      values = values.map(token => {
+    const tokens = text.split(',').map(token => token.trim());
+    values = tokens;
+    if (tokens.some(token => !token)) throw new Error(`${label}: remove the empty value`);
+    if (numeric || (current === undefined && tokens.every(token => numberPattern.test(token)))) {
+      values = tokens.map(token => number(token, label));
+    } else if (typeof current === 'boolean' || (current === undefined && tokens.every(token => /^(true|false)$/i.test(token)))) {
+      values = tokens.map(token => {
         if (!/^(true|false)$/i.test(token)) throw new Error(`${label}: use true or false`);
         return token.toLowerCase() === 'true';
       });
@@ -96,33 +111,34 @@ export function parseValues(text, current, label = 'Values') {
 }
 
 /** Split a CLI `--vary node.path=values` argument. */
-export function parseAxisArgument(argument) {
+export function parseAxisArgument(argument: string): Axis {
   const split = argument.indexOf('=');
   if (split < 1) throw new Error(`--vary ${argument}: expected node.setting=values`);
   return { key: argument.slice(0, split).trim(), values: argument.slice(split + 1) };
 }
 
-export function formatValue(value) {
+export function formatValue(value: unknown): string {
   return typeof value === 'string' ? value : JSON.stringify(value);
 }
+
+const hasDocument = (file: unknown): file is VariedFile => isRecord(file) && isRecord(file.document) &&
+  Array.isArray(file.document.nodes) && Array.isArray(file.document.edges);
 
 /**
  * Expand every combination of the axes over a saved workflow file. Returns the
  * resolved axes and one entry per variation with its values and edited file.
  */
-export function expandVariations(file, axes) {
-  const document = file?.document;
-  if (!isRecord(document) || !Array.isArray(document.nodes) || !Array.isArray(document.edges)) {
-    throw new Error('Variations need a saved workflow document');
-  }
+export function expandVariations(file: unknown, axes: unknown): { axes: ResolvedAxis[]; variations: Variation[] } {
+  if (!hasDocument(file)) throw new Error('Variations need a saved workflow document');
+  const { document } = file;
   if (!Array.isArray(axes) || !axes.length) throw new Error('Choose at least one setting to vary');
-  const seen = new Set();
-  const resolved = axes.map(axis => {
+  const seen = new Set<string>();
+  const resolved = axes.map((axis: unknown) => {
     if (!isRecord(axis)) throw new Error('Invalid variation input');
     const target = resolveTarget(document, axis.key);
-    if (seen.has(axis.key)) throw new Error(`${target.label} is listed twice`);
-    seen.add(axis.key);
-    return { key: axis.key, label: target.label, nodeId: target.node.id, path: target.path,
+    if (seen.has(target.key)) throw new Error(`${target.label} is listed twice`);
+    seen.add(target.key);
+    return { key: target.key, label: target.label, nodeId: target.node.id, path: target.path,
       values: parseValues(axis.values, target.current, target.label) };
   });
   const count = resolved.reduce((total, axis) => total * axis.values.length, 1);
@@ -130,22 +146,25 @@ export function expandVariations(file, axes) {
     throw new Error(`These values give ${count} variations; the limit is ${maxVariations}`);
   }
   if (count < 2) throw new Error('Give at least two values to compare');
-  const variations = [];
+  const variations: Variation[] = [];
   for (let index = 0; index < count; index++) {
     let rest = index;
-    const values = {};
+    const values: Record<string, Setting> = {};
     // The last axis changes fastest, as in a nested loop over the listed order.
     for (const axis of [...resolved].reverse()) {
-      values[axis.key] = axis.values[rest % axis.values.length];
+      const value = axis.values[rest % axis.values.length];
+      if (value !== undefined) values[axis.key] = value;
       rest = Math.floor(rest / axis.values.length);
     }
     const edited = structuredClone(file);
     for (const axis of resolved) {
       const node = edited.document.nodes.find(item => item.id === axis.nodeId);
-      node.data = isRecord(node.data) ? node.data : {};
-      writePath(node.data, axis.path, values[axis.key]);
+      if (!node) continue;
+      const data = isRecord(node.data) ? node.data : {};
+      node.data = data;
+      writePath(data, axis.path, values[axis.key]);
     }
-    const ordered = Object.fromEntries(resolved.map(axis => [axis.key, values[axis.key]]));
+    const ordered = Object.fromEntries(resolved.flatMap(({ key }) => values[key] === undefined ? [] : [[key, values[key]]]));
     variations.push({ values: ordered, label: resolved.map(axis => `${axis.path} ${formatValue(ordered[axis.key])}`).join(' · '), file: edited });
   }
   return { axes: resolved.map(({ key, label, values }) => ({ key, label, values })), variations };
