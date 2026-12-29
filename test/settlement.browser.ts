@@ -8,7 +8,7 @@ import { openProject } from '../projects/settlement/project.ts';
 import { serveStudio } from '../src/server.ts';
 import { pinnedCheckout } from '../src/producers.ts';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const studio = resolve(import.meta.dir, '..');
 const assets = resolve(process.env.SETTLEMENT_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const out = await mkdtemp(join(tmpdir(), 'settlement-browser-'));
@@ -19,7 +19,7 @@ let browser;
 try {
   browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(new URL('/studio', server.url).href);
   await page.getByRole('button', { name: 'Vegetable Bed', exact: true }).click();
@@ -46,7 +46,7 @@ try {
       const hash = createHash('sha256').update(bytes).digest('hex');
       assert.equal(hash, product.files[role].sha256);
       measured.set(product.key + '/' + role, hash);
-      if (role === 'recipe' && product.assetId === 'vegetable-bed') assert.equal(JSON.parse(bytes).cropSeed, 81);
+      if (role === 'recipe' && product.assetId === 'vegetable-bed') assert.equal(JSON.parse(bytes.toString()).cropSeed, 81);
     }
   }
   assert.equal(measured.size, 15);
@@ -55,7 +55,7 @@ try {
   await gallery.goto(new URL('/runs/' + id + '/explore.html', server.url).href);
   for (const title of ['Crate', 'Bench', 'Vegetable Bed']) {
     await gallery.getByRole('button', { name: new RegExp('^' + title + '.*generated', 'i') }).click();
-    await gallery.waitForFunction(() => document.getElementById('scale').textContent.includes('W × H × D'));
+    await gallery.waitForFunction(() => document.getElementById('scale')!.textContent!.includes('W × H × D'));
   }
   const replay = Bun.spawn([process.execPath, 'src/cli.ts', 'bake', '--project', 'projects/settlement/project.ts',
     '--asset-tooling', assets, '--out', out, '--workflow', saved], { cwd: studio, stderr: 'inherit', stdout: 'pipe' });
@@ -65,7 +65,7 @@ try {
   assert.equal(rerun.products.length, manifest.products.length);
   for (const product of rerun.products) {
     assert.equal(product.generation.reused, 1);
-    for (const [role, file] of Object.entries(product.files)) {
+    for (const [role, file] of Object.entries<{ path: string }>(product.files)) {
       if (role === 'lineage') continue;
       const bytes = await readFile(join(out, 'runs', replayId, file.path));
       assert.equal(createHash('sha256').update(bytes).digest('hex'), measured.get(product.key + '/' + role));

@@ -52,7 +52,7 @@ export type Project<Compiled extends CompiledWorkflow = CompiledWorkflow> = {
   /** The graph the Studio opens when no other is named. */
   workflow: string;
   maxDocumentBytes: number;
-  supportsCancellation?: boolean;
+  supportsCancellation?: boolean | undefined;
   maxConcurrentBakes?: number;
   /** The editor page with this file embedded: a saved graph, or another document the project's editor opens. */
   author(file: object): string;
@@ -70,6 +70,9 @@ export type Project<Compiled extends CompiledWorkflow = CompiledWorkflow> = {
   previews?: string;
   previewViewer?(): string | Promise<string>;
 };
+
+/** A project whose `compile` answers at once. The adapters are; the Studio also takes one that has to wait. */
+export type DirectProject<Compiled extends CompiledWorkflow> = Omit<Project<Compiled>, 'compile'> & { compile(text: string): Compiled };
 
 export type ProjectAdapter = {
   options?: ParseArgsOptionsConfig;

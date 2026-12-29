@@ -69,7 +69,7 @@ export const geometryKindAccepts: Accepts = (input, output) => input === 'materi
  * `any` admits every geometry, and `mesh` also admits instances. A material has a tag of its own, so it fits no geometry
  * port. The editor's type check therefore applies the producer's rule.
  */
-export function geometryPortType(kind: GeometryKind, direction: 'input' | 'output'): PortType {
+export function geometryPortType(kind: GeometryKind, direction: 'input' | 'output'): Extract<PortType, { kind: 'object' }> {
   if (kind === 'material') return { kind: 'object', properties: { kind: { type: literal('material') } } };
   const accepted: PortType = direction === 'output' ? (kind === 'any' ? { kind: 'any' } : literal(kind))
     : kind === 'any' ? { kind: 'unknown' }

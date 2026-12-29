@@ -82,8 +82,8 @@ export type Sidecar = {
 };
 
 export type PreviewPhase =
-  | { phase: 'building'; group: string; expectedSeconds?: number | null }
-  | { phase: 'running'; group: string }
+  | { phase: 'building'; group: string; family?: string; expectedSeconds?: number | null }
+  | { phase: 'running'; group: string; family?: string }
   | { phase: 'ordinary'; group: string; reason: string };
 export type PreviewResult = { outputs: ProducedOutputs } & (
   | { preview: true; built: boolean; buildSeconds: number; timing: Record<string, number> }

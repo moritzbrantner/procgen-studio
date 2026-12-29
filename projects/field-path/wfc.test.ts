@@ -4,26 +4,28 @@
 import { describe, expect, test } from 'bun:test';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { defaultWeights, familySettings, layoutSettings, nodeTemplates, pieceIds } from './catalog.ts';
-import { kernelRequest, kernelSchema, kernelTileId, outwardEdges, readKernelResponse, WfcFailure } from './wfc.ts';
+import type { SavedFile } from '../../test/graph.ts';
+import { defaultWeights, familySettings, layoutSettings, nodeTemplates, pieceIds, type LayoutSettings } from './catalog.ts';
+import { kernelRequest, kernelSchema, kernelTileId, outwardEdges, readKernelResponse, WfcFailure, type Connection, type Edge, type KernelRequest, type KernelResponse } from './wfc.ts';
 
-const edges = ['north', 'east', 'south', 'west'];
-const opposite = { north: 'south', east: 'west', south: 'north', west: 'east' };
-const piece = id => {
+const edges: Edge[] = ['north', 'east', 'south', 'west'];
+const opposite: Record<Edge, Edge> = { north: 'south', east: 'west', south: 'north', west: 'east' };
+type Ref = { fixture: string; connection: Connection };
+const piece = (id: string) => {
   const code = id.slice(5);
-  const connection = { schema: 'field-path-connection-v1', id, code, ports: Object.fromEntries(edges.map((edge, i) => [edge, code[i] === '1' ? 'path' : 'field'])) };
+  const connection = { schema: 'field-path-connection-v1', id, code, ports: Object.fromEntries(edges.map((edge, i) => [edge, code[i] === '1' ? 'path' : 'field'])) as Connection['ports'] };
   return { id, ref: { fixture: id, connection }, connection };
 };
 const family = pieceIds.map(piece);
-const calls = [];
-const canConnect = (a, b, edge) => {
+const calls: Edge[] = [];
+const canConnect = (a: Ref, b: Ref, edge: Edge) => {
   calls.push(edge);
   return a.connection.ports[edge] === b.connection.ports[opposite[edge]];
 };
 const settings = (overrides = {}) => layoutSettings({ width: 6, height: 5, seed: 7, weights: defaultWeights, pins: [{ x: 2, y: 2, tile: 'path.1111' }],
   maxAttempts: 64, maxPropagationSteps: 1_000_000, ...overrides });
-const fixedAt = (request, x, y) => request.fixed.find(cell => cell.x === x && cell.y === y)?.tiles;
-const ports = id => family[id].connection.ports;
+const fixedAt = (request: KernelRequest, x: number, y: number) => request.fixed.find(cell => cell.x === x && cell.y === y)?.tiles;
+const ports = (id: number) => family[id]!.connection.ports;
 
 describe('kernel request', () => {
   test('stable kernel ids are the pieces\' port bits', () => {
@@ -41,7 +43,7 @@ describe('kernel request', () => {
     expect([request.width, request.height]).toEqual([6, 5]);
     expect(request.seed).toBe('9007199254740991');
     expect(request.limits).toEqual({ maxAttempts: 64, maxPropagationSteps: 1_000_000 });
-    expect(request.tiles).toEqual(pieceIds.map((id, index) => ({ id: index, weight: defaultWeights[id] })));
+    expect(request.tiles).toEqual(pieceIds.map((id, index) => ({ id: index, weight: defaultWeights[id]! })));
   });
 
   test('derives adjacency in all four directions from canConnect, without rotating any piece', () => {
@@ -51,7 +53,7 @@ describe('kernel request', () => {
     expect(calls).toHaveLength(16 * 16 * 4);
     // Every allowed pair agrees on the shared edge; half of all ordered pairs per direction do.
     expect(request.adjacency).toHaveLength(16 * 16 * 4 / 2);
-    const edgeOf = { xPos: 'east', xNeg: 'west', yPos: 'south', yNeg: 'north' };
+    const edgeOf = { xPos: 'east', xNeg: 'west', yPos: 'south', yNeg: 'north' } as const;
     for (const rule of request.adjacency) expect(ports(rule.from)[edgeOf[rule.direction]]).toBe(ports(rule.to)[opposite[edgeOf[rule.direction]]]);
     expect(request.adjacency).toContainEqual({ from: 0b0100, direction: 'xPos', to: 0b0001 });
     expect(request.adjacency).not.toContainEqual({ from: 0b0100, direction: 'xPos', to: 0b0000 });
@@ -101,7 +103,7 @@ describe('kernel request', () => {
     expect(() => kernelRequest(settings({ weights: { 'path.1111': 1 }, pins: [] }), family, canConnect))
       .toThrow('No selected piece keeps the north and west border closed at (0, 0)');
     expect(() => kernelRequest(settings(), family.slice(1), canConnect)).toThrow('has no piece path.0000');
-    const forged = family.map(item => item.id === 'path.0001' ? { ...item, connection: family[2].connection } : item);
+    const forged = family.map(item => item.id === 'path.0001' ? { ...item, connection: family[2]!.connection } : item);
     expect(() => kernelRequest(settings(), forged, canConnect)).toThrow(/inconsistently/);
   });
 });
@@ -109,7 +111,7 @@ describe('kernel request', () => {
 describe('kernel response', () => {
   const request = { width: 3, height: 2, tiles: [{ id: 0, weight: 1 }, { id: 5, weight: 1 }] };
   const stats = { attempts: 1, failedAttempts: 0, observations: 3, propagationSteps: 40, removals: 9 };
-  const answer = body => ({ schema: kernelSchema, ...body });
+  const answer = (body: Omit<KernelResponse, 'schema'>) => ({ schema: kernelSchema, ...body });
 
   test('turns a solved row-major grid into rows of piece ids', () => {
     expect(readKernelResponse(answer({ status: 'solved', width: 3, height: 2, tiles: [0, 5, 0, 5, 0, 5], stats }), request))
@@ -117,16 +119,16 @@ describe('kernel response', () => {
   });
 
   test('reports a contradiction with its cell and never returns a grid', () => {
-    const error = (() => { try { readKernelResponse(answer({ status: 'contradiction', cell: { x: 2, y: 1 }, stats: { ...stats, attempts: 0 } }), request); } catch (e) { return e; } })();
+    const error = (() => { try { readKernelResponse(answer({ status: 'contradiction', cell: { x: 2, y: 1 }, stats: { ...stats, attempts: 0 } }), request); } catch (e) { return e; } })() as WfcFailure;
     expect(error).toBeInstanceOf(WfcFailure);
     expect(error.status).toBe('contradiction');
     expect(error.message).toContain('contradiction at cell (2, 1)');
-    expect(error.response.stats.propagationSteps).toBe(40);
+    expect(error.response.stats!.propagationSteps).toBe(40);
   });
 
   test('reports an exhausted budget as exhausted, not as a proof or a layout', () => {
     for (const by of ['attempts', 'propagationSteps']) {
-      const error = (() => { try { readKernelResponse(answer({ status: 'exhausted', exhaustedBy: by, stats }), request); } catch (e) { return e; } })();
+      const error = (() => { try { readKernelResponse(answer({ status: 'exhausted', exhaustedBy: by, stats }), request); } catch (e) { return e; } })() as WfcFailure;
       expect(error).toBeInstanceOf(WfcFailure);
       expect(error.status).toBe('exhausted');
       expect(error.message).toContain(`exhausted its ${by} budget`);
@@ -151,15 +153,15 @@ describe('kernel response', () => {
 
 describe('settings', () => {
   test('accepts the defaults and the saved workflow', async () => {
-    const saved = JSON.parse(await readFile(join(import.meta.dir, 'workflow.json'), 'utf8'));
+    const saved: SavedFile = JSON.parse(await readFile(join(import.meta.dir, 'workflow.json'), 'utf8'));
     const templates = new Map(nodeTemplates.map(template => [template.kind, template]));
     for (const node of saved.document.nodes) {
-      expect(node.inputs).toEqual(templates.get(node.kind).inputs);
-      expect(node.outputs).toEqual(templates.get(node.kind).outputs);
+      expect(node.inputs).toEqual(templates.get(node.kind)!.inputs);
+      expect(node.outputs).toEqual(templates.get(node.kind)!.outputs);
     }
-    const layout = saved.document.nodes.find(node => node.kind === 'field-path.wfc');
-    expect(layoutSettings(layout.data)).toEqual(layout.data);
-    expect(familySettings(saved.document.nodes.find(node => node.kind === 'field-path.family').data)).toEqual({ variant: 'farm-track' });
+    const layout = saved.document.nodes.find(node => node.kind === 'field-path.wfc')!;
+    expect(layoutSettings(layout.data)).toEqual(layout.data as LayoutSettings);
+    expect(familySettings(saved.document.nodes.find(node => node.kind === 'field-path.family')!.data)).toEqual({ variant: 'farm-track' });
   });
 
   test.each([

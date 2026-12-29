@@ -1,18 +1,18 @@
 import assert from 'node:assert/strict';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-const errors = [];
+const errors: string[] = [];
 page.on('pageerror', e => errors.push(e.message));
 page.setDefaultTimeout(15000);
-const button = name => page.getByRole('button',{name,exact:true});
-const shot = async name => {
+const button = (name: string) => page.getByRole('button',{name,exact:true});
+const shot = async (name: string) => {
   if (process.env.FAMILY_SCREENSHOTS) await page.screenshot({path:join(process.env.FAMILY_SCREENSHOTS,name+'.png')});
 };
 try {
-  await page.goto(pathToFileURL(resolve(process.argv[2])).href);
+  await page.goto(pathToFileURL(resolve(process.argv[2]!)).href);
   for (const seed of [71,92]) {
     await button('Seed '+seed).click();
     await page.getByText('District loaded · Seed '+seed).waitFor();

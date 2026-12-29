@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { PNG } from 'pngjs';
 import { align, compare, inspect } from '../src/inspection/compare';
-import { source, type Source } from '../src/inspection/sources';
+import { source, type Shot, type Source } from '../src/inspection/sources';
 
-const identity = { lane: 'asset', seed: 'oak', size: [1024, 512] };
+const identity: Source['identity'] = { lane: 'asset', seed: 'oak', size: [1024, 512] };
 const shots = [
   { id: 'trunk', camera: [0, 3] },
   { id: 'crown', camera: [2, 5] },
@@ -26,12 +26,12 @@ function image(patch?: number) {
 }
 
 test('aligns by stable id and rejects missing, duplicate, unsafe and moved cameras', () => {
-  expect(align(a, { ...a, shots: [...shots].reverse() })[0][1].id).toBe('trunk');
+  expect(align(a, { ...a, shots: [...shots].reverse() })[0]![1].id).toBe('trunk');
   for (const other of [[], [shots[1]], [shots[0], shots[0]], [shots[0], { id: 'crown', camera: [9, 7] }]])
-    expect(() => align(a, { ...a, shots: other })).toThrow();
+    expect(() => align(a, { ...a, shots: other as Shot[] })).toThrow();
   const bad = { ...a, shots: [{ id: '../bad', camera: 1 }] };
   expect(() => align(bad, bad)).toThrow();
-  for (const change of [{ seed: 'ash' }, { size: [512, 512] }, { lane: 'webgpu' }])
+  for (const change of [{ seed: 'ash' }, { size: [512, 512] as [number, number] }, { lane: 'webgpu' }])
     expect(() => align(a, { ...a, identity: { ...identity, ...change } })).toThrow();
 });
 
@@ -113,7 +113,7 @@ test('native comparison includes the full half-second sequence and verifies pose
     const reference = source(dir);
     expect(reference.shots.length).toBe(69);
     expect(reference.file(reference.shots.at(-1)!)).toBe(join(dir, 'frames/1770.png'));
-    views[0].pose.pitch = 0.1;
+    views[0]!.pose.pitch = 0.1;
     save();
     expect(() => align(reference, source(dir))).toThrow('camera water');
   } finally {

@@ -33,16 +33,16 @@ test('a reusable LOD bake follows graph edits and verifies every packaged level'
       }
       const metrics = await project.metrics(id);
       expect(metrics['Far triangles']).toBe(previous);
-      expect(metrics['Kit bytes']).toBe(manifest.assets.reduce((n, a) => n + a.byteLength, 0));
+      expect(metrics['Kit bytes']).toBe(manifest.assets.reduce((n: number, a: { byteLength: number }) => n + a.byteLength, 0));
       return { id, meshes, far: join(kit, manifest.assets.at(-1).path) };
     }
     const original = await run();
     expect((await run()).meshes).toEqual(original.meshes);
-    Object.assign(graph.document.nodes.find(n => n.id === 'street-path').data, { length: 40, bend: 0 });
+    Object.assign(graph.document.nodes.find((n: { id: string }) => n.id === 'street-path').data, { length: 40, bend: 0 });
     const edited = await run();
     for (const [i, mesh] of edited.meshes.entries()) {
       expect(mesh.width).toBeCloseTo(40, 1);
-      expect(mesh.digest).not.toEqual(original.meshes[i].digest);
+      expect(mesh.digest).not.toEqual(original.meshes[i]!.digest);
     }
     await writeFile(edited.far, 'broken');
     await expect(project.completed(edited.id)).rejects.toThrow('Corrupt geometry run artifact');

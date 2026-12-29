@@ -4,18 +4,19 @@ import { afterAll, beforeAll, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { plan, sources } from './catalog.ts';
-import { countPosesOnMap, digest, readPlan } from './producer.ts';
+import { plan, sources, type Entry } from './catalog.ts';
+import { countPosesOnMap, digest, readPlan, type Grid, type Manifest, type Routes, type WorldRequest } from './producer.ts';
+import type { RunFile } from '../../src/project.ts';
 import { buildPlanViewer } from './viewer.ts';
 
-const [seed, biomes, settlements] = sources;
+const [seed, biomes, settlements] = sources as unknown as [Entry, Entry, Entry];
 const thresholds = { ...biomes.template.data, tundra: { maxTemperature: -0.05 } };
 const request = { version: 1, ...seed.request({ seed: 'a<b' }), ...biomes.request(thresholds), ...settlements.request({ density: 0.5, rules: {} }),
-  ...plan.request({ centreX: 0, centreZ: 0, halfExtent: 60, metresPerPixel: 32 }) };
-const grid = { width: 4, height: 4, origin: [-48, -48], spacing: 32, bounds: { min: [-64, -64], max: [64, 64] } };
+  ...plan.request({ centreX: 0, centreZ: 0, halfExtent: 60, metresPerPixel: 32 }) } as unknown as WorldRequest;
+const grid: Grid & { origin: number[] } = { width: 4, height: 4, origin: [-48, -48], spacing: 32, bounds: { min: [-64, -64], max: [64, 64] } };
 
 /** Only a PNG's header: its size, bit depth and colour type. */
-function png(width, height, depth, colour) {
+function png(width: number, height: number, depth: number, colour: number) {
   const bytes = Buffer.alloc(33);
   bytes.write('\x89PNG\r\n\x1a\n', 0, 'latin1');
   bytes.write('IHDR', 12, 'latin1');
@@ -25,20 +26,20 @@ function png(width, height, depth, colour) {
   bytes[25] = colour;
   return bytes;
 }
-const street = { kind: 'street', width: 3, points: [[90, 0], [95, 10]] };
-const routes = {
+const street: Routes['ways'][number] = { kind: 'street', width: 3, points: [[90, 0], [95, 10]] };
+const routes: Routes = {
   version: 1,
   settlements: [{ kind: 'village', centre: [60, 0], radius: 40 }],
   ways: [{ kind: 'road', width: 4, points: [[-500, 0], [500, 0]] }, street],
   riverRoute: { seconds: 1, stills: [{ name: 'low', frame: 1 }], poses: [{ position: [0, 5, -60] }, { position: [0, 5, 60] }] },
 };
-let directory;
+let directory: string;
 beforeAll(async () => { directory = await mkdtemp(join(tmpdir(), 'procgen-worldgen-')); });
 afterAll(() => rm(directory, { recursive: true, force: true }));
 
 async function read(changed = {}, manifestChanges = {}) {
   const contents = { minimap: png(4, 4, 8, 2), heightfield: png(4, 4, 16, 0), routes: Buffer.from(JSON.stringify(routes)), ...changed };
-  const files = {};
+  const files = {} as Manifest['files'] & Record<string, RunFile>;
   for (const [key, bytes] of Object.entries(contents)) {
     const path = key + (key === 'routes' ? '.json' : '.png');
     await writeFile(join(directory, path), bytes);
@@ -47,7 +48,7 @@ async function read(changed = {}, manifestChanges = {}) {
   Object.assign(files.heightfield, { minMetres: -1.25, maxMetres: 30 });
   return readPlan(directory, request, { version: 1, request, grid, worldgen: { commit: 'c'.repeat(40) }, files, ...manifestChanges });
 }
-const withRoutes = change => {
+const withRoutes = (change: (copy: Routes) => void) => {
   const copy = structuredClone(routes);
   change(copy);
   return { routes: Buffer.from(JSON.stringify(copy)) };
@@ -79,11 +80,11 @@ test('files that fit the request are accepted, and a wrong image or manifest is 
 });
 
 test('a road may cross the edge, but a way off the map is refused, and a flight that leaves the map is counted', async () => {
-  await expect(read(withRoutes(copy => { copy.ways[0].points = [[100, 0], [500, 0]]; }))).rejects.toThrow('Way 0 (road) is off the map');
+  await expect(read(withRoutes(copy => { copy.ways[0]!.points = [[100, 0], [500, 0]]; }))).rejects.toThrow('Way 0 (road) is off the map');
   await expect(read(withRoutes(copy => { copy.settlements = []; }))).rejects.toThrow('Way 1 (street) is off the map');
-  await expect(read(withRoutes(copy => { copy.ways[0].points = [[0, 0], [null, 0]]; }))).rejects.toThrow('not a line');
+  await expect(read(withRoutes(copy => { copy.ways[0]!.points = [[0, 0], [null as unknown as number, 0]]; }))).rejects.toThrow('not a line');
   expect(countPosesOnMap(routes, grid.bounds)).toBe(2);
-  const { routes: left } = await read(withRoutes(copy => { copy.riverRoute.poses[1].position = [0, 5, 70]; }));
+  const { routes: left } = await read(withRoutes(copy => { copy.riverRoute.poses[1]!.position = [0, 5, 70]; }));
   expect(countPosesOnMap(left, grid.bounds)).toBe(1);
 });
 

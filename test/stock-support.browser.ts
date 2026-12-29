@@ -1,38 +1,42 @@
 import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const {chromium} = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+import type {Mesh,Object3D} from 'three';
+import type {Devtools} from './devtools.ts';
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const browser = await chromium.launch({args:['--enable-unsafe-swiftshader']});
 const page = await browser.newPage({viewport:{width:1460,height:950}});
 page.setDefaultTimeout(10000);
-const errors=[];
+/** The scene three.js announces, for this test to read the figure's face and bones. */
+declare const window: Window & {__THREE_DEVTOOLS__:Devtools; scene:Object3D};
+const errors: string[] = [];
 page.on('pageerror',error=>errors.push(error.message));
-const button = name=>page.getByRole('button',{name,exact:true});
+const button = (name: string) =>page.getByRole('button',{name,exact:true});
 const clip = page.getByLabel('Animation clip');
 const time = page.getByLabel('Time in seconds');
-async function shot(name){
+async function shot(name: string){
   if (process.env.FAMILY_SCREENSHOTS) {
     await page.screenshot({path:join(process.env.FAMILY_SCREENSHOTS,name+'.png')});
   }
 }
 try {
   await page.addInitScript(()=>{
-    window.__THREE_DEVTOOLS__=new EventTarget();
+    window.__THREE_DEVTOOLS__=new EventTarget() as unknown as Devtools;
     window.__THREE_DEVTOOLS__.addEventListener('observe',({detail})=>{
       if (detail.isScene) window.scene ??= detail;
     });
   });
   const facialPose=()=>page.evaluate(()=>{
-    const channels={};
-    window.scene.traverse(n=>{
+    const channels: Record<string,number>={};
+    window.scene.traverse((n: Object3D & Partial<Pick<Mesh,'morphTargetDictionary'|'morphTargetInfluences'>>)=>{
       for(const [key,index] of Object.entries(n.morphTargetDictionary??{})) {
-        channels[key]=n.morphTargetInfluences[index];
+        channels[key]=n.morphTargetInfluences![index]!;
       }
     });
-    const bone=name=>window.scene.getObjectByName(name).quaternion.toArray();
+    const bone=(name: string)=>window.scene.getObjectByName(name)!.quaternion.toArray();
     return {channels,head:bone('Head'),chest:bone('spine_03'),finger:bone('index_02_l')};
   });
-  await page.goto(pathToFileURL(resolve(process.argv[2])).href);
+  await page.goto(pathToFileURL(resolve(process.argv[2]!)).href);
   for (const actor of ['Canal watch','Locksmith']) {
     await button(actor).click();
     await page.getByText('Ready · '+actor+' · lod0').waitFor();
@@ -46,7 +50,7 @@ try {
     await page.getByLabel('Alternate sides').check();
     const glance=await facialPose();
     assert.equal(glance.channels.Blink,1);
-    for(const key of ['head','chest','finger']) assert.notDeepEqual(glance[key],beforeLook[key]);
+    for(const key of ['head','chest','finger'] as const) assert.notDeepEqual(glance[key],beforeLook[key]);
     await page.getByLabel('Gaze angle').fill('180');
     assert.deepEqual((await facialPose()).head,beforeLook.head);
     await page.getByLabel('Gaze angle').fill('28');
@@ -93,7 +97,7 @@ try {
       await shot('hammer');
       const use = page.getByLabel('Use furniture');
       const ownership = page.locator('.station output');
-      const check = async text=>page.locator('.station output').filter({hasText:text}).waitFor();
+      const check = async (text: string)=>page.locator('.station output').filter({hasText:text}).waitFor();
       await use.check();
       await check('Table owns tool · 0.0 cm');
       await gestures.check();
@@ -119,7 +123,7 @@ try {
       await check('Seated');
       await page.getByLabel('Furniture offset in cm').press('End');
       await check('out of reach');
-      const seek = async t=>{await time.fill(String(t)); await time.press('Enter');};
+      const seek = async (t: number)=>{await time.fill(String(t)); await time.press('Enter');};
       await page.getByLabel('Walk in, sit and leave').check();
       await seek(3);
       await check('out of reach');

@@ -26,7 +26,7 @@ test('the loading page names the size and leaves no placeholder', async () => {
   expect(page).toContain('(44 MB)');
   expect(page).toContain("fetch('greyhaven-r077.html')");
   expect(page).not.toContain('{{');
-  const frame = JSON.parse(/id="scene-frame">(.*?)<\/script>/.exec(page)[1]);
+  const frame = JSON.parse(/id="scene-frame">(.*?)<\/script>/.exec(page)![1]!);
   expect(frame.body).toContain('← Procgen Studio');
   expect(() => renderLoader('{{unknown}}', 'r077', { bytes: 1, transfer: 1 })).toThrow('unknown');
 });

@@ -9,15 +9,19 @@ import {
   geometryPortType, graphFromList, groupKind, groupRequest, isGeometryPort, libraryKey, outputStem, replaceGeometryNode, reviewGeometryDocument, socketKey, starterKind,
   untypedGeometryType, upgradeGeometryDocument,
 } from './catalog.ts';
+import type { GeometryKind, Listing, Socket } from './contract.ts';
+import type { PartList } from './family-document.ts';
+import type { WorkflowDocument } from '../../src/project.ts';
+import type { SavedFile, SavedGraph, SavedNode } from '../../test/graph.ts';
 
 const listing = await Bun.file(new URL('./listing-fixture.json', import.meta.url)).json();
-const saved = await Bun.file(new URL('./workflow.json', import.meta.url)).json();
-const untyped = await Bun.file(new URL('./fixtures/untyped.workflow.json', import.meta.url)).json();
+const saved: SavedFile = await Bun.file(new URL('./workflow.json', import.meta.url)).json();
+const untyped: SavedFile = await Bun.file(new URL('./fixtures/untyped.workflow.json', import.meta.url)).json();
 const catalog = createGeometryCatalog(listing);
-const template = kind => catalog.templates.find(item => item.kind === kind);
+const template = (kind: string) => catalog.templates.find(item => item.kind === kind)!;
 const curveToMesh = groupKind('Curve to Mesh');
-const changed = edit => { const copy = structuredClone(listing); edit(copy); return createGeometryCatalog(copy); };
-const group = (copy, name) => copy.groups.find(item => item.name === name);
+const changed = (edit: (copy: Listing) => unknown) => { const copy = structuredClone(listing); edit(copy); return createGeometryCatalog(copy); };
+const group = (copy: Listing, name: string) => copy.groups.find(item => item.name === name)!;
 const groupNames = ['Scatter on Surface', 'Curve to Mesh', 'Boolean Cut', 'Spiral', 'Points to Curve', 'Instance on Points', 'Street Path', 'Street Sweep'];
 
 test('every supported library group becomes a palette template with typed ports and inspector fields', () => {
@@ -43,7 +47,7 @@ test('every supported library group becomes a palette template with typed ports 
   expect(tube.inspectorFields.map(field => [field.path, field.kind, field.defaultValue, field.min, field.max])).toEqual([
     ['radius', 'number', 0.1, 0.001, 100], ['resolution', 'number', 8, 3, 256], ['fill_caps', 'boolean', false, undefined, undefined],
   ]);
-  expect(tube.inspectorFields[0].description).toContain('Tube radius in metres.');
+  expect(tube.inspectorFields[0]!.description).toContain('Tube radius in metres.');
   expect(tube.data).toEqual({ [libraryKey]: { ...catalog.library, digest: group(listing, 'Curve to Mesh').digest }, radius: 0.1, resolution: 8, fill_caps: false });
   const scatter = template(groupKind('Scatter on Surface'));
   expect(scatter.inputs.filter(isGeometryPort).map(port => port.id)).toEqual(['surface', 'instance']);
@@ -58,12 +62,12 @@ test('port types connect geometry to geometry and values to values only', () => 
   const ports = catalog.templates.flatMap(item => [...item.inputs, ...item.outputs]);
   const geometry = ports.filter(isGeometryPort);
   expect(geometry.length).toBeGreaterThan(0);
-  expect(geometry.every(port => port.badge.startsWith('geometry · '))).toBe(true);
-  expect(ports.filter(port => !isGeometryPort(port)).every(port => port.type.kind !== 'object' && !port.badge.startsWith('geometry'))).toBe(true);
-  expect(template('geometry.value.float').outputs[0].type).toEqual({ kind: 'number' });
-  expect(template('geometry.value.vector').outputs[0].type).toEqual({ kind: 'array', element: { kind: 'number' } });
+  expect(geometry.every(port => port.badge!.startsWith('geometry · '))).toBe(true);
+  expect(ports.filter(port => !isGeometryPort(port)).every(port => port.type.kind !== 'object' && !port.badge!.startsWith('geometry'))).toBe(true);
+  expect(template('geometry.value.float').outputs[0]!.type).toEqual({ kind: 'number' });
+  expect(template('geometry.value.vector').outputs[0]!.type).toEqual({ kind: 'array', element: { kind: 'number' } });
   expect(template(starterKind).outputs[0]).toMatchObject({ type: geometryPortType('any', 'output'), badge: 'geometry · any' });
-  expect(template(starterKind).inspectorFields[0].options.map(option => option.value)).toEqual(['arch-curve', 'cutter-block']);
+  expect(template(starterKind).inspectorFields[0]!.options!.map(option => option.value)).toEqual(['arch-curve', 'cutter-block']);
 });
 
 test('geometry ports are typed by the kind each socket declares, and the badge shows it', () => {
@@ -81,20 +85,20 @@ test('geometry ports are typed by the kind each socket declares, and the badge s
     'Instance on Points': ['Points ← geometry · points', 'Instance ← geometry · mesh', 'Instances → geometry · instances', 'Mesh → geometry · mesh'],
   });
   // An output carries its kind; an input admits exactly the output kinds the producer's rule accepts.
-  expect(geometryPortType('curve', 'output').properties.geometryKind.type).toEqual({ kind: 'literal', value: 'curve' });
-  expect(geometryPortType('any', 'output').properties.geometryKind.type).toEqual({ kind: 'any' });
-  expect(geometryPortType('mesh', 'input').properties.geometryKind.type).toEqual({ kind: 'union', types: [
+  expect(geometryPortType('curve', 'output').properties!.geometryKind!.type).toEqual({ kind: 'literal', value: 'curve' });
+  expect(geometryPortType('any', 'output').properties!.geometryKind!.type).toEqual({ kind: 'any' });
+  expect(geometryPortType('mesh', 'input').properties!.geometryKind!.type).toEqual({ kind: 'union', types: [
     { kind: 'literal', value: 'mesh' }, { kind: 'literal', value: 'instances' }] });
-  expect(geometryPortType('points', 'input').properties.geometryKind.type).toEqual({ kind: 'union', types: [{ kind: 'literal', value: 'points' }] });
-  expect(geometryPortType('any', 'input').properties.geometryKind.type).toEqual({ kind: 'unknown' });
+  expect(geometryPortType('points', 'input').properties!.geometryKind!.type).toEqual({ kind: 'union', types: [{ kind: 'literal', value: 'points' }] });
+  expect(geometryPortType('any', 'input').properties!.geometryKind!.type).toEqual({ kind: 'unknown' });
   // A material's tag is not geometry's, so it fits a material port and no geometry port, `any` included.
   expect(geometryPortType('material', 'input')).toEqual({ kind: 'object', properties: { kind: { type: { kind: 'literal', value: 'material' } } } });
   expect(geometryPortType('material', 'output')).toEqual(geometryPortType('material', 'input'));
-  const tag = kind => geometryPortType(kind, 'output').properties.kind.type.value;
-  const admitted = (input, output) => {
+  const tag = (kind: GeometryKind) => (geometryPortType(kind, 'output').properties!.kind!.type as { value: unknown }).value;
+  const admitted = (input: GeometryKind, output: GeometryKind) => {
     if (tag(input) !== tag(output)) return false;
     if (input === 'material') return true;
-    const type = geometryPortType(input, 'input').properties.geometryKind.type;
+    const type = geometryPortType(input, 'input').properties!.geometryKind!.type as { kind: string; types: { value: unknown }[] };
     return type.kind === 'unknown' || output === 'any' || type.types.some(item => item.value === output);
   };
   for (const input of geometryKinds) for (const output of geometryKinds) expect([input, output, admitted(input, output)]).toEqual([input, output, geometryKindAccepts(input, output)]);
@@ -109,16 +113,16 @@ test('geometry ports are typed by the kind each socket declares, and the badge s
 
 test('a socket without a kind (a listing from before kinds) is any; an unknown kind keeps the group out of the palette', () => {
   const older = changed(copy => { for (const item of copy.groups) for (const socket of [...item.inputs, ...item.outputs]) delete socket.geometryKind; });
-  const tube = older.templates.find(item => item.kind === curveToMesh);
+  const tube = older.templates.find(item => item.kind === curveToMesh)!;
   expect(tube.inputs[0]).toMatchObject({ badge: 'geometry · any', type: geometryPortType('any', 'input') });
   expect(tube.outputs[0]).toMatchObject({ badge: 'geometry · any', type: geometryPortType('any', 'output') });
-  const odd = changed(copy => { group(copy, 'Spiral').outputs[0].geometryKind = 'volume'; });
+  const odd = changed(copy => { (group(copy, 'Spiral').outputs[0] as { geometryKind?: string | null }).geometryKind = 'volume'; });
   expect(odd.unsupported).toEqual([{ name: 'Spiral', kind: 'geometry-nodes.group.spiral', diagnostics: ['output socket \'Curve\' has unknown geometry kind "volume"'] }]);
 });
 
 test('connections are checked by kind, starter geometry by the kind of the file it chose', () => {
   expect(geometryConnectionErrors(saved.document, catalog)).toEqual([]);
-  const wire = (document, from, fromPort, to, toPort) => {
+  const wire = (document: SavedGraph, from: string, fromPort: string, to: string, toPort: string) => {
     const copy = structuredClone(document);
     copy.edges = copy.edges.filter(edge => !(edge.targetNodeId === to && edge.targetPortId === toPort));
     copy.edges.push({ id: 'wrong', sourceNodeId: from, sourcePortId: fromPort, targetNodeId: to, targetPortId: toPort });
@@ -136,7 +140,7 @@ test('connections are checked by kind, starter geometry by the kind of the file 
   ]);
   // Instances into a mesh input are accepted; the rule can be the producer's own.
   expect(geometryConnectionErrors(wire(saved.document, 'blocks', 'instances', 'cut', 'cutter'), catalog)).toEqual([]);
-  const calls = [];
+  const calls: string[] = [];
   geometryConnectionErrors(saved.document, catalog, (input, output) => { calls.push(`${output}→${input}`); return true; });
   expect(calls).toEqual(['curve→curve', 'mesh→mesh', 'mesh→mesh', 'mesh→mesh', 'points→points', 'mesh→mesh']);
 });
@@ -157,10 +161,10 @@ test('a graph saved before geometry ports had kinds is typed from the library wi
     "Scatter on Surface (scatter): saved before geometry ports had kinds; its geometry ports now take the library's kinds: input 'Surface' is mesh, input 'Instance' is mesh, output 'Points' is points, output 'Instances' is instances. Save the graph to keep them.",
   ]);
   for (const node of document.nodes) {
-    const now = structuredClone(template(node.kind));
+    const now = structuredClone(template(node.kind!));
     // Typing geometry ports must preserve the older graph's value-port help.
     if (node.id === 'scatter') {
-      const seed = now.inputs.find(port => port.id === 'seed');
+      const seed = now.inputs.find(port => port.id === 'seed')!;
       expect(seed.description).toBe('The seed: another seed places the points elsewhere.');
       seed.description = 'Random seed: another seed places the points elsewhere.';
     }
@@ -176,9 +180,9 @@ test('a graph saved before geometry ports had kinds is typed from the library wi
   expect(upgradeGeometryDocument(saved.document, catalog)).toEqual({ document: saved.document, notices: [] });
   expect(upgradeGeometryDocument(saved.document, catalog).document).toBe(saved.document);
   // An untyped port whose socket was retyped to a value, or removed, is left for the review to report.
-  const retyped = changed(copy => { const tube = group(copy, 'Curve to Mesh'); tube.inputs[0] = { ...tube.inputs[0], type: 'FLOAT', geometryKind: null, default: 0 }; });
+  const retyped = changed(copy => { const tube = group(copy, 'Curve to Mesh'); tube.inputs[0] = { ...tube.inputs[0]!, type: 'FLOAT', geometryKind: null, default: 0 }; });
   const kept = upgradeGeometryDocument(untyped.document, retyped).document;
-  expect(kept.nodes.find(node => node.id === 'tube').inputs[0].badge).toBe('geometry');
+  expect(kept.nodes.find(node => node.id === 'tube')!.inputs![0]!.badge).toBe('geometry');
   expect(reviewGeometryDocument(kept, retyped).errors[0]).toContain("input 'Curve' changed from geometry to float");
 });
 
@@ -213,7 +217,7 @@ test('a group with an unsupported socket stays out of the palette and is reporte
   ]);
   expect(catalogNotices(wider)[0]).toBe("Not in the palette: the library group 'Paint' cannot run in Studio: Paint: input socket 'Finish' has unsupported type OBJECT; input socket 'Finish' has unsupported type OBJECT.");
   // A saved graph that uses a group which became unsupported is refused with the diagnostic and its values.
-  const document = { nodes: [{ id: 'paint', kind: 'geometry-nodes.group.paint', label: 'Paint', data: { [libraryKey]: wider.library, gloss: 0.4 } }], edges: [] };
+  const document = { nodes: [{ id: 'paint', kind: 'geometry-nodes.group.paint', label: 'Paint', data: { [libraryKey]: wider.library, gloss: 0.4 } }], edges: [] } as unknown as WorkflowDocument;
   expect(reviewGeometryDocument(document, wider).errors).toEqual([
     "Paint (paint): the library group can no longer run in Studio: Paint: input socket 'Finish' has unsupported type OBJECT; input socket 'Finish' has unsupported type OBJECT. Its saved settings are kept in the file: gloss = 0.4.",
   ]);
@@ -236,10 +240,10 @@ test('the committed starter workflow matches the library interfaces it was saved
 test('drift: an added, removed or retyped socket, a removed group and a changed library digest are reported, values kept', () => {
   const drifted = changed(copy => {
     const tube = group(copy, 'Curve to Mesh');
-    tube.inputs.push({ name: 'Twist', identifier: 'Socket_9', type: 'FLOAT', description: 'Twist.', default: 0, min: null, max: null, subtype: null, supported: true });
+    tube.inputs.push({ name: 'Twist', identifier: 'Socket_9', type: 'FLOAT', description: 'Twist.', default: 0, min: null, max: null, subtype: null, supported: true } as Socket);
     const cut = group(copy, 'Boolean Cut');
     cut.inputs = cut.inputs.filter(socket => socket.name !== 'Hole Tolerant');
-    group(copy, 'Scatter on Surface').inputs.find(socket => socket.name === 'Seed').type = 'FLOAT';
+    group(copy, 'Scatter on Surface').inputs.find(socket => socket.name === 'Seed')!.type = 'FLOAT';
     copy.library.sha256 = 'b'.repeat(64);
     for (const item of copy.groups) item.digest = 'b'.repeat(64);
   });
@@ -250,7 +254,7 @@ test('drift: an added, removed or retyped socket, a removed group and a changed 
     "Scatter on Surface (scatter): the library group's interface changed since this graph was saved: input 'Seed' changed from integer to float (saved value 3 kept in the file). Replace the node from the palette and re-enter the values you want to keep.",
   ]);
   expect(notices).toHaveLength(5);
-  expect(notices[1]).toBe(`Curve to Mesh (tube): saved against asset-tooling.geometry-nodes v1 (${group(listing, 'Curve to Mesh').digest.slice(0, 12)}); the library is now asset-tooling.geometry-nodes v1 (bbbbbbbbbbbb).`);
+  expect(notices[1]).toBe(`Curve to Mesh (tube): saved against asset-tooling.geometry-nodes v1 (${group(listing, 'Curve to Mesh').digest!.slice(0, 12)}); the library is now asset-tooling.geometry-nodes v1 (bbbbbbbbbbbb).`);
 
   // Another group joined the library: its digest changed, but none of this graph's groups did.
   const grown = changed(copy => { copy.library.sha256 = 'c'.repeat(64); });
@@ -270,23 +274,23 @@ test('drift: an added, removed or retyped socket, a removed group and a changed 
   // A group removed from the library, and a renamed output.
   const removed = reviewGeometryDocument(saved.document, changed(copy => { copy.groups = copy.groups.filter(item => item.name !== 'Curve to Mesh'); }));
   expect(removed.errors).toEqual(['Curve to Mesh (tube): the Geometry Nodes library no longer has this group. Its saved settings are kept in the file: radius = 0.25, resolution = 16, fill_caps = true.']);
-  const renamed = reviewGeometryDocument(saved.document, changed(copy => { group(copy, 'Boolean Cut').outputs[0].name = 'Result'; }));
+  const renamed = reviewGeometryDocument(saved.document, changed(copy => { group(copy, 'Boolean Cut').outputs[0]!.name = 'Result'; }));
   expect(renamed.errors[0]).toContain("output 'Mesh' (geometry · mesh) was removed; output 'Result' (geometry · mesh) was added");
   // A socket whose declared kind changes is an interface change.
-  const rekinded = reviewGeometryDocument(saved.document, changed(copy => { group(copy, 'Curve to Mesh').inputs[0].geometryKind = 'any'; }));
+  const rekinded = reviewGeometryDocument(saved.document, changed(copy => { group(copy, 'Curve to Mesh').inputs[0]!.geometryKind = 'any'; }));
   expect(rekinded.errors).toEqual([expect.stringContaining("Curve to Mesh (tube): the library group's interface changed since this graph was saved: input 'Curve' changed from geometry · curve to geometry · any")]);
 
   // A setting without a socket is reported, not dropped.
   const extra = structuredClone(saved.document);
-  extra.nodes.find(node => node.id === 'tube').data.taper = 0.5;
+  extra.nodes.find(node => node.id === 'tube')!.data.taper = 0.5;
   expect(reviewGeometryDocument(extra, catalog).errors).toEqual([expect.stringContaining('the setting taper = 0.5 has no input socket')]);
   // The review never changes the document.
-  expect(extra.nodes.find(node => node.id === 'tube').data.taper).toBe(0.5);
+  expect(extra.nodes.find(node => node.id === 'tube')!.data.taper).toBe(0.5);
 });
 
 test('builds the producer request from settings, connected values and connected geometry', () => {
-  const scatter = catalog.groups.find(item => item.name === 'Scatter on Surface');
-  const node = saved.document.nodes.find(item => item.id === 'scatter');
+  const scatter = catalog.groups.find(item => item.name === 'Scatter on Surface')!;
+  const node = saved.document.nodes.find(item => item.id === 'scatter')!;
   expect(groupRequest(scatter, node, { surface: { kind: 'geometry', glb: 'outputs/cut.glb', sidecar: 'outputs/cut.geometry.json' } }, '5.3.0')).toEqual({
     schemaVersion: 1, group: 'Scatter on Surface', blenderVersion: '5.3.0',
     values: { Density: 10, Seed: 3, 'Instance Scale': 1, 'Align to Normal': true },
@@ -316,21 +320,21 @@ test('the editor catalog source carries the templates and the review', async () 
     expect(module.upgradeDocument(saved.document)).toBe(saved.document);
     // The editor upgrades an untyped graph, then its review shows the upgrade's notices and no interface change.
     const upgraded = module.upgradeDocument(untyped.document);
-    const shown = module.reviewDocument(upgraded);
+    const shown: string[] = module.reviewDocument(upgraded);
     expect(shown.filter(message => message.includes('interface changed'))).toEqual([]);
     expect(shown.filter(message => message.includes('saved before geometry ports had kinds'))).toHaveLength(5);
     expect(shown.filter(message => message.includes("The group's interface is unchanged"))).toHaveLength(3);
     // The review reports a connection whose kinds do not fit.
     const wrong = structuredClone(saved.document);
-    wrong.edges.find(edge => edge.id === 'spiral-tube').sourceNodeId = 'cutter';
-    wrong.edges.find(edge => edge.id === 'spiral-tube').sourcePortId = 'geometry';
+    wrong.edges.find(edge => edge.id === 'spiral-tube')!.sourceNodeId = 'cutter';
+    wrong.edges.find(edge => edge.id === 'spiral-tube')!.sourcePortId = 'geometry';
     expect(module.reviewDocument(wrong)).toEqual([expect.stringContaining('Incompatible geometry connection: Cutter block (cutter)')]);
   } finally { await Bun.file(path).delete(); }
 });
 
 test('nested Blender blocks are neither palette actions nor authoring errors', () => {
   const withBlock = changed(copy => copy.groups.push({
-    ...copy.groups[0], role: 'block', name: 'Seeded Value', supported: false, diagnostics: ['internal block'],
+    ...copy.groups[0]!, role: 'block', name: 'Seeded Value', supported: false, diagnostics: ['internal block'],
   }));
   expect(withBlock.templates).toEqual(catalog.templates);
   expect(catalogNotices(withBlock)).toEqual([]);
@@ -341,13 +345,13 @@ test('the producer\'s mesh operations have their own palette section and take me
   const mixed = changed(copy => copy.groups.push(...operations));
   const templates = mixed.templates.filter(item => item.category === 'Mesh operations');
   expect(templates.map(item => item.label)).toEqual(['Simplify Mesh', 'Bake Maps', 'Bake Rock Surface', 'Levels of Detail', 'Check Levels', 'Collision Mesh']);
-  expect(templates[1].inputs.filter(isGeometryPort).map(port => port.id)).toEqual(['detailed', 'mesh']);
-  expect(templates[0].inspectorFields.find(field => field.path === 'triangles')).toMatchObject({ kind: 'number', integer: true, defaultValue: 2000, min: 16, max: 200000 });
+  expect(templates[1]!.inputs.filter(isGeometryPort).map(port => port.id)).toEqual(['detailed', 'mesh']);
+  expect(templates[0]!.inspectorFields.find(field => field.path === 'triangles')).toMatchObject({ kind: 'number', integer: true, defaultValue: 2000, min: 16, max: 200000 });
   // The groups keep their section, and an unknown family falls back to it.
-  expect(mixed.templates.find(item => item.kind === curveToMesh).category).toBe('Geometry Nodes library');
-  expect(changed(copy => copy.groups.push({ ...operations[0], family: 'toString' })).templates.find(item => item.label === 'Simplify Mesh').category).toBe('Geometry Nodes library');
-  const node = (id, name) => ({ id, label: name, ...structuredClone(mixed.templates.find(item => item.kind === groupKind(name))) });
-  const wire = (from, port) => ({ nodes: [{ ...node('a', from), id: 'a' }, { ...node('b', 'Simplify Mesh'), id: 'b' }],
+  expect(mixed.templates.find(item => item.kind === curveToMesh)!.category).toBe('Geometry Nodes library');
+  expect(changed(copy => copy.groups.push({ ...operations[0], family: 'toString' })).templates.find(item => item.label === 'Simplify Mesh')!.category).toBe('Geometry Nodes library');
+  const node = (id: string, name: string) => ({ id, label: name, ...structuredClone(mixed.templates.find(item => item.kind === groupKind(name)) as object) }) as SavedNode;
+  const wire = (from: string, port: string) => ({ nodes: [{ ...node('a', from), id: 'a' }, { ...node('b', 'Simplify Mesh'), id: 'b' }],
     edges: [{ id: 'e', sourceNodeId: 'a', sourcePortId: port, targetNodeId: 'b', targetPortId: 'mesh' }] });
   expect(geometryConnectionErrors(wire('Curve to Mesh', 'mesh'), mixed)).toEqual([]);
   expect(geometryConnectionErrors(wire('Spiral', 'curve'), mixed)).toHaveLength(1);
@@ -359,15 +363,15 @@ test('material groups are in the palette, and a material reaches a mesh only thr
   const mixed = changed(copy => copy.groups.push(...materials));
   expect(mixed.unsupported).toEqual([]);
   expect(mixed.templates.filter(item => item.category === 'Materials').map(item => item.label)).toEqual(['Stone Material', 'Wood Material', 'Plaster Material', 'Set Material']);
-  const of = name => mixed.templates.find(item => item.kind === groupKind(name));
+  const of = (name: string) => mixed.templates.find(item => item.kind === groupKind(name))!;
   expect(of('Stone Material').outputs).toEqual([expect.objectContaining({ id: 'material', badge: 'shader · material', type: geometryPortType('material', 'output') })]);
   expect(of('Stone Material').inspectorFields.map(field => field.path)).toEqual(['color', 'roughness', 'size', 'cracks', 'relief', 'seed']);
   // The material is no setting, and unlike a mesh it is needed.
   expect(of('Set Material').inspectorFields).toEqual([]);
   expect(of('Set Material').inputs.map(port => [port.id, port.badge, port.optional === true])).toEqual([['mesh', 'geometry · mesh', true], ['material', 'shader · material', false]]);
 
-  const node = (id, name) => ({ ...structuredClone(of(name)), id });
-  const wire = (from, port, to, target) => geometryConnectionErrors({ nodes: [node('a', from), node('b', to)],
+  const node = (id: string, name: string) => ({ ...structuredClone(of(name) as object), id }) as SavedNode;
+  const wire = (from: string, port: string, to: string, target: string) => geometryConnectionErrors({ nodes: [node('a', from), node('b', to)],
     edges: [{ id: 'e', sourceNodeId: 'a', sourcePortId: port, targetNodeId: 'b', targetPortId: target }] }, mixed);
   expect(wire('Wood Material', 'material', 'Set Material', 'material')).toEqual([]);
   expect(wire('Set Material', 'mesh', 'Boolean Cut', 'mesh')).toEqual([]);
@@ -378,7 +382,7 @@ test('material groups are in the palette, and a material reaches a mesh only thr
     'Incompatible geometry connection: Curve to Mesh (a) → Mesh (geometry · mesh) cannot feed Set Material (b) → Material (shader · material), which takes a material.',
   ]);
 
-  const set = mixed.groups.find(item => item.name === 'Set Material');
+  const set = mixed.groups.find(item => item.name === 'Set Material')!;
   const mesh = { kind: 'geometry', glb: 'outputs/mesh.glb' }, material = { kind: 'material', glb: 'outputs/stone.glb', sidecar: 'outputs/stone.geometry.json' };
   expect(groupRequest(set, node('dress', 'Set Material'), { mesh, material })).toEqual({
     schemaVersion: 1, group: 'Set Material', values: {},
@@ -388,9 +392,9 @@ test('material groups are in the palette, and a material reaches a mesh only thr
   expect(() => groupRequest(set, node('dress', 'Set Material'), { material: mesh })).toThrow("input 'Material' expects a material");
 
   // The saved graph with a material keeps its ports, and another material takes the first one's place and connection.
-  const { document } = await Bun.file(new URL('./material-cliffs.workflow.json', import.meta.url)).json();
+  const { document }: SavedFile = await Bun.file(new URL('./material-cliffs.workflow.json', import.meta.url)).json();
   for (const id of ['stone', 'dressed']) {
-    const saved = document.nodes.find(item => item.id === id), now = mixed.templates.find(item => item.kind === saved.kind);
+    const saved = document.nodes.find(item => item.id === id)!, now = mixed.templates.find(item => item.kind === saved.kind)!;
     expect([saved.inputs, saved.outputs]).toEqual([now.inputs, now.outputs]);
   }
   const pair = { nodes: document.nodes.filter(item => ['stone', 'dressed'].includes(item.id)), edges: document.edges.filter(edge => edge.sourceNodeId === 'stone') };
@@ -402,10 +406,10 @@ test('material groups are in the palette, and a material reaches a mesh only thr
 test('a saved node changes over to another group as the palette adds it, with its place and connections', () => {
   const streetPath = groupKind('Street Path');
   const before = structuredClone(saved.document);
-  const spiral = saved.document.nodes.find(node => node.id === 'spiral');
+  const spiral = saved.document.nodes.find(node => node.id === 'spiral')!;
   const replaced = replaceGeometryNode(saved.document, catalog, 'spiral', streetPath, { settings: { length: 12 }, id: 'path' });
   expect(saved.document).toEqual(before);
-  const path = replaced.nodes.find(node => node.id === 'path');
+  const path = replaced.nodes.find(node => node.id === 'path')!;
   // Today's ports and library record, the named setting over the group's defaults, and the old node's place and order.
   expect(replaced.nodes.map(node => node.id)).toEqual(saved.document.nodes.map(node => node.id === 'spiral' ? 'path' : node.id));
   expect(Object.keys(path)).toEqual(Object.keys(spiral));
@@ -420,25 +424,25 @@ test('a saved node changes over to another group as the palette adds it, with it
   expect(geometryConnectionErrors(replaced, catalog)).toEqual([]);
   // A label the author chose stays; a new one can be given.
   const named = structuredClone(saved.document);
-  named.nodes.find(node => node.id === 'spiral').label = 'Stair rail';
-  expect(replaceGeometryNode(named, catalog, 'spiral', streetPath).nodes.find(node => node.id === 'spiral').label).toBe('Stair rail');
-  expect(replaceGeometryNode(named, catalog, 'spiral', streetPath, { label: 'Lane' }).nodes.find(node => node.id === 'spiral').label).toBe('Lane');
+  named.nodes.find(node => node.id === 'spiral')!.label = 'Stair rail';
+  expect(replaceGeometryNode(named, catalog, 'spiral', streetPath).nodes.find(node => node.id === 'spiral')!.label).toBe('Stair rail');
+  expect(replaceGeometryNode(named, catalog, 'spiral', streetPath, { label: 'Lane' }).nodes.find(node => node.id === 'spiral')!.label).toBe('Lane');
 
   // The same group again takes today's library record and keeps every setting: how a graph follows a library change.
   const stale = structuredClone(saved.document);
-  const tube = stale.nodes.find(node => node.id === 'tube');
+  const tube = stale.nodes.find(node => node.id === 'tube')!;
   tube.data = { ...tube.data, [libraryKey]: { ...tube.data[libraryKey], digest: 'f'.repeat(64) }, radius: 0.4 };
   expect(reviewGeometryDocument(stale, catalog).notices.some(notice => notice.includes('(tube)'))).toBe(true);
   const refreshed = replaceGeometryNode(stale, catalog, 'tube', curveToMesh, { keep: true, settings: { resolution: 8 } });
-  expect(refreshed.nodes.find(node => node.id === 'tube').data).toEqual({ ...template(curveToMesh).data, radius: 0.4, resolution: 8, fill_caps: true });
+  expect(refreshed.nodes.find(node => node.id === 'tube')!.data).toEqual({ ...template(curveToMesh).data, radius: 0.4, resolution: 8, fill_caps: true });
   expect(reviewGeometryDocument(refreshed, catalog).notices.filter(notice => notice.includes('(tube)'))).toEqual([]);
   expect(refreshed.edges).toEqual(stale.edges);
   // Without `keep` the group's defaults come back; with it, a setting the new group lacks is refused, not dropped.
-  expect(replaceGeometryNode(stale, catalog, 'tube', curveToMesh).nodes.find(node => node.id === 'tube').data.radius).toBe(template(curveToMesh).data.radius);
+  expect(replaceGeometryNode(stale, catalog, 'tube', curveToMesh).nodes.find(node => node.id === 'tube')!.data!.radius).toBe(template(curveToMesh).data.radius);
   expect(() => replaceGeometryNode(saved.document, catalog, 'spiral', streetPath, { keep: true })).toThrow('Street Path has no input start_radius; it has length, bend');
 
   // A connection stays on the port with the same ID, or moves to the one named for it. One that would be lost is refused.
-  expect(replaceGeometryNode(saved.document, catalog, 'tube', groupKind('Street Sweep')).edges.find(edge => edge.id === 'tube-cut').sourcePortId).toBe('mesh');
+  expect(replaceGeometryNode(saved.document, catalog, 'tube', groupKind('Street Sweep')).edges.find(edge => edge.id === 'tube-cut')!.sourcePortId).toBe('mesh');
   const cut = groupKind('Boolean Cut');
   expect(() => replaceGeometryNode(saved.document, catalog, 'scatter', cut)).toThrow('Boolean Cut has no input surface for the connection cut-scatter; name one of mesh, cutter, hole_tolerant for surface');
   expect(() => replaceGeometryNode(saved.document, catalog, 'scatter', cut, { ports: { surface: 'mesh' } })).toThrow('Boolean Cut has no output points for the connection scatter-blocks');
@@ -453,14 +457,14 @@ test('a saved node changes over to another group as the palette adds it, with it
 });
 
 test('a list of nodes and connections becomes the graph the palette would build', () => {
-  const list = {
+  const list: PartList = {
     id: 'rail', name: 'Rail', exportedAt: '2026-12-25T00:00:00.000Z',
     nodes: [{ id: 'spiral', group: 'Spiral', x: 10, y: 20, settings: { turns: 3 } }, { id: 'tube', group: 'Curve to Mesh', label: 'Rail', x: 300, y: 20 }],
     connections: [['spiral.curve', 'tube.curve']],
   };
   const file = graphFromList(list, catalog), spiralKind = groupKind('Spiral');
   expect(file).toMatchObject({ format: '@moritzbrantner/workflow-editor/document', version: 1, exportedAt: list.exportedAt, documentId: 'rail', documentName: 'Rail' });
-  const [spiral, tube] = file.document.nodes;
+  const [spiral, tube] = file.document.nodes as [SavedNode, SavedNode];
   expect(spiral).toEqual({ id: 'spiral', kind: spiralKind, label: 'Spiral', x: 10, y: 20, inputs: template(spiralKind).inputs, outputs: template(spiralKind).outputs,
     data: { ...template(spiralKind).data, turns: 3 } });
   expect(template(spiralKind).data.turns).not.toBe(3);
@@ -468,12 +472,12 @@ test('a list of nodes and connections becomes the graph the palette would build'
   expect(file.document.edges).toEqual([{ id: 'spiral-curve-tube-curve', sourceNodeId: 'spiral', sourcePortId: 'curve', targetNodeId: 'tube', targetPortId: 'curve' }]);
   expect(reviewGeometryDocument(file.document, catalog)).toEqual({ errors: [], notices: [] });
   // Negative controls: what the library or the list does not have is named, and so is a connection the kinds refuse.
-  const wrong = change => () => { const copy = structuredClone(list); change(copy); return graphFromList(copy, catalog); };
-  expect(wrong(copy => { copy.nodes[0].group = 'Helix'; })).toThrow('spiral: the Geometry Nodes library has no group Helix');
-  expect(wrong(copy => { copy.nodes[0].settings = { twist: 1 }; })).toThrow('spiral: Spiral has no setting twist; it has start_radius');
+  const wrong = (change: (copy: PartList) => void) => () => { const copy = structuredClone(list); change(copy); return graphFromList(copy, catalog); };
+  expect(wrong(copy => { copy.nodes[0]!.group = 'Helix'; })).toThrow('spiral: the Geometry Nodes library has no group Helix');
+  expect(wrong(copy => { copy.nodes[0]!.settings = { twist: 1 }; })).toThrow('spiral: Spiral has no setting twist; it has start_radius');
   expect(wrong(copy => { copy.connections = [['spiral.mesh', 'tube.curve']]; })).toThrow('spiral has no output mesh; it has curve');
   expect(wrong(copy => { copy.connections = [['spring.curve', 'tube.curve']]; })).toThrow('The list has no node spring');
-  expect(wrong(copy => { copy.nodes[1].id = 'spiral'; })).toThrow('The list names two nodes alike');
+  expect(wrong(copy => { copy.nodes[1]!.id = 'spiral'; })).toThrow('The list names two nodes alike');
   expect(wrong(copy => { copy.nodes.push({ id: 'again', group: 'Curve to Mesh', x: 0, y: 0 }); copy.connections.push(['tube.mesh', 'again.curve']); }))
     .toThrow('Incompatible geometry connection: Rail (tube) → Mesh (geometry · mesh) cannot feed Curve to Mesh (again) → Curve (geometry · curve)');
 });

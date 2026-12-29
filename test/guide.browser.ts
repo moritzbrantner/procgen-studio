@@ -3,13 +3,13 @@ import { mkdir } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const output = resolve('artifacts/guide');
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch({ args: ['--disable-gpu'] });
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(pathToFileURL(resolve('dist/pages/guide/index.html')).href);
   const search = page.getByRole('searchbox');
@@ -34,7 +34,7 @@ try {
   await page.getByText('Product quality backlog', { exact: true }).click();
   const issue = page.locator('#product-quality-backlog a[href*="/issues/"]').first();
   await issue.waitFor();
-  assert.match(await issue.getAttribute('href'), /^https:\/\/github\.com\/moritzbrantner\/[\w-]+\/issues\/\d+$/);
+  assert.match((await issue.getAttribute('href'))!, /^https:\/\/github\.com\/moritzbrantner\/[\w-]+\/issues\/\d+$/);
   await page.screenshot({ path: resolve(output, 'quality.png'), fullPage: true });
   await page.setViewportSize({ width: 375, height: 812 });
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

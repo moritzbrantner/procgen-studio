@@ -2,8 +2,8 @@ import {expect,test} from 'bun:test';
 import {assemble,ranges} from '../projects/geometry/motion/resources.ts';
 
 test('a shared image survives different headers, padding, short tracks and independent loads',()=>{
-  const blobs = {};
-  function pack(offset) {
+  const blobs: Record<string,string> = {};
+  function pack(offset: number) {
     const header = JSON.stringify({bufferViews:[{byteOffset:offset,byteLength:4609},{byteOffset:offset+4612,byteLength:4}],
       animations:[{samplers:[{input:0,output:0}]}],accessors:[{bufferView:1}]});
     const bytes=Buffer.alloc(28+header.length+offset+4616);
@@ -19,7 +19,7 @@ test('a shared image survives different headers, padding, short tracks and indep
     return {level,bytes};
   }
   const a=pack(0),b=pack(12);
-  const shared=a.level.ranges.find(id=>b.level.ranges.includes(id) && blobs[id].length>4000);
+  const shared=a.level.ranges.find(id=>b.level.ranges.includes(id) && blobs[id]!.length>4000)!;
   expect(shared).toBeDefined();
   const copy=Buffer.from(assemble(a.level,blobs));
   expect(copy.equals(a.bytes)).toBe(true);

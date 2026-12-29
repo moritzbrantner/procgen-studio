@@ -12,19 +12,21 @@ import { tmpdir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { openProject } from '../projects/geometry/project.ts';
 import { pinnedCheckout } from '../src/producers.ts';
+import type { GeometryProject } from '../projects/geometry/project.ts';
+import type { SavedFile, SavedOutput, SavedStep } from './graph.ts';
 
 const root = resolve(import.meta.dir, '..'), assets = resolve(process.env.ASSET_TOOLING_ROOT ?? pinnedCheckout('asset-tooling'));
-const read = path => Bun.file(path).json();
-const saved = await read(join(root, 'projects/geometry/limestone-outcrop.workflow.json'));
-const node = (graph, id) => graph.document.nodes.find(item => item.id === id);
+const read = (path: string) => Bun.file(path).json();
+const saved: SavedFile = await read(join(root, 'projects/geometry/limestone-outcrop.workflow.json'));
+const node = (graph: SavedFile, id: string) => graph.document.nodes.find(item => item.id === id)!;
 const STEPS = { rock: 'sculpt', simplified: 'simplify', baked: 'bake', levels: 'levels', checked: 'check', collision: 'collision' };
-let out, project, studio, kit;
+let out: string, project: GeometryProject, studio: Record<string, SavedStep>, kit: Record<string, { cache: string; outputs: Record<string, SavedOutput> }>;
 
-async function bake(graph) {
+async function bake(graph: SavedFile): Promise<Record<string, SavedStep>> {
   const dir = await project.bake(project.compile(JSON.stringify(graph)), crypto.randomUUID(), () => {});
-  return Object.fromEntries((await read(join(dir, 'geometry.json'))).nodes.map(entry => [entry.id, entry]));
+  return Object.fromEntries((await read(join(dir, 'geometry.json'))).nodes.map((entry: SavedStep) => [entry.id, entry]));
 }
-const digests = outputs => Object.fromEntries(outputs.map(output => [output.socket, output.glb.sha256]));
+const digests = (outputs: readonly SavedOutput[]) => Object.fromEntries(outputs.map(output => [output.socket, output.glb.sha256]));
 
 beforeAll(async () => {
   out = await mkdtemp(join(tmpdir(), 'limestone-outcrop-'));
@@ -40,9 +42,9 @@ afterAll(() => rm(out, { recursive: true, force: true }));
 test('one run sculpts, reduces, bakes, levels and checks the outcrop, byte for byte as the kit build does', () => {
   expect(Object.keys(studio).sort()).toEqual(Object.keys(STEPS).sort());
   for (const [id, step] of Object.entries(STEPS)) {
-    expect(studio[id].cache).toBe('miss');
-    expect(kit[step].cache).toBe('miss');
-    expect(digests(studio[id].outputs)).toEqual(Object.fromEntries(Object.entries(kit[step].outputs).map(([socket, output]) => [socket, output.glb.sha256])));
+    expect(studio[id]!.cache).toBe('miss');
+    expect(kit[step]!.cache).toBe('miss');
+    expect(digests(studio[id]!.outputs)).toEqual(Object.fromEntries(Object.entries(kit[step]!.outputs).map(([socket, output]) => [socket, output.glb.sha256])));
   }
 });
 
@@ -51,7 +53,7 @@ test('another seed is another rock from the first step on', async () => {
   Object.assign(node(graph, 'rock').data, { seed: 7, detail: 0.08 });
   Object.assign(node(graph, 'baked').data, { texture_size: 128, samples: 1 });
   const other = await bake(graph);
-  for (const id of Object.keys(STEPS)) for (const [socket, digest] of Object.entries(digests(other[id].outputs))) expect(digest).not.toBe(digests(studio[id].outputs)[socket]);
+  for (const id of Object.keys(STEPS)) for (const [socket, digest] of Object.entries(digests(other[id]!.outputs))) expect(digest).not.toBe(digests(studio[id]!.outputs)[socket]);
 }, 900_000);
 
 test('levels in the wrong order are refused and publish nothing', async () => {

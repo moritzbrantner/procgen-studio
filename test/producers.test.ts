@@ -5,20 +5,20 @@ import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fetchProducers, openProducers, pinnedCheckout } from '../src/producers.ts';
+import { fetchProducers, openProducers, pinnedCheckout, type ProducerName } from '../src/producers.ts';
 
 // Worldgen is pinned too, but its build needs Cargo: test/worldgen.integration.ts runs the real one.
-const names = ['workflow-editor', 'workflow-runner', 'asset-tooling'];
-let temp, studio, pins;
+const names: ProducerName[] = ['workflow-editor', 'workflow-runner', 'asset-tooling'];
+let temp: string, studio: string, pins: Record<ProducerName, { repository: string; revision: string }>;
 
-function git(cwd, ...args) {
+function git(cwd: string, ...args: string[]) {
   const result = Bun.spawnSync(['git', '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd });
   if (result.exitCode !== 0) throw new Error(result.stderr.toString());
   return result.stdout.toString().trim();
 }
 
 /** Commit `version` to a producer's source repository. Its build copies the version into dist/. */
-async function commit(name, version, build = 'mkdir -p dist && cp version dist/version') {
+async function commit(name: ProducerName, version: string, build = 'mkdir -p dist && cp version dist/version') {
   const source = join(temp, 'sources', name);
   await mkdir(source, { recursive: true });
   if (!existsSync(join(source, '.git'))) git(source, 'init', '--quiet');
@@ -30,17 +30,17 @@ async function commit(name, version, build = 'mkdir -p dist && cp version dist/v
   return git(source, 'rev-parse', 'HEAD');
 }
 
-const pin = async (name, revision) => {
+const pin = async (name: ProducerName, revision: string) => {
   pins[name] = { repository: join(temp, 'sources', name), revision };
   await writeFile(join(studio, 'producers.json'), JSON.stringify(pins));
 };
-const built = (name, file = 'version') => readFile(join(pinnedCheckout(name, studio), 'dist', file), 'utf8');
+const built = (name: ProducerName, file = 'version') => readFile(join(pinnedCheckout(name, studio), 'dist', file), 'utf8');
 
 beforeAll(async () => {
   temp = await realpath(await mkdtemp(join(tmpdir(), 'procgen-producers-')));
   studio = join(temp, 'studio');
   await mkdir(studio);
-  pins = {};
+  pins = {} as typeof pins;
   for (const name of names) await pin(name, await commit(name, 'one'));
   await pin('worldgen', '0'.repeat(40));
   await pin('render-engine', '0'.repeat(40));
@@ -52,7 +52,7 @@ test('the pinned copies are fetched and built, and the receipt records their rev
   await fetchProducers(studio, names);
   expect([await built('workflow-editor'), await built('workflow-editor', 'example'), await built('workflow-runner')]).toEqual(['one', 'one', 'one']);
   const { paths, receipt } = await openProducers({}, studio);
-  expect(paths).toEqual(Object.fromEntries(names.map(name => [name, join(studio, '.producers', name)])));
+  expect<Record<string, string>>(paths).toEqual(Object.fromEntries(names.map(name => [name, join(studio, '.producers', name)])));
   for (const name of names) {
     const { repository, revision } = pins[name];
     expect(receipt[name]).toEqual({ repository, pinned: revision, revision, dirty: false, override: false, used: true });
@@ -65,14 +65,14 @@ test('a changed pin is refused until it is fetched, and then changes the recorde
   await expect(openProducers({}, studio)).rejects.toThrow(`workflow-runner is not built at ${next}`);
   await fetchProducers(studio, names);
   expect(await built('workflow-runner')).toBe('two');
-  expect((await openProducers({}, studio)).receipt['workflow-runner'].revision).toBe(next);
+  expect((await openProducers({}, studio)).receipt['workflow-runner']).toMatchObject({ used: true, revision: next });
   expect(next).not.toBe(before);
 });
 
 test('another checkout is recorded as an override with its own revision and edits', async () => {
   const path = join(temp, 'sources/asset-tooling'), pinned = pins['asset-tooling'].revision;
   const revision = await commit('asset-tooling', 'local');
-  const open = async value => (await openProducers({ 'asset-tooling': value }, studio)).receipt['asset-tooling'];
+  const open = async (value: string) => (await openProducers({ 'asset-tooling': value }, studio)).receipt['asset-tooling'];
   expect(await open(path)).toMatchObject({ pinned, revision, dirty: false, override: true });
   await writeFile(join(path, 'version'), 'edited');
   expect(await open(path)).toMatchObject({ revision, dirty: true, override: true });

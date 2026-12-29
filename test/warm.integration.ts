@@ -10,22 +10,27 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { openProject } from '../projects/geometry/project.ts';
 import { pinnedCheckout } from '../src/producers.ts';
+import type { GeometryOperations } from '../projects/geometry/contract.ts';
+import type { GeometryProject } from '../projects/geometry/project.ts';
+import type { RunOptions } from '../src/project.ts';
+import type { SavedFile, SavedStep } from './graph.ts';
 
 const root = resolve(import.meta.dir, '..'), assets = resolve(process.env.ASSET_TOOLING_ROOT ?? pinnedCheckout('asset-tooling'));
 const blender = process.env.ASSET_TOOLING_BLENDER;
 if (!blender) throw new Error('ASSET_TOOLING_BLENDER is not set');
-const saved = await Bun.file(join(root, 'projects/geometry/workflow.json')).json();
-let out, log, project, producer, first;
+const saved: SavedFile = await Bun.file(join(root, 'projects/geometry/workflow.json')).json();
+let out: string, log: string, project: GeometryProject, producer: GeometryOperations, first: Awaited<ReturnType<typeof bake>>;
 
 const started = async () => (await readFile(log, 'utf8')).split('\n').filter(Boolean).map(Number);
-const alive = pid => { try { process.kill(pid, 0); return true; } catch { return false; } };
-const seeded = seed => { const graph = structuredClone(saved); graph.document.nodes.find(node => node.id === 'scatter').data.seed = seed; return graph; };
-async function bake(graph, options) {
-  const events = [], before = (await started()).length;
+const alive = (pid: number) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+const seeded = (seed: number) => { const graph = structuredClone(saved); graph.document.nodes.find(node => node.id === 'scatter')!.data.seed = seed; return graph; };
+async function bake(graph: SavedFile, options?: RunOptions) {
+  const events: string[] = [], before = (await started()).length;
   const dir = await project.bake(project.compile(JSON.stringify(graph)), crypto.randomUUID(), event => events.push(event), options);
-  return { dir, events, pids: (await started()).slice(before), nodes: (await Bun.file(join(dir, 'geometry.json')).json()).nodes.filter(node => node.group) };
+  return { dir, events, pids: (await started()).slice(before), nodes: (await Bun.file(join(dir, 'geometry.json')).json()).nodes.filter((node: SavedStep) => node.group) as SavedStep[] };
 }
-const digests = outputs => outputs.flatMap(({ glb, sidecar }) => [glb.sha256, sidecar.sha256]);
+type Files = Record<'glb' | 'sidecar', { sha256: string }>;
+const digests = (outputs: readonly Files[]) => outputs.flatMap(({ glb, sidecar }) => [glb.sha256, sidecar.sha256]);
 
 beforeAll(async () => {
   out = await mkdtemp(join(tmpdir(), 'warm-geometry-'));
@@ -48,14 +53,14 @@ test('a shared run gives the files and cache keys of separate runs, and no group
     const alone = await producer.runGeometryNodeGroup(node.request, { outputDirectory: join(out, 'alone', node.id), baseDirectory: first.dir, cacheDirectory: join(out, 'alone-cache') });
     expect(alone.cache).toBe('miss');
     expect(alone.cacheKey).toBe(node.cacheKey);
-    expect(digests(node.outputs.map(({ socket }) => alone.outputs[socket]))).toEqual(digests(node.outputs));
+    expect(digests(node.outputs.map(({ socket }) => alone.outputs[socket]!))).toEqual(digests(node.outputs));
   }
 }, 900_000);
 
 test('an edited graph starts Blender once for all its steps, and it is gone afterwards', async () => {
   const edited = await bake(seeded(77));
   expect(edited.nodes.map(node => node.cache)).toEqual(['hit', 'hit', 'hit', 'miss', 'miss']);
-  expect(digests(edited.nodes[3].outputs)).not.toEqual(digests(first.nodes[3].outputs));
+  expect(digests(edited.nodes[3]!.outputs)).not.toEqual(digests(first.nodes[3]!.outputs));
   expect(edited.pids.length).toBe(1);
   expect((await started()).filter(alive)).toEqual([]);
 }, 900_000);

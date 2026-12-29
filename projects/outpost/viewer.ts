@@ -5,9 +5,9 @@ const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replac
 let bundle: Promise<string> | undefined;
 const browserCode = () => bundle ??= bundleViewer(new URL('./viewer-browser.ts', import.meta.url).pathname, 'house viewer');
 
-type HouseView = { glb: Uint8Array; planHtml: string; request: HouseRequest; plan?: Pick<HousePlan, 'porch' | 'items'> };
 /** The parts of the plan the page needs: which side the porch is on, and which items are the roof. */
 export type ViewerPlan = Pick<HousePlan, 'porch'> & { items?: { key?: string }[] };
+type HouseView = { glb: Uint8Array; planHtml: string; request: HouseRequest; plan?: ViewerPlan };
 export async function buildHouseViewer({ glb, planHtml, request, plan }: HouseView): Promise<string> {
   const [code, threeLicense, studioLicense] = await Promise.all([
     browserCode(),

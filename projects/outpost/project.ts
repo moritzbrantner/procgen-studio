@@ -5,7 +5,7 @@ import type { ExecutableWorkflow } from '@moritzbrantner/workflow-runner';
 import { createHash } from 'node:crypto';
 import { buildAuthor } from '../../src/author.ts';
 import { loadWorkflowModule as load, openProducers, runFailure } from '../../src/producers.ts';
-import { textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type Project, type StudioValues } from '../../src/project.ts';
+import { textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type DirectProject, type StudioValues } from '../../src/project.ts';
 import type { AssetOutput } from '../../src/asset-downloads.ts';
 import { zipSync } from 'fflate';
 import { designValue, houseRequest, houseSettings, nodeTemplates, upgradeDocument } from './catalog.ts';
@@ -43,7 +43,7 @@ async function runProducer<Result>(assets: string, mode: 'plan' | 'model', reque
   return JSON.parse(stdout);
 }
 
-export async function openProject(values: StudioValues, studio: string): Promise<Project<OutpostWorkflow>> {
+export async function openProject(values: StudioValues, studio: string): Promise<DirectProject<OutpostWorkflow>> {
   const producers = await openProducers(values, studio);
   const editor = producers.paths['workflow-editor'], assets = producers.paths['asset-tooling'];
   const out = resolve(textFlag(values, 'out') ?? join(studio, 'artifacts/outpost'));

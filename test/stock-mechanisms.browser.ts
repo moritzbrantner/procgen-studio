@@ -1,28 +1,28 @@
 import assert from 'node:assert/strict';
 import {resolve,join} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
+const {chromium}: typeof import('playwright-core')=await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
 const page=await browser.newPage({viewport:{width:1360,height:840}});
-const errors=[];
+const errors: string[] = [];
 page.on('pageerror',error=>errors.push(error.message));
 page.setDefaultTimeout(15000);
-const button=name=>page.getByRole('button',{name,exact:true});
+const button = (name: string) =>page.getByRole('button',{name,exact:true});
 const view=page.locator('#stage canvas');
 const clock=page.getByLabel('Time in seconds');
 const output=page.locator('.motion > output');
-async function seek(t) {
+async function seek(t: number) {
   await clock.fill(String(t));
   await clock.press('Enter');
 }
-async function shot(name) {
+async function shot(name: string) {
   if(process.env.FAMILY_SCREENSHOTS) await page.screenshot({path:join(process.env.FAMILY_SCREENSHOTS,name+'.png')});
 }
 try {
-  await page.goto(pathToFileURL(resolve(process.argv[2])).href);
+  await page.goto(pathToFileURL(resolve(process.argv[2]!)).href);
   await button('Gear drive').click();
   const select=page.getByLabel('Gear teeth');
-  for(const [pair,ratio] of [['16 → 24','-0.667'],['10 → 16','-0.625'],['24 → 32','-0.750']]){
+  for(const [pair,ratio] of [['16 → 24','-0.667'],['10 → 16','-0.625'],['24 → 32','-0.750']] as const){
     await select.selectOption(pair);
     await page.getByText('Ready · Gear drive · '+pair,{exact:true}).waitFor();
     assert.ok((await output.innerText()).includes(ratio+'×'));

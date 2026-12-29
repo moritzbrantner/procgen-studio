@@ -16,8 +16,9 @@ import { join, resolve } from 'node:path';
 import { openProject } from '../projects/geometry/project.ts';
 import { serveStudio } from '../src/server.ts';
 import { pinnedCheckout } from '../src/producers.ts';
+import type { Locator, Page } from 'playwright-core';
 
-const { chromium } = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
+const { chromium }: typeof import('playwright-core') = await import(process.env.PLAYWRIGHT_MODULE ?? 'playwright');
 const studio = resolve(import.meta.dir, '..');
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
 const shots = process.env.PREVIEW_SCREENSHOTS;
@@ -30,9 +31,9 @@ assert.equal(typeof project.preview, 'function', 'this Asset Tooling checkout ha
 const initial = await project.compile(await readFile(project.workflow, 'utf8'));
 const server = serveStudio(project, initial.file, 0);
 if (shots) await mkdir(shots, { recursive: true });
-const shoot = (page, name) => shots && page.screenshot({ path: join(shots, name) });
-const url = path => new URL(path, server.url).href;
-const timings = [];
+const shoot = (page: Page, name: string) => shots && page.screenshot({ path: join(shots, name) });
+const url = (path: string) => new URL(path, server.url).href;
+const timings: { change: string; seconds: number; ran: number; reused: number }[] = [];
 
 /** A graph of one Town House, from the catalog's own template. */
 function houseWorkflow() {
@@ -47,13 +48,13 @@ let browser;
 try {
   browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage({ viewport: { width: 1720, height: 1000 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   let asked = 0;
   page.on('request', request => { if (new URL(request.url()).pathname === '/api/preview') asked += 1; });
   await page.goto(url('/studio'));
-  const nodeById = id => page.locator(`[data-slot=workflow-builder-node][data-node-id="${id}"]`);
-  const title = node => node.locator('[data-slot=workflow-node-select]');
+  const nodeById = (id: string) => page.locator(`[data-slot=workflow-builder-node][data-node-id="${id}"]`);
+  const title = (node: Locator) => node.locator('[data-slot=workflow-node-select]');
   const pane = page.getByRole('complementary', { name: 'Preview', exact: true });
   const state = async () => ({
     shown: Number(await pane.getAttribute('data-preview-shown')), status: await pane.getAttribute('data-preview-status'),
@@ -62,7 +63,7 @@ try {
     camera: await pane.getAttribute('data-preview-camera'),
   });
   /** Waits for the pane's next picture and records how long it took from the change. */
-  async function nextPicture(label, before, timeout = 30_000) {
+  async function nextPicture(label: string, before: number, timeout = 30_000) {
     await page.waitForFunction(count => {
       const element = document.querySelector('.r077-preview');
       return element?.getAttribute('data-preview-status') === 'shown' && Number(element.getAttribute('data-preview-shown')) > count;
@@ -71,7 +72,7 @@ try {
     timings.push({ change: label, seconds: now.seconds, ran: now.ran, reused: now.reused });
     return now;
   }
-  const commit = async (field, value) => { await field.fill(String(value)); await field.press('Enter'); };
+  const commit = async (field: Locator, value: string | number) => { await field.fill(String(value)); await field.press('Enter'); };
   const picture = () => pane.locator('iframe').screenshot();
 
   // Closed, the pane is not there and nothing is computed, whatever is selected or edited.
@@ -106,9 +107,9 @@ try {
 
   // The camera is the person's: orbit it, and a later update leaves it there.
   const frame = await pane.locator('iframe').boundingBox();
-  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 2);
+  await page.mouse.move(frame!.x + frame!.width / 2, frame!.y + frame!.height / 2);
   await page.mouse.down();
-  await page.mouse.move(frame.x + frame.width / 2 + 140, frame.y + frame.height / 2 - 40, { steps: 6 });
+  await page.mouse.move(frame!.x + frame!.width / 2 + 140, frame!.y + frame!.height / 2 - 40, { steps: 6 });
   await page.mouse.up();
 
   // Pin it, select the first node and change it there: the pinned node's picture follows, and every group runs again.
@@ -175,10 +176,10 @@ try {
   assert.match(await pane.getByRole('status').innerText(), /of it building its nodes/);
   const windows = nodeById('house').getByRole('spinbutton', { name: 'Town House · Windows' });
   const wide = nodeById('house').getByRole('spinbutton', { name: 'Town House · Wide Windows' });
-  const triangles = async () => Number(/(\d+) triangles/.exec(await pane.getByRole('list', { name: 'Output' }).innerText())[1]);
-  const counts = {};
+  const triangles = async () => Number(/(\d+) triangles/.exec(await pane.getByRole('list', { name: 'Output' }).innerText())![1]);
+  const counts: Record<string, number> = {};
   let count = 1;
-  for (const [field, name, value] of [[windows, 'Windows', 0.2], [windows, 'Windows', 1], [wide, 'Wide Windows', 0], [wide, 'Wide Windows', 1]]) {
+  for (const [field, name, value] of [[windows, 'Windows', 0.2], [windows, 'Windows', 1], [wide, 'Wide Windows', 0], [wide, 'Wide Windows', 1]] as const) {
     if (Number(await field.inputValue()) !== value) {
       await commit(field, value);
       now = await nextPicture(`Town House, ${name} ${value}`, count);
@@ -186,11 +187,11 @@ try {
       assert.deepEqual([now.ran, now.reused], [1, 0]);
     }
     counts[`${name} ${value}`] = await triangles();
-    const shown = counts[`${name} ${value}`].toLocaleString('en-US') + ' tris';
+    const shown = counts[`${name} ${value}`]!.toLocaleString('en-US') + ' tris';
     assert.ok((await page.locator('.r077-picture').innerText()).includes(shown), shown);
     await shoot(page, `town-house-${name.toLowerCase().replace(' ', '-')}-${value}.png`);
   }
-  assert.ok(counts['Windows 1'] > counts['Windows 0.2'], 'more windows, more triangles');
+  assert.ok(counts['Windows 1']! > counts['Windows 0.2']!, 'more windows, more triangles');
   assert.notEqual(counts['Wide Windows 1'], counts['Wide Windows 0'], 'wide windows change the house');
 
   // Editing the inspector in the large view follows exactly the same preview path.

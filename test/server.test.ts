@@ -2,6 +2,7 @@ import { afterEach, expect, test } from 'bun:test';
 import { mkdtemp, mkdir, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import type { Notify, PreviewOptions, Project, WorkflowFile } from '../src/project.ts';
 import { serveStudio } from '../src/server.ts';
 
 const initial = { kind: 'ribbon-graph', nodes: [{ id: 'ribbon', segments: 1 }] };
@@ -11,8 +12,8 @@ const archive = Buffer.from(
   'UEsDBBQAAAAAAAAAIQDxF3BeFQAAABUAAAALAAAAdmlld2VyLmh0bWw8bWFpbj5SaWJib24gMzwvbWFpbj5QSwECFAMUAAAAAAAAACEA8RdwXhUAAAAVAAAACwAAAAAAAAAAAAAAgAEAAAAAdmlld2VyLmh0bWxQSwUGAAAAAAEAAQA5AAAAPgAAAAAA',
   'base64',
 );
-const hosts = new Set();
-const scratch = new Set();
+const hosts = new Set<Bun.Server<undefined>>();
+const scratch = new Set<string>();
 
 afterEach(async () => {
   for (const host of hosts) host.stop(true);
@@ -21,13 +22,24 @@ afterEach(async () => {
   scratch.clear();
 });
 
-function fixture(out, { beforeCompile, beforeBake, supportsCancellation, preview, beforePreview } = {}) {
-  const runDirectory = id => join(out, 'runs', id);
+/** The host reads nothing in a project's graph, so this one is not in the editor's format. */
+type Ribbon = { file: WorkflowFile & { nodes: [{ id: string; segments: number }] } };
+type RibbonOptions = {
+  beforeCompile?: () => unknown;
+  beforeBake?: (signal: AbortSignal) => unknown;
+  supportsCancellation?: boolean;
+  preview?: boolean;
+  beforePreview?: (signal: AbortSignal, segments: number) => unknown;
+};
+type Studio = ReturnType<typeof listen>;
+
+function fixture(out: string, { beforeCompile, beforeBake, supportsCancellation, preview, beforePreview }: RibbonOptions = {}) {
+  const runDirectory = (id: string) => join(out, 'runs', id);
   // A project with a preview: one node of the graph, made into files outside runs/, with what it is doing on the way.
   const previewing = !preview ? {} : {
     previews: join(out, 'previews'),
     previewViewer: () => '<main>Ribbon preview</main>',
-    async preview(source, node, { signal, notify }) {
+    async preview(source: string, node: string, { signal, notify }: PreviewOptions) {
       const file = JSON.parse(source);
       if (node !== 'ribbon') throw new Error('The graph has no node called ' + node);
       const segments = file.nodes[0].segments;
@@ -44,15 +56,16 @@ function fixture(out, { beforeCompile, beforeBake, supportsCancellation, preview
     out,
     supportsCancellation,
     maxDocumentBytes: 8192,
-    author: graph => '<main>Ribbon editor ' + graph.nodes[0].segments + '</main>',
-    async compile(source) {
+    workflow: join(out, 'ribbon.workflow.json'),
+    author: (graph: Ribbon['file']) => '<main>Ribbon editor ' + graph.nodes[0].segments + '</main>',
+    async compile(source: string): Promise<Ribbon> {
       const file = JSON.parse(source);
       if (file?.kind !== 'ribbon-graph' || file.nodes?.length !== 1 || file.nodes[0]?.id !== 'ribbon'
         || ![1, 2, 3].includes(file.nodes[0].segments)) throw new Error('Expected one ribbon node with 1–3 segments');
       await beforeCompile?.();
       return { file };
     },
-    async bake({ file }, id, emit, { signal }) {
+    async bake({ file }: Ribbon, id: string, emit: Notify, { signal }: { signal: AbortSignal }) {
       emit('Assemble ribbon');
       await beforeBake?.(signal);
       const run = runDirectory(id);
@@ -76,32 +89,33 @@ function fixture(out, { beforeCompile, beforeBake, supportsCancellation, preview
         assetOutputs: [{ key: 'ribbon', recipe: path + '/ribbon/recipe.json', archive: path + '/ribbon/parts.txt',
           model: path + '/ribbon/model.glb', descriptor: path + '/ribbon/descriptor.json', provenance: path + '/ribbon/provenance.json' }],
       }));
+      return run;
     },
-    async completed(id) {
+    async completed(id: string) {
       const receipt = Bun.file(join(runDirectory(id), 'receipt.json'));
-      return await receipt.exists() ? receipt.json() : null;
+      return await receipt.exists() ? receipt.json() : undefined;
     },
-    offline: async id => join(runDirectory(id), 'offline.zip'),
-  };
+    offline: async (id: string) => join(runDirectory(id), 'offline.zip'),
+  } satisfies Project<Ribbon>;
 }
 
-async function start(options) {
+async function start(options?: RibbonOptions) {
   const out = await mkdtemp(join(tmpdir(), 'procgen-ribbon-'));
   scratch.add(out);
   return listen(fixture(out, options));
 }
 
-function listen(project) {
-  const host = serveStudio(project, initial, 0);
+function listen(project: ReturnType<typeof fixture>) {
+  const host = serveStudio(project, initial as unknown as WorkflowFile, 0);
   hosts.add(host);
-  return { host, project, get: (path, init) => fetch(new URL(path, host.url), init) };
+  return { host, project, get: (path: string, init?: RequestInit) => fetch(new URL(path, host.url), init) };
 }
 
-function submit(studio, document = authored, headers = { 'Content-Type': 'application/json' }) {
+function submit(studio: Studio, document: unknown = authored, headers: Record<string, string> = { 'Content-Type': 'application/json' }) {
   return studio.get('/api/runs', { method: 'POST', headers, body: JSON.stringify(document) });
 }
 
-async function waitForRun(studio, id, status) {
+async function waitForRun(studio: Studio, id: string, status: string) {
   const deadline = Date.now() + 2000;
   let outcome;
   do {
@@ -145,7 +159,7 @@ test('reopens a saved independent workflow and serves its products after restart
     ['model', 'ribbon.model.glb', 'glTF'],
     ['descriptor', 'ribbon.descriptor.json', '{"segments":3}'],
     ['provenance', 'ribbon.provenance.json', '{"producer":"ribbon"}'],
-  ]) {
+  ] as const) {
     const response = await restarted.get(product[role]);
     expect(response.headers.get('Content-Disposition')).toBe('attachment; filename="' + filename + '"');
     expect(await response.text()).toBe(content);
@@ -218,8 +232,8 @@ test('rejects invalid submissions and limits reads to published files inside the
 });
 
 test('admits only one of two submissions that finish compilation together', async () => {
-  const bothCompiling = Promise.withResolvers();
-  const releaseBuild = Promise.withResolvers();
+  const bothCompiling = Promise.withResolvers<void>();
+  const releaseBuild = Promise.withResolvers<void>();
   let compilations = 0;
   const studio = await start({
     beforeCompile() {
@@ -231,7 +245,7 @@ test('admits only one of two submissions that finish compilation together', asyn
   try {
     const responses = await Promise.all([submit(studio), submit(studio)]);
     expect(responses.map(response => response.status).sort()).toEqual([202, 409]);
-    const { id } = await responses.find(response => response.status === 202).json();
+    const { id } = await responses.find(response => response.status === 202)!.json();
     expect((await waitForRun(studio, id, 'running')).events).toEqual(['Assemble ribbon']);
     expect((await studio.get('/runs/' + id + '/viewer.html')).status).toBe(404);
     expect((await submit(studio)).status).toBe(409);
@@ -242,11 +256,11 @@ test('admits only one of two submissions that finish compilation together', asyn
   }
 });
 
-function preview(studio, body, headers = { 'Content-Type': 'application/json' }) {
+function preview(studio: Studio, body: unknown, headers: Record<string, string> = { 'Content-Type': 'application/json' }) {
   return studio.get('/api/preview', { method: 'POST', headers, body: JSON.stringify(body) });
 }
 /** A preview's lines without the ones that only keep the connection open. */
-const lines = async response => (await response.text()).trim().split('\n').map(line => JSON.parse(line)).filter(line => !line.waiting);
+const lines = async (response: Response) => (await response.text()).trim().split('\n').map(line => JSON.parse(line)).filter(line => !line.waiting);
 
 test('previews one node of the graph in the editor, says what it is doing and keeps its files out of the runs', async () => {
   const studio = await start({ preview: true });
@@ -281,21 +295,21 @@ test('a project without a preview offers none', async () => {
 });
 
 test('a newer preview on the same pane gives the older one up; another pane is left alone', async () => {
-  const waiting = new Map();
+  const waiting = new Map<number, { signal: AbortSignal; resolve: (value?: unknown) => void }>();
   const studio = await start({ preview: true, beforePreview: (signal, segments) => segments === 3 ? undefined : new Promise(resolve => {
     waiting.set(segments, { signal, resolve });
     signal.addEventListener('abort', resolve, { once: true });
   }) });
-  const graph = segments => ({ kind: 'ribbon-graph', nodes: [{ id: 'ribbon', segments }] });
+  const graph = (segments: number) => ({ kind: 'ribbon-graph', nodes: [{ id: 'ribbon', segments }] });
   const first = preview(studio, { workflow: graph(1), node: 'ribbon', pane: 'pane-1' });
   const other = preview(studio, { workflow: graph(2), node: 'ribbon', pane: 'pane-2' });
   while (waiting.size < 2) await Bun.sleep(2);
   const [, newest] = await lines(await preview(studio, { workflow: graph(3), node: 'ribbon', pane: 'pane-1' }));
   expect(newest.result.outputs[0].model).toBe('/previews/ribbon-3/ribbon.txt');
-  expect(waiting.get(1).signal.aborted).toBe(true);
+  expect(waiting.get(1)!.signal.aborted).toBe(true);
   expect(await lines(await first)).toEqual([{ phase: 'Cutting 1 segments' }, { superseded: true }]);
-  expect(waiting.get(2).signal.aborted).toBe(false);
-  waiting.get(2).resolve();
+  expect(waiting.get(2)!.signal.aborted).toBe(false);
+  waiting.get(2)!.resolve();
   expect((await lines(await other)).at(-1).result.outputs[0].model).toBe('/previews/ribbon-2/ribbon.txt');
 });
 

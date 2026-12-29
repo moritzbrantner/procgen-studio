@@ -27,8 +27,8 @@ test('expands every combination with the last input changing fastest and leaves 
     { 'terrain.worksSeed': 78, 'terrain.shorelineTrim': 0 }, { 'terrain.worksSeed': 78, 'terrain.shorelineTrim': 10 },
     { 'terrain.worksSeed': 79, 'terrain.shorelineTrim': 0 }, { 'terrain.worksSeed': 79, 'terrain.shorelineTrim': 10 },
   ]);
-  expect(variations[3].label).toBe('worksSeed 78 · shorelineTrim 10');
-  const terrain = variations[3].file.document.nodes.find(node => node.id === 'terrain');
+  expect(variations[3]!.label).toBe('worksSeed 78 · shorelineTrim 10');
+  const terrain = variations[3]!.file.document.nodes.find(node => node.id === 'terrain')!;
   expect(terrain.data).toMatchObject({ worksSeed: 78, shorelineTrim: 10, waterBedDepth: 2.4 });
   expect(file).toEqual(before);
 });
@@ -41,9 +41,9 @@ test('matches the longest node ID and keeps each setting type', () => {
     { key: 'terrain.nested.depth', values: '0.1..0.2:0.1' },
   ]);
   expect(variations).toHaveLength(16);
-  expect(variations[0].values).toEqual({ 'terrain.copy.worksSeed': 2, 'terrain.carve': true, 'terrain.mode': 'stock', 'terrain.nested.depth': 0.1 });
-  expect(variations[15].values).toEqual({ 'terrain.copy.worksSeed': 3, 'terrain.carve': false, 'terrain.mode': 'rebuilt', 'terrain.nested.depth': 0.2 });
-  expect(variations[15].file.document.nodes.find(node => node.id === 'terrain.copy').data.worksSeed).toBe(3);
+  expect(variations[0]!.values).toEqual({ 'terrain.copy.worksSeed': 2, 'terrain.carve': true, 'terrain.mode': 'stock', 'terrain.nested.depth': 0.1 });
+  expect(variations[15]!.values).toEqual({ 'terrain.copy.worksSeed': 3, 'terrain.carve': false, 'terrain.mode': 'rebuilt', 'terrain.nested.depth': 0.2 });
+  expect(variations[15]!.file.document.nodes.find(node => node.id === 'terrain.copy')!.data!.worksSeed).toBe(3);
   // A decimal range has no floating-point drift such as 0.30000000000000004.
   expect(parseValues('0.1..0.3:0.1', 0, 'Depth')).toEqual([0.1, 0.2, 0.3]);
 });

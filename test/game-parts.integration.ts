@@ -4,50 +4,54 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { openProject } from '../projects/geometry/project.ts';
-import { bounds, glbTriangles, parseGlb } from './geometry-glb.ts';
+import { bounds, glbTriangles, parseGlb, type Vec3 } from './geometry-glb.ts';
+import type { SavedFile, SavedGraph } from './graph.ts';
+
+type Box = { id?: string; min: Vec3; max: Vec3 };
+type Part = Box & { shape: string; boxes: Box[]; triangles: number };
 
 const root = resolve(import.meta.dir, '..');
-const read = async path => JSON.parse(await readFile(path, 'utf8'));
+const read = async (path: string) => JSON.parse(await readFile(path, 'utf8'));
 const assets = process.env.GEOMETRY_ASSET_TOOLING ?? join(root, '.producers/asset-tooling');
 
 test('Stock assemblies keep the display, contact and combat surfaces separate', async () => {
   const out = await mkdtemp(join(tmpdir(), 'parts-'));
   try {
     const project = await openProject({ out, 'producer-cache': process.env.GAME_PARTS_CACHE ?? join(out, 'cache') }, root);
-    async function bake(game, change = () => {}) {
-      const file = await read(join(root, 'projects/geometry/game-parts', game + '.workflow.json'));
+    async function bake(game: string, change: (graph: SavedGraph) => void = () => {}) {
+      const file: SavedFile = await read(join(root, 'projects/geometry/game-parts', game + '.workflow.json'));
       change(file.document);
       const dir = await project.bake(project.compile(JSON.stringify(file)), crypto.randomUUID());
       const target = join(dir, 'finished');
       const result = Bun.spawnSync(['bun', join(assets, 'scripts/finish-stock.ts'), dir, target]);
       if (result.exitCode) throw new Error(result.stderr.toString());
-      const parts = {};
+      const parts = {} as Record<'display' | 'collision' | 'hurt' | 'hit', Part>;
       for (const { role, path, shape, boxes } of (await read(join(target, 'parts.json'))).files) {
         const bytes = await readFile(join(target, path));
         const triangles = glbTriangles(bytes);
         if (role === 'display') {
           expect(triangles.length).toBeLessThanOrEqual(512);
           const { json } = parseGlb(bytes);
-          for (const p of json.meshes[0].primitives) {
+          for (const p of json.meshes[0]!.primitives) {
             expect(p.attributes.TEXCOORD_0).toBeDefined();
             expect(p.attributes.TANGENT).toBeDefined();
-            const material = json.materials[p.material];
-            expect(material.normalTexture.index).toBeDefined();
-            expect(material.pbrMetallicRoughness.baseColorTexture.index).toBeDefined();
+            const material = json.materials![p.material!]!;
+            expect(material.normalTexture!.index).toBeDefined();
+            expect(material.pbrMetallicRoughness.baseColorTexture!.index).toBeDefined();
           }
         } else if (shape === 'compound') {
           expect(triangles.length).toBe(12 * boxes.length);
           // Match the eight corners of each primitive against the actual exported mesh.
-          const keys = points => [...new Set(points.map(p => p.map(n => Math.round(n * 1e5)).join(',')))].sort();
-          const corners = boxes.flatMap(({ min, max }) => Array.from({ length: 8 }, (_, mask) =>
-            min.map((v, axis) => mask & (1 << axis) ? max[axis] : v)));
+          const keys = (points: readonly Vec3[]) => [...new Set(points.map(p => p.map(n => Math.round(n * 1e5)).join(',')))].sort();
+          const corners = (boxes as Box[]).flatMap(({ min, max }) => Array.from({ length: 8 }, (_, mask) =>
+            min.map((v, axis) => mask & (1 << axis) ? max[axis]! : v) as Vec3));
           expect(keys(triangles.flat())).toEqual(keys(corners));
         } else if (shape === 'cylinder-x') {
           expect(triangles.length).toBe(44);
           const radii = triangles.flat().map(([, y, z]) => Math.hypot(y, z));
           expect(Math.max(...radii) - Math.min(...radii)).toBeLessThan(.0001);
         } else expect(triangles.length).toBe(12);
-        parts[role] = { shape, boxes, ...bounds(triangles.flat()), triangles: triangles.length };
+        parts[role as keyof typeof parts] = { shape, boxes, ...bounds(triangles.flat()), triangles: triangles.length };
       }
       expect(parts.collision).toBeDefined();
       return parts;
@@ -58,15 +62,15 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
     expect(shield.display.min[0]).toBeLessThan(shield.hurt.min[0]);
     const chair = await bake('household-chair');
     expect(chair.display.max[1]).toBeCloseTo(.88, 4);
-    expect(chair.collision.boxes.find(b => b.id === 'seat-frame-box').max[1]).toBeCloseTo(.46, 4);
+    expect(chair.collision.boxes.find(b => b.id === 'seat-frame-box')!.max[1]).toBeCloseTo(.46, 4);
     const buffers = await bake('railhead-buffers');
     expect(buffers.collision.min[0]).toBeCloseTo(-1.1575, 4);
     // A clear box must fit through the gap, and the same box shifted into a pier must be stopped.
-    function clear(boxes, x, halfWidth, low, high, from = -1, to = 1) {
+    function clear(boxes: readonly Box[], x: number, halfWidth: number, low: number, high: number, from = -1, to = 1) {
       return !boxes.some(({ min, max }) => min[0] < x + halfWidth && max[0] > x - halfWidth &&
         min[1] < high && max[1] > low && min[2] < to && max[2] > from);
     }
-    for (const [game, halfWidth, high] of [['siege-gate', 1.199, 2.5], ['shade-arch', .42, 1.55], ['race-master-finish', 7.549, 7.349]]) {
+    for (const [game, halfWidth, high] of [['siege-gate', 1.199, 2.5], ['shade-arch', .42, 1.55], ['race-master-finish', 7.549, 7.349]] as const) {
       const { collision } = await bake(game);
       expect(clear(collision.boxes, 0, halfWidth, .01, high)).toBeTrue();
       expect(clear(collision.boxes, .1, halfWidth, .01, high)).toBeFalse();
@@ -76,7 +80,7 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
     expect(clear(container.collision.boxes, 0, 1, .12, 2.4, -2.7, 4)).toBeTrue();
     expect(clear(container.collision.boxes, 0, 1, .12, 2.4, -3, 4)).toBeFalse();
     await expect(bake('shade-arch', graph => {
-      graph.edges.find(edge => edge.targetNodeId === 'collision').sourceNodeId = 'west-pier';
+      graph.edges.find(edge => edge.targetNodeId === 'collision')!.sourceNodeId = 'west-pier';
     })).rejects.toThrow('expects only Part Bounds inputs');
 
     const mace = await bake('crusader-mace');
@@ -84,7 +88,7 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
     expect(mace.hit.min[1]).toBeGreaterThan(.58);
     expect(mace.hit.max[0]).toBeCloseTo(.0445, 4);
     const fewer = await bake('crusader-mace', graph => {
-      graph.nodes.find(n => n.id === 'flange-ring').data.count = 4;
+      graph.nodes.find(n => n.id === 'flange-ring')!.data.count = 4;
     });
     expect(fewer.display.triangles).toBe(mace.display.triangles - 48);
     expect(fewer.hit).toEqual(mace.hit);
@@ -94,7 +98,7 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
     expect(cart.collision.max[1]).toBeCloseTo(.42, 4);
     expect(cart.hurt.max[1]).toBeLessThan(.13);
     const wider = await bake('siege-wheel', graph => {
-      graph.nodes.find(n => n.id === 'iron-tyre').data.size = [1, 1, .105];
+      graph.nodes.find(n => n.id === 'iron-tyre')!.data.size = [1, 1, .105];
     });
     expect(wider.collision.max[1]).toBeCloseTo(.5, 4);
     expect(wider.hurt).toEqual(cart.hurt);
@@ -133,7 +137,7 @@ test('Stock assemblies keep the display, contact and combat surfaces separate', 
     expect(shorter.collision).toEqual(shelves.collision);
     // Negative control. A guard wired to Hit must miss the tip.
     const wrong = await bake('crusader', graph => {
-      graph.edges.find(edge => edge.targetNodeId === 'hit').sourceNodeId = 'guard';
+      graph.edges.find(edge => edge.targetNodeId === 'hit')!.sourceNodeId = 'guard';
     });
     expect(wrong.hit.max[1]).toBeLessThan(.08);
   } finally {

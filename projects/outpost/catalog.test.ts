@@ -1,8 +1,9 @@
 import { expect, test } from 'bun:test';
 import { defaultDocument, designValue, houseRequest, upgradeDocument } from './catalog';
+import type { WorkflowDocument, WorkflowFile } from '../../src/project.ts';
 
 test('the bundled workflow connects all design inputs and a model output', async () => {
-  const { document } = await Bun.file(new URL('./workflow.json', import.meta.url)).json();
+  const { document }: WorkflowFile = await Bun.file(new URL('./workflow.json', import.meta.url)).json();
   expect(document).toEqual(defaultDocument());
   expect(document.edges.map(({ sourceNodeId, targetNodeId, targetPortId }) =>
     [sourceNodeId, targetNodeId, targetPortId])).toEqual([
@@ -62,9 +63,9 @@ test('older plans gain optional ports while retaining their route and settings',
       { id: 'preview', kind: 'outpost.preview', label: 'Preview the plan', x: 470, y: 120, inputs: house.outputs, outputs: [], data: {} },
     ],
     edges: [{ id: 'house-to-preview', sourceNodeId: 'house', sourcePortId: 'plan', targetNodeId: 'preview', targetPortId: 'plan' }],
-  };
+  } as WorkflowDocument;
   const upgraded = upgradeDocument(legacy);
-  expect(upgraded.nodes[0]).toEqual({ ...legacy.nodes[0], inputs: house.inputs });
+  expect(upgraded.nodes[0]).toEqual({ ...legacy.nodes[0]!, inputs: house.inputs! });
   expect(upgraded.edges).toEqual(legacy.edges);
   expect(upgradeDocument(upgraded)).toEqual(upgraded);
   const missingPorts = { ...model, nodes: model.nodes.map(node => node.id === 'house' ? { ...node, inputs: [] } : node) };

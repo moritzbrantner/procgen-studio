@@ -14,10 +14,13 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { distanceToMesh, glbInstances, glbTriangles, meshVolume } from './geometry-glb.ts';
-import { producerCopy } from './producer-copy.ts';
-import { cloudPoints, curvePolylines } from '../projects/geometry/sidecar.ts';
+import { distanceToMesh, glbInstances, glbTriangles, meshVolume, type Triangle, type Vec3 } from './geometry-glb.ts';
+import { producerCopy, type ProducerEdit } from './producer-copy.ts';
+import { cloudPoints, curvePolylines, type Polyline } from '../projects/geometry/sidecar.ts';
 import { pinnedCheckout } from '../src/producers.ts';
+import type { SavedFile, SavedOutput, SavedRun, SavedStep } from './graph.ts';
+import type { WorkflowEdge } from '../src/project.ts';
+import type { GeometryKind } from '../projects/geometry/contract.ts';
 
 const studio = resolve(import.meta.dir, '..');
 const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? pinnedCheckout('asset-tooling'));
@@ -29,25 +32,27 @@ const missing = [
   [join(assets, 'src/geometry-nodes.ts'), 'Asset Tooling with Geometry Nodes groups, moritzbrantner/asset-tooling#1109 (GEOMETRY_ASSET_TOOLING)'],
   [join(editor, 'dist/persistence.js'), 'a built Workflow Editor (WORKFLOW_EDITOR_TEST_DIR)'],
   [join(runner, 'dist/index.js'), 'a built Workflow Runner (WORKFLOW_RUNNER_TEST_DIR)'],
-].filter(([path]) => !existsSync(path)).map(([path, what]) => `${what}: ${path} is missing`);
+].filter(([path]) => !existsSync(path!)).map(([path, what]) => `${what}: ${path} is missing`);
 if (!blender || !existsSync(blender)) missing.push(`the pinned Blender (ASSET_TOOLING_BLENDER): ${blender ?? 'unset'}; see adapters/blender/release.json in Asset Tooling`);
 if (missing.length) throw new Error('Geometry integration prerequisites are missing:\n- ' + missing.join('\n- '));
 const producer = await import(join(assets, 'src/geometry-nodes.ts'));
 if (typeof producer.geometryKindAccepts !== 'function') throw new Error(`Asset Tooling at ${assets} has no geometryKindAccepts: it needs moritzbrantner/asset-tooling#1109`);
 
-const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const saved = JSON.parse(await readFile(join(studio, 'projects/geometry/workflow.json'), 'utf8'));
-const untyped = JSON.parse(await readFile(join(studio, 'projects/geometry/fixtures/untyped.workflow.json'), 'utf8'));
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const saved: SavedFile = JSON.parse(await readFile(join(studio, 'projects/geometry/workflow.json'), 'utf8'));
+const untyped: SavedFile = JSON.parse(await readFile(join(studio, 'projects/geometry/fixtures/untyped.workflow.json'), 'utf8'));
 const archSidecar = JSON.parse(await readFile(join(studio, 'projects/geometry/fixtures/arch-curve.geometry.json'), 'utf8'));
 const catalogModule = await import('../projects/geometry/catalog.ts');
 const listingFixture = JSON.parse(await readFile(join(studio, 'projects/geometry/listing-fixture.json'), 'utf8'));
 const templates = catalogModule.createGeometryCatalog(listingFixture).templates;
-const cutter = { min: [0.2, 0.9, -1], max: [2.5, 2.5, 1] };
+type Mismatch = { type: string; edgeId: string };
+type Box = { min: Vec3; max: Vec3 };
+const cutter: Box = { min: [0.2, 0.9, -1], max: [2.5, 2.5, 1] };
 const groupLabels = ['Spiral (spiral)', 'Curve to Mesh (tube)', 'Boolean Cut (cut)', 'Scatter on Surface (scatter)', 'Instance on Points (blocks)'];
-const node = (file, id) => file.document.nodes.find(item => item.id === id);
-let root, out;
+const node = (file: SavedFile, id: string) => file.document.nodes.find(item => item.id === id)!;
+let root: string, out: string;
 
-async function bake(file, { into = out, assetTooling = assets } = {}) {
+async function bake(file: SavedFile, { into = out, assetTooling = assets } = {}) {
   const path = join(root, `workflow-${crypto.randomUUID()}.json`);
   await writeFile(path, JSON.stringify(file, null, 2));
   const child = Bun.spawn([process.execPath, 'src/cli.ts', 'bake', '--project', 'projects/geometry/project.ts', '--workflow', path,
@@ -57,35 +62,36 @@ async function bake(file, { into = out, assetTooling = assets } = {}) {
   return { code, stdout: stdout.trim(), stderr: stderr.trim(), events: stderr.trim().split('\n') };
 }
 
-async function readRun(dir) {
-  const manifest = JSON.parse(await readFile(join(dir, 'geometry.json'), 'utf8'));
-  const nodes = Object.fromEntries(manifest.nodes.map(entry => [entry.id, entry]));
-  const bytes = path => readFile(join(dir, path));
-  const output = (id, socket) => nodes[id].outputs.find(item => item.socket === socket);
-  const triangles = async (id, socket) => glbTriangles(await bytes(output(id, socket).glb.path));
-  const sidecar = async (id, socket) => JSON.parse(await readFile(join(dir, output(id, socket).sidecar.path), 'utf8'));
+async function readRun(dir: string) {
+  const manifest: SavedRun = JSON.parse(await readFile(join(dir, 'geometry.json'), 'utf8'));
+  const nodes: Record<string, any> = Object.fromEntries(manifest.nodes.map(entry => [entry.id, entry]));
+  const bytes = (path: string) => readFile(join(dir, path));
+  const output = (id: string, socket: string): SavedOutput => nodes[id].outputs.find((item: SavedOutput) => item.socket === socket);
+  const triangles = async (id: string, socket: string) => glbTriangles(await bytes(output(id, socket).glb.path));
+  const sidecar = async (id: string, socket: string) => JSON.parse(await readFile(join(dir, output(id, socket).sidecar.path), 'utf8'));
   const digests = Object.fromEntries(manifest.nodes.filter(entry => entry.group).flatMap(entry =>
     entry.outputs.flatMap(item => [[`${entry.id}.${item.socket}.glb`, item.glb.sha256], [`${entry.id}.${item.socket}.sidecar`, item.sidecar.sha256]])));
   return { dir, manifest, nodes, bytes, output, triangles, sidecar, digests };
 }
 
-const cacheOf = (result, label) => {
+type Baked = Awaited<ReturnType<typeof bake>>;
+const cacheOf = (result: Baked, label: string) => {
   const line = result.events.find(event => event.startsWith(label + ':') && /cache (hit|miss)/.test(event));
   return /cache (hit|miss)/.exec(line ?? '')?.[1];
 };
-const caches = result => groupLabels.map(label => cacheOf(result, label));
-const runs = async dir => existsSync(join(dir, 'runs')) ? (await readdir(join(dir, 'runs'))).sort() : [];
-const filesUnder = async dir => existsSync(dir) ? (await readdir(dir, { recursive: true })).sort() : [];
-const unique = points => [...new Map(points.map(p => [p.join(','), p])).values()];
-const inside = (p, box, inset = 1e-4) => p.every((v, i) => v > box.min[i] + inset && v < box.max[i] - inset);
-const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-const area = triangles => triangles.reduce((sum, [a, b, c]) => {
-  const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+const caches = (result: Baked) => groupLabels.map(label => cacheOf(result, label));
+const runs = async (dir: string) => existsSync(join(dir, 'runs')) ? (await readdir(join(dir, 'runs'))).sort() : [];
+const filesUnder = async (dir: string) => existsSync(dir) ? (await readdir(dir, { recursive: true })).sort() : [];
+const unique = (points: readonly Vec3[]) => [...new Map(points.map(p => [p.join(','), p])).values()];
+const inside = (p: Vec3, box: Box, inset = 1e-4) => p.every((v, i) => v > box.min[i]! + inset && v < box.max[i]! - inset);
+const distance = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const area = (triangles: readonly Triangle[]) => triangles.reduce((sum, [a, b, c]) => {
+  const u: Vec3 = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v: Vec3 = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
   return sum + Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2;
 }, 0);
-const polylineLength = points => points.slice(1).reduce((sum, p, i) => sum + distance(p, points[i]), 0);
+const polylineLength = (points: readonly Vec3[]) => points.slice(1).reduce((sum, p, i) => sum + distance(p, points[i]!), 0);
 /** The largest difference between each tube vertex's distance to the nearest curve point and the radius. */
-function radiusError(vertices, curve, radius) {
+function radiusError(vertices: readonly Vec3[], curve: readonly Vec3[], radius: number) {
   return vertices.reduce((worst, v) => Math.max(worst, Math.abs(Math.min(...curve.map(p => distance(v, p))) - radius)), 0);
 }
 /**
@@ -94,29 +100,29 @@ function radiusError(vertices, curve, radius) {
  * linearly from Start to End Radius and the height from 0 to Height. Derived from the group's description, not read
  * from any output.
  */
-function analyticSpiral({ start_radius: start, end_radius: end, turns, height, resolution }) {
+function analyticSpiral({ start_radius: start, end_radius: end, turns, height, resolution }: SavedFile['document']['nodes'][number]['data']) {
   const steps = Math.floor(resolution * turns);
-  return Array.from({ length: steps + 1 }, (_, i) => {
+  return Array.from({ length: steps + 1 }, (_, i): Vec3 => {
     const t = i / (resolution * turns), angle = 2 * Math.PI * i / resolution, r = start + (end - start) * t;
     return [r * Math.cos(angle), height * t, -r * Math.sin(angle)];
   });
 }
-const cutterCorners = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [0, 1, 2].map(axis => (i >> axis) & 1 ? cutter.max[axis] : cutter.min[axis]));
+const cutterCorners = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [0, 1, 2].map(axis => (i >> axis) & 1 ? cutter.max[axis]! : cutter.min[axis]!));
 /** Instances whose realized cutter block is missing from the mesh: every point's 8 corners at point + scale × corner. */
-function missingInstances(points, scale, vertices) {
-  return points.filter(p => cutterCorners.some(corner => !vertices.some(v => distance(v, corner.map((c, i) => p[i] + scale * c)) < 1e-5))).length;
+function missingInstances(points: readonly Vec3[], scale: number, vertices: readonly Vec3[]) {
+  return points.filter(p => cutterCorners.some(corner => !vertices.some(v => distance(v, corner.map((c, i) => p[i]! + scale * c) as Vec3) < 1e-5))).length;
 }
 
-const libraryCopy = (name, module, edit) => producerCopy(assets, join(root, name), `adapters/blender/geometry_nodes/${module}`, edit);
+const libraryCopy = (name: string, module: string, edit: ProducerEdit) => producerCopy(assets, join(root, name), `adapters/blender/geometry_nodes/${module}`, edit);
 
-function addNode(file, id, kind, data = {}) {
-  const template = templates.find(item => item.kind === kind);
+function addNode(file: SavedFile, id: string, kind: string, data = {}) {
+  const template = templates.find(item => item.kind === kind)!;
   file.document.nodes.push({ id, kind, label: id, x: 1700, y: 80, inputs: template.inputs, outputs: template.outputs, data: { ...template.data, ...data } });
 }
-const connect = (file, id, sourceNodeId, sourcePortId, targetNodeId, targetPortId) =>
+const connect = (file: SavedFile, id: string, sourceNodeId: string, sourcePortId: string, targetNodeId: string, targetPortId: string) =>
   file.document.edges.push({ id, sourceNodeId, sourcePortId, targetNodeId, targetPortId });
 
-let first;
+let first: Awaited<ReturnType<typeof readRun>>;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), 'procgen-geometry-'));
@@ -136,7 +142,7 @@ test('the starter workflow chains Spiral, Curve to Mesh, Boolean Cut, Scatter on
   expect(manifest.notices).toEqual([]);
   expect(manifest.nodes.map(entry => entry.id)).toEqual(['spiral', 'tube', 'cutter', 'cut', 'scatter', 'blocks']);
   // No committed curve: the only starter geometry is the cutter block.
-  expect(manifest.nodes.filter(entry => entry.starter).map(entry => entry.starter.source)).toEqual(['projects/geometry/fixtures/cutter-block.glb']);
+  expect(manifest.nodes.filter(entry => entry.starter).map(entry => entry.starter!.source)).toEqual(['projects/geometry/fixtures/cutter-block.glb']);
 
   // Spiral: one poly curve whose every point is on the analytic spiral, written as sidecar v2 with its evaluated polyline.
   const settings = node(saved, 'spiral').data;
@@ -147,11 +153,11 @@ test('the starter workflow chains Spiral, Curve to Mesh, Boolean Cut, Scatter on
   expect(spiralSidecar.curves.types).toEqual(['POLY']);
   const controls = Array.from({ length: spiralSidecar.curves.pointCount }, (_, i) => spiralSidecar.curves.positions.slice(3 * i, 3 * i + 3));
   expect(controls).toHaveLength(spiral.length);
-  expect(Math.max(...controls.map((p, i) => distance(p, spiral[i])))).toBeLessThan(2e-5);
+  expect(Math.max(...controls.map((p, i) => distance(p, spiral[i]!)))).toBeLessThan(2e-5);
   // Negative control: a spiral 1 % wider is detected.
-  expect(Math.max(...controls.map((p, i) => distance(p, analyticSpiral({ ...settings, start_radius: settings.start_radius * 1.01, end_radius: settings.end_radius * 1.01 })[i])))).toBeGreaterThan(0.01);
+  expect(Math.max(...controls.map((p, i) => distance(p, analyticSpiral({ ...settings, start_radius: settings.start_radius * 1.01, end_radius: settings.end_radius * 1.01 })[i]!)))).toBeGreaterThan(0.01);
   // The viewer draws Blender's evaluated polyline, which for a poly curve is its points.
-  const [drawn] = curvePolylines(spiralSidecar);
+  const [drawn] = curvePolylines(spiralSidecar) as [Polyline];
   expect(drawn).toMatchObject({ type: 'POLY', evaluated: true });
   expect(drawn.points).toEqual(Array.from({ length: spiralSidecar.curves.evaluated.pointCount }, (_, i) => spiralSidecar.curves.evaluated.positions.slice(3 * i, 3 * i + 3)));
   expect(nodes.tube.request.geometry.Curve).toEqual({ glb: first.output('spiral', 'Curve').glb.path, sidecar: first.output('spiral', 'Curve').sidecar.path });
@@ -198,7 +204,7 @@ test('the starter workflow chains Spiral, Curve to Mesh, Boolean Cut, Scatter on
   const instances = glbInstances(await first.bytes(first.output('blocks', 'Instances').glb.path));
   expect(instances).toHaveLength(points.length);
   expect((await first.sidecar('blocks', 'Instances')).instances.count).toBe(points.length);
-  expect(Math.max(...instances.map((instance, i) => distance(instance.translation, points[i])))).toBeLessThan(1e-6);
+  expect(Math.max(...instances.map((instance, i) => distance(instance.translation, points[i]!)))).toBeLessThan(1e-6);
   for (const instance of instances) for (const s of instance.scale) expect(s).toBeCloseTo(0.05, 6);
   const realized = await first.triangles('blocks', 'Mesh');
   expect(realized).toHaveLength(12 * points.length);
@@ -207,31 +213,31 @@ test('the starter workflow chains Spiral, Curve to Mesh, Boolean Cut, Scatter on
   expect(missingInstances(points, 0.05, realizedVertices)).toBe(0);
   // Negative controls: a block at another scale, and a point without an instance, are detected.
   expect(missingInstances(points.slice(0, 20), 0.06, realizedVertices)).toBe(20);
-  expect(missingInstances([[points[0][0] + 0.5, points[0][1], points[0][2]]], 0.05, realizedVertices)).toBe(1);
+  expect(missingInstances([[points[0]![0] + 0.5, points[0]![1], points[0]![2]]], 0.05, realizedVertices)).toBe(1);
 
   // The viewer embeds exactly these files: the curve, its evaluated polyline and the points reach it intact.
   const html = await readFile(join(first.dir, 'explore.html'), 'utf8');
-  const viewer = JSON.parse(/<script id="geometry-data" type="application\/json">(.*?)<\/script>/s.exec(html)[1]);
-  const shown = Object.fromEntries(viewer.nodes.map(entry => [entry.id, entry]));
+  const viewer = JSON.parse(/<script id="geometry-data" type="application\/json">(.*?)<\/script>/s.exec(html)![1]!);
+  const shown = Object.fromEntries(viewer.nodes.map((entry: SavedStep) => [entry.id, entry]));
   expect(shown.spiral.outputs[0].sidecar).toEqual(JSON.parse(JSON.stringify(spiralSidecar)));
-  expect(curvePolylines(shown.spiral.outputs[0].sidecar)[0].points).toEqual(JSON.parse(JSON.stringify(drawn.points)));
-  expect(cloudPoints(shown.scatter.outputs.find(item => item.socket === 'Points').sidecar)).toEqual(points);
+  expect(curvePolylines(shown.spiral.outputs[0].sidecar)[0]!.points).toEqual(JSON.parse(JSON.stringify(drawn.points)));
+  expect(cloudPoints(shown.scatter.outputs.find((item: SavedOutput) => item.socket === 'Points').sidecar)).toEqual(points);
   expect(sha256(Buffer.from(shown.cut.outputs[0].glb, 'base64'))).toBe(first.output('cut', 'Mesh').glb.sha256);
   expect(shown.blocks).toMatchObject({ cache: 'miss', receipt: nodes.blocks.receipt.path });
 
   // The run is verified and offers each output's GLB, sidecar and receipts for download.
   const receipt = JSON.parse(await readFile(join(first.dir, 'workflow.receipt.json'), 'utf8'));
   for (const file of receipt.files) expect(sha256(await readFile(join(first.dir, file.path)))).toBe(file.sha256);
-  const producerReceipt = JSON.parse(await first.bytes(nodes.scatter.receipt.path));
+  const producerReceipt = JSON.parse((await first.bytes(nodes.scatter.receipt.path)).toString());
   expect(producerReceipt.schema).toBe('geometry-nodes-receipt-v1');
   expect(producerReceipt.cacheKey).toBe(nodes.scatter.cacheKey);
   expect(producerReceipt.identity.geometry.Surface.glb.sha256).toBe(first.output('cut', 'Mesh').glb.sha256);
   const { openProject } = await import('../projects/geometry/project.ts');
   const project = await openProject({ out, 'asset-tooling': assets, 'workflow-editor': editor, 'workflow-runner': runner }, studio);
   const completed = await project.completed(basename(first.dir));
-  expect(completed.viewer).toEndWith('/explore.html');
+  expect(completed!.viewer).toEndWith('/explore.html');
   const id = basename(first.dir);
-  expect(completed.assetOutputs.find(item => item.key === 'scatter.points')).toEqual({ key: 'scatter.points',
+  expect(completed!.assetOutputs!.find(item => item.key === 'scatter.points')).toEqual({ key: 'scatter.points',
     model: `/runs/${id}/outputs/05-scatter.points.glb`, sidecar: `/runs/${id}/outputs/05-scatter.points.geometry.json`,
     receipt: `/runs/${id}/outputs/05-scatter.geometry-nodes.receipt.json`, provenance: `/runs/${id}/outputs/05-scatter.generation.receipt.json` });
   const metrics = await project.metrics(id);
@@ -243,7 +249,7 @@ test('the starter workflow chains Spiral, Curve to Mesh, Boolean Cut, Scatter on
   await writeFile(tampered, '{}');
   await expect(project.completed(id)).rejects.toThrow(/Corrupt geometry run artifact/);
   await writeFile(tampered, original);
-  expect((await project.completed(id)).status).toBe('succeeded');
+  expect((await project.completed(id))!.status).toBe('succeeded');
 }, 300_000);
 
 test('an identical bake reuses every node from the cache and reproduces the output digests', async () => {
@@ -301,11 +307,11 @@ test('a changed value reruns its node and everything downstream; unchanged upstr
   expect(after / before).toBeCloseTo(0.64, 2);
   expect(thin.digests['scatter.Points.sidecar']).not.toBe(first.digests['scatter.Points.sidecar']);
 }, 300_000);
-const settingsOf = file => node(file, 'spiral').data;
+const settingsOf = (file: SavedFile) => node(file, 'spiral').data;
 
 test('a value node connected to an input port supplies that input', async () => {
   const wired = structuredClone(saved);
-  const template = templates.find(item => item.kind === 'geometry.value.int');
+  const template = templates.find(item => item.kind === 'geometry.value.int')!;
   wired.document.nodes.push({ id: 'seed', kind: template.kind, label: 'Shared seed', x: 700, y: 400, inputs: [], outputs: template.outputs, data: { value: 3 } });
   wired.document.edges.push({ id: 'seed-scatter', sourceNodeId: 'seed', sourcePortId: 'value', targetNodeId: 'scatter', targetPortId: 'seed' });
   node(wired, 'scatter').data.seed = 99;
@@ -327,7 +333,7 @@ test('negative controls: geometry into a value port, a value into a geometry por
   expect(geometryIntoNumber.stderr).toContain('Incompatible geometry connection: Curve to Mesh → Mesh (geometry · mesh) cannot feed Scatter on Surface → Density (float)');
 
   const intoGeometry = structuredClone(saved);
-  const number = templates.find(item => item.kind === 'geometry.value.float');
+  const number = templates.find(item => item.kind === 'geometry.value.float')!;
   intoGeometry.document.nodes.push({ id: 'number', kind: number.kind, label: 'Number', x: 0, y: 500, inputs: [], outputs: number.outputs, data: { value: 1 } });
   intoGeometry.document.edges = intoGeometry.document.edges.filter(edge => edge.id !== 'cut-scatter');
   intoGeometry.document.edges.push({ id: 'bad', sourceNodeId: 'number', sourcePortId: 'value', targetNodeId: 'scatter', targetPortId: 'surface' });
@@ -347,7 +353,7 @@ test('negative controls: geometry into a value port, a value into a geometry por
 test('negative controls: a mesh into a curve input and points into a mesh input are refused before Blender runs, and nothing is published', async () => {
   const before = await runs(out);
   const cache = await filesUnder(join(out, '.geometry-cache'));
-  const extended = (id, kind, from, fromPort, toPort) => {
+  const extended = (id: string, kind: string, from: string, fromPort: string, toPort: string) => {
     const file = structuredClone(saved);
     addNode(file, id, kind);
     connect(file, 'wrong', from, fromPort, id, toPort);
@@ -359,7 +365,7 @@ test('negative controls: a mesh into a curve input and points into a mesh input 
   expect(meshIntoCurve.stderr).toContain('Incompatible geometry connection: Curve to Mesh → Mesh (geometry · mesh) cannot feed sweep → Curve (geometry · curve)');
   // The cutter block (a mesh file on a starter's `any` port) into Curve: refused by the producer's accept rule.
   const starterIntoCurve = structuredClone(saved);
-  Object.assign(starterIntoCurve.document.edges.find(edge => edge.id === 'spiral-tube'), { sourceNodeId: 'cutter', sourcePortId: 'geometry' });
+  Object.assign(starterIntoCurve.document.edges.find(edge => edge.id === 'spiral-tube')!, { sourceNodeId: 'cutter', sourcePortId: 'geometry' });
   const starter = await bake(starterIntoCurve);
   expect(starter.code).not.toBe(0);
   expect(starter.stderr).toContain('Incompatible geometry connection: Cutter block (cutter) → Geometry (Cutter block (mesh, 2.3 × 1.6 × 2 m): mesh) cannot feed Curve to Mesh (tube) → Curve (geometry · curve), which takes curve geometry.');
@@ -399,7 +405,7 @@ test('Studio, its port types and the producer agree on which kind feeds which', 
   const core = await import(join(editor, 'dist/core.js'));
   const { geometryKindAccepts, geometryKinds, geometryPortType } = catalogModule;
   expect(geometryKinds).toEqual([...producer.GEOMETRY_KINDS]);
-  const nodes = [], edges = [];
+  const nodes: object[] = [], edges: WorkflowEdge[] = [];
   for (const output of geometryKinds) {
     nodes.push({ id: `out-${output}`, kind: 'probe', label: output, x: 0, y: 0, inputs: [], outputs: [{ id: 'geometry', label: 'Geometry', type: geometryPortType(output, 'output') }], data: {} });
     for (const input of geometryKinds) {
@@ -408,9 +414,9 @@ test('Studio, its port types and the producer agree on which kind feeds which', 
       edges.push({ id: `${output}-${input}`, sourceNodeId: `out-${output}`, sourcePortId: 'geometry', targetNodeId: `in-${output}-${input}`, targetPortId: 'geometry' });
     }
   }
-  const refused = new Set(core.analyzeWorkflowEditorPortTypes({ nodes, edges }).filter(item => item.type === 'incompatible-port-type').map(item => item.edgeId));
+  const refused = new Set(core.analyzeWorkflowEditorPortTypes({ nodes, edges }).filter((item: Mismatch) => item.type === 'incompatible-port-type').map((item: Mismatch) => item.edgeId));
   const table = edges.map(edge => {
-    const [output, input] = edge.id.split('-');
+    const [output, input] = edge.id.split('-') as [GeometryKind, GeometryKind];
     return [output, input, producer.geometryKindAccepts(input, output), geometryKindAccepts(input, output), !refused.has(edge.id)];
   });
   for (const row of table) expect(row.slice(3)).toEqual([row[2], row[2]]);
@@ -435,46 +441,46 @@ test('points reach a curve through Points to Curve; Curve to Mesh sweeps the NUR
   // The NURBS uses the points as control points, in point order.
   const controls = Array.from({ length: curve.curves.pointCount }, (_, i) => curve.curves.positions.slice(3 * i, 3 * i + 3));
   expect(controls).toHaveLength(points.length);
-  expect(Math.max(...controls.map((p, i) => distance(p, points[i])))).toBeLessThan(1e-6);
+  expect(Math.max(...controls.map((p, i) => distance(p, points[i]!)))).toBeLessThan(1e-6);
   // The viewer draws the evaluated curve: order 4 with endpoint knots, 4 points per segment, from the first point to the last.
-  const [drawn] = curvePolylines(curve);
+  const [drawn] = curvePolylines(curve) as [Polyline];
   expect(drawn.evaluated).toBe(true);
   expect(drawn.points).toHaveLength(4 * (points.length - 4 + 1) + 1);
-  expect(distance(drawn.points[0], points[0])).toBeLessThan(1e-5);
-  expect(distance(drawn.points.at(-1), points.at(-1))).toBeLessThan(1e-5);
+  expect(distance(drawn.points[0]!, points[0]!)).toBeLessThan(1e-5);
+  expect(distance(drawn.points.at(-1)!, points.at(-1)!)).toBeLessThan(1e-5);
   // Curve to Mesh puts a ring of 6 vertices on each evaluated point: every vertex is within the radius of the drawn
   // polyline. Negative control: the control polygon (what a v1 reading draws for a NURBS) is not what was swept.
   const swept = unique((await run.triangles('sweep', 'Mesh')).flat());
   expect(swept).toHaveLength(6 * drawn.points.length);
-  const nearest = (v, line) => Math.min(...line.map(p => distance(v, p)));
+  const nearest = (v: Vec3, line: readonly Vec3[]) => Math.min(...line.map(p => distance(v, p)));
   expect(Math.max(...swept.map(v => nearest(v, drawn.points)))).toBeLessThan(0.02 + 1e-4);
   expect(Math.max(...swept.map(v => nearest(v, controls)))).toBeGreaterThan(0.05);
   const html = await readFile(join(run.dir, 'explore.html'), 'utf8');
-  const viewer = JSON.parse(/<script id="geometry-data" type="application\/json">(.*?)<\/script>/s.exec(html)[1]);
-  expect(curvePolylines(viewer.nodes.find(entry => entry.id === 'path').outputs[0].sidecar)[0].points).toEqual(drawn.points);
+  const viewer = JSON.parse(/<script id="geometry-data" type="application\/json">(.*?)<\/script>/s.exec(html)![1]!);
+  expect(curvePolylines(viewer.nodes.find((entry: SavedStep) => entry.id === 'path').outputs[0].sidecar)[0]!.points).toEqual(drawn.points);
 }, 300_000);
 
 test('a graph saved before geometry ports had kinds runs after its ports are typed, with notices and no interface change', async () => {
   const result = await bake(untyped);
   expect(result.code, result.stderr).toBe(0);
   const typed = result.events.filter(event => event.includes('saved before geometry ports had kinds'));
-  expect(typed.map(event => event.split(':')[1].trim())).toEqual(['Arch curve (arch)', 'Curve to Mesh (tube)', 'Cutter block (cutter)', 'Boolean Cut (cut)', 'Scatter on Surface (scatter)']);
+  expect(typed.map(event => event.split(':')[1]!.trim())).toEqual(['Arch curve (arch)', 'Curve to Mesh (tube)', 'Cutter block (cutter)', 'Boolean Cut (cut)', 'Scatter on Surface (scatter)']);
   expect(result.events.filter(event => event.includes('interface changed'))).toEqual([]);
   expect(result.events.filter(event => event.includes("The group's interface is unchanged"))).toHaveLength(3);
   const run = await readRun(result.stdout);
   expect(run.manifest.notices).toEqual(result.events.filter(event => event.startsWith('Library: ')).map(event => event.slice('Library: '.length)));
   // The published graph carries the typed ports.
-  const published = JSON.parse(await readFile(join(run.dir, 'workflow.json'), 'utf8'));
-  expect(published.document.nodes.find(item => item.id === 'tube').inputs[0].badge).toBe('geometry · curve');
+  const published: SavedFile = JSON.parse(await readFile(join(run.dir, 'workflow.json'), 'utf8'));
+  expect(published.document.nodes.find(item => item.id === 'tube')!.inputs[0]!.badge).toBe('geometry · curve');
   // The arch, a committed v1 sidecar, still reaches Curve to Mesh and the viewer.
-  const [arch] = curvePolylines(archSidecar);
+  const [arch] = curvePolylines(archSidecar) as [Polyline];
   expect(radiusError(unique((await run.triangles('tube', 'Mesh')).flat()), arch.points, 0.25)).toBeLessThan(1e-4);
   expect(await run.sidecar('arch', 'Geometry')).toEqual(archSidecar);
 
   // The old graph that wired the cutter block into Curve is now refused, where it used to run and sweep nothing.
   const before = await runs(out);
   const wrong = structuredClone(untyped);
-  wrong.document.edges.find(edge => edge.id === 'arch-tube').sourceNodeId = 'cutter';
+  wrong.document.edges.find(edge => edge.id === 'arch-tube')!.sourceNodeId = 'cutter';
   const refused = await bake(wrong);
   expect(refused.code).not.toBe(0);
   expect(refused.stderr).toContain('Incompatible geometry connection: Cutter block (cutter) → Geometry (Cutter block (mesh, 2.3 × 1.6 × 2 m): mesh) cannot feed Curve to Mesh (tube) → Curve (geometry · curve)');
