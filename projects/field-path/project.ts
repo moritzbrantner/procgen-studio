@@ -36,6 +36,15 @@ function checkRunId(id: string) {
   if (!runId.test(id)) throw new Error('Invalid field-path run ID');
 }
 
+export function buildEditor(editor: string) {
+  return buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.ts'), project: {
+    title: 'Field-path layout', catalogName: 'Field path', saveName: 'field-path.workflow.json', graphLabel: 'Field-path workflow graph',
+    hostedHint: 'Set the grid, seed and pins on Collapse a tile layout, then run the workflow.',
+    offlineHint: 'Edit the layout settings and save the workflow for the local studio.',
+    viewerAction: 'Inspect layout',
+  } });
+}
+
 export async function openProject(values: StudioValues, studio: string): Promise<DirectProject<FieldPathWorkflow>> {
   const workspace = resolve(studio, '..');
   const producers = await openProducers(values, studio);
@@ -45,12 +54,7 @@ export async function openProject(values: StudioValues, studio: string): Promise
   const store = join(out, '.asset-workspaces', 'field-path');
   const [persistence, compiler, core, runtime, author] = await Promise.all([
     load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'),
-    buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.ts'), project: {
-      title: 'Field-path layout', catalogName: 'Field path', saveName: 'field-path.workflow.json', graphLabel: 'Field-path workflow graph',
-      hostedHint: 'Set the grid, seed and pins on Collapse a tile layout, then run the workflow.',
-      offlineHint: 'Edit the layout settings and save the workflow for the local studio.',
-      viewerAction: 'Inspect layout',
-    } }),
+    buildEditor(editor),
   ]);
   let producer: Promise<FieldPathProducer> | undefined;
   const openProducer = () => (producer ??= loadProducer(assets).catch((error: unknown) => { producer = undefined; throw error; }));

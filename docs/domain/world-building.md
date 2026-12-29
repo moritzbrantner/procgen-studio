@@ -221,6 +221,8 @@ Search the owning repository for the same symptom in open and closed issues. Rec
 
 Use the [visual inspection workflow](https://github.com/moritzbrantner/procgen-studio/blob/main/docs/visual-inspection.md) for before and after comparisons of Worldgen or producer PNGs. Run `bun run inspect-world BEFORE AFTER NEW_DIRECTORY --repeat CONTROL` in Studio with an independent repeat of the reference. Open the local report, inspect flagged patches, scrub both native flights and export review notes.
 
+Try the [forest comparison](https://moritzbrantner.github.io/procgen-studio/forest/) on a single saved view. Move the divider across the treeline, select **Differences**, then export a note. The [gallery build](https://github.com/moritzbrantner/procgen-studio/blob/main/scripts/pages.ts) uses the same inspector as a local review. Use a fresh capture for decisions about current builds.
+
 **Check** the [river route](https://github.com/moritzbrantner/worldgen/blob/main/docs/scene-acceptance.md) twice unchanged and once with `--no-forest`. Look for detached roots, reversed trunk faces, wall seams, shoreline cuts and LOD pops. A persistent defect can be identical in both builds. Verify geometry and timing separately.
 
 ## Benchmark rendering and player movement

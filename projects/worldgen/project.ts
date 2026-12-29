@@ -30,18 +30,22 @@ function checkRunId(id: string) {
   if (!runId.test(id)) throw new Error('Invalid Worldgen run ID');
 }
 
+export function buildEditor(editor: string) {
+  return buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.ts'), project: {
+    title: 'Worldgen', catalogName: 'Worldgen', saveName: 'worldgen.workflow.json', graphLabel: 'Worldgen workflow graph',
+    hostedHint: 'Set the seed, the biomes, the settlement rules and the area, then run the workflow.',
+    offlineHint: 'Edit the settings and save the workflow for the local studio.',
+    viewerAction: 'Inspect world',
+  } });
+}
+
 export async function openProject(values: StudioValues, studio: string): Promise<DirectProject<WorldgenWorkflow>> {
   const producers = await openProducers(values, studio, producerNames);
   const editor = producers.paths['workflow-editor'], worldgen = producers.paths.worldgen;
   const out = resolve(textFlag(values, 'out') ?? join(studio, 'artifacts/worldgen'));
   const [persistence, compiler, core, runtime, author] = await Promise.all([
     load(editor, 'persistence'), load(editor, 'compiler'), load(editor, 'core'), load(producers.paths['workflow-runner'], 'index'),
-    buildAuthor({ editor, catalog: join(import.meta.dir, 'catalog.ts'), project: {
-      title: 'Worldgen', catalogName: 'Worldgen', saveName: 'worldgen.workflow.json', graphLabel: 'Worldgen workflow graph',
-      hostedHint: 'Set the seed, the biomes, the settlement rules and the area, then run the workflow.',
-      offlineHint: 'Edit the settings and save the workflow for the local studio.',
-      viewerAction: 'Inspect world',
-    } }),
+    buildEditor(editor),
   ]);
 
   function compile(text: string): WorldgenWorkflow {
