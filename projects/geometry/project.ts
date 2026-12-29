@@ -13,7 +13,7 @@ import {
 } from '../../src/project.ts';
 import {
   createGeometryCatalog, catalogNotices, geometryCatalogSource, geometryConnectionErrors, groupRequest, isFileSocket, libraryKey,
-  outputStem, reviewGeometryDocument, socketKey, starterEntry, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix, type Finish, type GeometryCatalog, type StarterEntry,
+  outputStem, reviewGeometryDocument, socketKey, starterEntry, starterGeometry, starterKind, upgradeGeometryDocument, valueKindPrefix, type GeometryCatalog, type StarterEntry,
 } from './catalog.ts';
 import type { BlenderStep, GeometryRequest, Library, OutputSummary } from './contract.ts';
 import { createGeometryPreview } from './preview.ts';
@@ -21,6 +21,7 @@ import { buildGeometryPreviewViewer } from './preview-viewer.ts';
 import { buildKit, loadProducer, type GeometryProducer } from './producer.ts';
 import { publishRun } from './publish.ts';
 import { describeGeometry } from './sidecar.ts';
+import { readFinishes } from './stock-palette.ts';
 import { buildGeometryViewer } from './viewer.ts';
 
 export const options = {
@@ -106,13 +107,8 @@ export async function openProject(values: StudioValues, studio: string): Promise
   await mkdir(cache, { recursive: true });
   const listing = await producer.list({ cacheDirectory: cache });
   // Older or alternate producers may have no stock palette. Keep their numeric controls.
-  const source = join(assets, 'adapters/blender/geometry_nodes/stock.py');
-  let finishes: Finish[] = [];
-  if (await Bun.file(source).exists() && Bun.which('python3')) {
-    const read = Bun.spawnSync(['python3', '-I', join(import.meta.dir, 'stock-colours.py'), source]);
-    if (read.exitCode === 0 && read.stdout.length) finishes = JSON.parse(read.stdout.toString());
-  }
-  const catalog = createGeometryCatalog(listing, finishes);
+  const palette = Bun.file(join(assets, 'adapters/blender/geometry_nodes/stock.py'));
+  const catalog = createGeometryCatalog(listing, await palette.exists() ? readFinishes(await palette.text()) : []);
   const templates = new Map(catalog.templates.map(template => [template.kind, template]));
   const groups = new Map(catalog.groups.map(group => [group.kind, group]));
   const blend = process.env.ASSET_TOOLING_BLENDER ? createBlendExchange({ out, assets, catalog, bake, compile }) : undefined;

@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { serveStudio } from '../src/server.ts';
 import { openProject } from '../projects/geometry/project.ts';
 import { graphFromList } from '../projects/geometry/catalog.ts';
+import { stockKit } from '../projects/geometry/steampunk/kit.ts';
 import { glbTriangles } from './geometry-glb.ts';
 
 test('Blender group edits survive Studio exchange, ordinary scenes use evaluated mesh geometry', async () => {
@@ -12,9 +13,7 @@ test('Blender group edits survive Studio exchange, ordinary scenes use evaluated
   let server;
   try {
     const project = await openProject({ out, 'producer-cache': process.env.GAME_PARTS_CACHE }, resolve(import.meta.dir, '..'));
-    const recipes = Bun.spawnSync(['python3', '-B', 'projects/geometry/steampunk/kit.py']);
-    const lists = JSON.parse(recipes.stdout.toString());
-    const files = lists.map(list => graphFromList(list, project.catalog));
+    const files = stockKit().map(list => graphFromList(list, project.catalog));
     for (const file of files) project.compile(JSON.stringify(file));
     const cog = files.find(file => file.documentId === 'cog-10');
     server = serveStudio(project, cog, 0);

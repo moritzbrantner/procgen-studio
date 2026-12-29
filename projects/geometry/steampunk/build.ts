@@ -6,6 +6,8 @@ import type { Profile } from '../workshop.ts';
 import { expandFamilies, linkFamilies } from '../stock-families.ts';
 import { buildAssemblies, type FinishStock } from '../stock-build.ts';
 import { openProject } from '../project.ts';
+import { checkFamily, checkSurfaceFamily } from './family.ts';
+import { stockKit } from './kit.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const output = resolve(process.argv[2] ?? 'artifacts/foundry');
@@ -14,21 +16,12 @@ const assets = resolve(process.env.GEOMETRY_ASSET_TOOLING ?? '.producers/asset-t
 const { finishStock }: { finishStock: FinishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
 const family = process.env.STOCK_FAMILY;
 const supplied: Profile = family ? await Bun.file(family).json() : {};
-function recipe(script: string) {
-  const result = Bun.spawnSync(['python3', '-B', join(import.meta.dir, script), ...(family ? [family] : [])]);
-  if (result.exitCode) throw new Error(result.stderr.toString());
-  return result.stdout.toString();
-}
 const linked: FamilyLibrary & { recipe?: Profile } = process.env.STOCK_LINKS
   ? await Bun.file(process.env.STOCK_LINKS).json()
-  : linkFamilies(JSON.parse(recipe('kit.py')));
-if (linked.recipe) {
-  const validated = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'family.py'), '--linked'],
-    { stdin: Buffer.from(JSON.stringify(linked.recipe)) });
-  if (validated.exitCode) throw new Error(validated.stderr.toString());
-}
+  : linkFamilies(stockKit(family ? supplied : undefined));
+if (linked.recipe) checkFamily(linked.recipe);
 if (process.env.STOCK_LINKS && family) {
-  recipe('family.py');
+  checkSurfaceFamily(supplied);
   const keys = new Set(linked.assemblies.map(item => item.id.replace(/-inside$/, '')));
   for (const key of Object.keys(supplied.overrides ?? {})) {
     if (!keys.has(key)) throw new Error('Unknown linked assembly ' + key);

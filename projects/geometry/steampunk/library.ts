@@ -1,4 +1,5 @@
 // A repeatable source catalog for the two local stock families. Write generated data outside the checkout.
+import { stockKit } from './kit.ts';
 import { techniqueExamples } from './techniques.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { join, resolve } from 'node:path';
@@ -13,17 +14,15 @@ import type { WorkflowDocument } from '../../../src/project.ts';
 
 const root = resolve(import.meta.dir, '../../..');
 const output = resolve(process.argv[2] ?? 'artifacts/stock');
-const family = process.env.STOCK_FAMILY;
-const generated = Bun.spawnSync(['python3', '-B', join(import.meta.dir, 'kit.py'), ...(family ? [family] : [])]);
-if (generated.exitCode) throw new Error(generated.stderr.toString());
-const parts: PartList[] = JSON.parse(generated.stdout.toString());
+const family = process.env.STOCK_FAMILY ? await Bun.file(process.env.STOCK_FAMILY).json() : undefined;
+const parts = stockKit(family);
 const games = join(import.meta.dir, '../game-parts');
 for (const name of (await readdir(games)).sort()) {
   if (name.endsWith('.list.json')) parts.push(await Bun.file(join(games, name)).json());
 }
 if (process.argv.includes('--techniques')) parts.unshift(...techniqueExamples());
 const library = linkFamilies(parts);
-if (family) library.recipe = await Bun.file(family).json();
+if (family) library.recipe = family;
 const project = await openProject({ out: join(output, 'project'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
 const graphs = join(output, 'graphs');
 await mkdir(graphs, { recursive: true });
