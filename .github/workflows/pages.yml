@@ -5,16 +5,16 @@ on:
     paths:
       - "site/**"
       - "docs/domain/world-building.md"
-      - "scripts/guide.mjs"
-      - "scripts/pages.mjs"
+      - "scripts/guide.ts"
+      - "scripts/pages.ts"
       - ".github/workflows/pages.yml"
   push:
     branches: [main]
     paths:
       - "site/**"
       - "docs/domain/world-building.md"
-      - "scripts/guide.mjs"
-      - "scripts/pages.mjs"
+      - "scripts/guide.ts"
+      - "scripts/pages.ts"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -45,7 +45,7 @@ jobs:
           gh release download pages-showcase-v1 --repo "$GITHUB_REPOSITORY" --pattern showcase.tar.gz
           sha256sum --check "$GITHUB_WORKSPACE/site/showcase.sha256")
           tar -xf "$RUNNER_TEMP/showcase.tar.gz" -C "$RUNNER_TEMP/showcase"
-          bun scripts/pages.mjs "$RUNNER_TEMP/showcase"
+          bun scripts/pages.ts "$RUNNER_TEMP/showcase"
           for example in r077 furniture outpost; do
             test -s "dist/pages/$example/index.html"
             test -s "dist/pages/$example/workflow.html"

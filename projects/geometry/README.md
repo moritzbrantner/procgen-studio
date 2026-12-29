@@ -40,20 +40,20 @@ Asset Tooling owns the library, Blender execution, the interchange format, the c
 
 ![Boolean Cut's mesh output cannot feed Curve to Mesh's curve input; its connection menu says why](review/refused-connection.png)
 
-Inputs the library has no group for, such as a cutter block, come in as **Starter geometry**: committed files in the producer's interchange (`fixtures/`, written by `fixtures/generate.mjs` with the producer's own `serializeGeometrySidecar`). These are the same kind of inputs Asset Tooling's tests feed in. Its port is `any`, because its kind depends on the file chosen: the arch is a curve and the block is a mesh. Compilation checks the chosen file's kind against every input it feeds. **Number**, **Integer**, **Boolean**, **Vector**, **Colour** and **Text** nodes supply one value to any number of group inputs.
+Inputs the library has no group for, such as a cutter block, come in as **Starter geometry**: committed files in the producer's interchange (`fixtures/`, written by `fixtures/generate.ts` with the producer's own `serializeGeometrySidecar`). These are the same kind of inputs Asset Tooling's tests feed in. Its port is `any`, because its kind depends on the file chosen: the arch is a curve and the block is a mesh. Compilation checks the chosen file's kind against every input it feeds. **Number**, **Integer**, **Boolean**, **Vector**, **Colour** and **Text** nodes supply one value to any number of group inputs.
 
 ## Build and inspect
 
 [Set up Studio and its pinned producers](../../README.md#set-up). You also need the Blender release pinned in Asset Tooling's `adapters/blender/release.json` (5.3.0; `bun scripts/install-blender.ts <dir>` in `.producers/asset-tooling` installs it). Another Asset Tooling checkout must include [moritzbrantner/asset-tooling#1109](https://github.com/moritzbrantner/asset-tooling/pull/1109) (geometry kinds, the Spiral, Points to Curve and Instance on Points groups and sidecar v2).
 
 ```sh
-ASSET_TOOLING_BLENDER=/path/to/blender-5.3.0-linux-x64/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
+ASSET_TOOLING_BLENDER=/path/to/blender-5.3.0-linux-x64/blender bun src/cli.ts studio --project projects/geometry/project.ts \
   --out ../artifacts/geometry --port 4786
 ```
 
 Open the printed address. Look under *Geometry Nodes library* in the **Nodes** pane. If the pane is hidden, choose **Show Node palette**. Select a node to edit its inputs, **Apply**, then **Run workflow**. The run events list what each geometry input received and whether each group was a **cache hit** or ran in Blender. After a run, select a node and choose **Inspect the selected node in 3D** to open the viewer on it. Meshes and instances are drawn from the GLB, curves as lines and point clouds as dots. A curve is drawn as the polyline Blender evaluated, which the producer's `geometry-nodes-sidecar-v2` carries in `curves.evaluated`, so a smooth Points to Curve (a NURBS) is drawn as the curve that Curve to Mesh sweeps. A v1 sidecar, such as the committed arch or an older run, has no evaluated polyline: its Catmull-Rom, Bezier and poly curves are evaluated as Blender evaluates them, and a NURBS is drawn as its dashed control polygon. The viewer offers each output's GLB and sidecar, the producer's `geometry-nodes.receipt.json` and the underlying generation receipt for download.
 
-A run's steps share one Blender, which ends with the run. The first time a group runs with a given cache, it also runs in a Blender of its own and the two results are compared, so that run takes longer. A group whose results differ keeps running separately, and the run events say why. `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/warm.integration.mjs` compares a shared run's files with separate ones and counts the Blender starts.
+A run's steps share one Blender, which ends with the run. The first time a group runs with a given cache, it also runs in a Blender of its own and the two results are compared, so that run takes longer. A group whose results differ keeps running separately, and the run events say why. `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/warm.integration.ts` compares a shared run's files with separate ones and counts the Blender starts.
 
 The producer's generation cache is kept in `out/.geometry-cache` (or `--producer-cache`). A run saves these files under `out/runs/<id>`:
 
@@ -67,7 +67,7 @@ In the local Studio choose **Split**, then select a node. Use **Preview** to wor
 
 The selection bar recalls the most recent matching thumbnail, visible mesh triangle count including instances, and time for that node or a cache hit. Changes to upstream inputs invalidate it. Studio keeps up to twelve previews in memory. Selecting a thumbnail reopens the large view.
 
-Use the inspector for XYZ vectors, RGBA values and stock finish swatches. Click **Apply** to commit. The swatch represents the base colour before surface treatments. The adapter reads the stock palette from the configured producer with Python. Without a matching palette you can still enter the numeric finish. To add another typed control, assign its renderer in [the catalog](catalog.mjs) and register it in [node fields](../../src/node-fields.tsx). Keep the original value type so saved graphs still replay.
+Use the inspector for XYZ vectors, RGBA values and stock finish swatches. Click **Apply** to commit. The swatch represents the base colour before surface treatments. The adapter reads the stock palette from the configured producer with Python. Without a matching palette you can still enter the numeric finish. To add another typed control, assign its renderer in [the catalog](catalog.ts) and register it in [node fields](../../src/node-fields.tsx). Keep the original value type so saved graphs still replay.
 
 ![A Town House in the preview pane with Windows at 0.2: few windows](review/preview-windows-0.2.png)
 
@@ -115,7 +115,7 @@ The library changes. When a saved graph is opened or run, every group node's sav
 When a group of ours takes over from an external tool, or a group's interface changed, replace the node in the saved file:
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/landforms.workflow.json infinigen-mountain Terrain \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/landforms.workflow.json infinigen-mountain Terrain \
   seed=42 width=30 depth=30 height=8 --id terrain
 ```
 
@@ -124,7 +124,7 @@ The node becomes the named group as the palette adds it today, with its current 
 When only the library moved on and a node shows a notice, replace it by its own group with `--keep`. It keeps every setting and takes today's library record:
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/baked-cliffs.workflow.json baked "Bake Maps" --keep
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/baked-cliffs.workflow.json baked "Bake Maps" --keep
 ```
 
 An external tool's node is replaced only after our group meets every limit of Asset Tooling's [oracle parity](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/oracle-parity.md) and old and new were looked at side by side. Terrain replaced the A.N.T. mountain and Boulder the tool's boulder this way:
@@ -139,7 +139,7 @@ Cliff and Mesa replaced the Infinigen cliff and mesa in Landforms, Badlands, Lim
 An Infinigen landform takes **Resolution**, the points along a side of its square sheet. Our sheet groups take **Depth** and **Detail**, the metres between points. The same sheet is `depth = width` and `detail = width / (resolution - 1)`: 30 m with 64 points is a detail of 0.4762, 36 m with 112 points 0.3243. The group rounds to whole points, so four digits are enough. Seed, Width and Height carry over, and the remaining settings keep the group's defaults, which are the tool's own parameters.
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/limestone-cliffs.workflow.json terrain Cliff \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/limestone-cliffs.workflow.json terrain Cliff \
   seed=42 width=36 depth=36 height=15 detail=0.3243
 ```
 
@@ -154,11 +154,11 @@ The same seed gives another cliff of the same kind, not the same one, so stones 
 River, Canyon and Volcano are sheets like Cliff and Mesa and take the same Depth and Detail. Where the tool's meshes had one colour, each has two material slots: *River Bank* and *River Bed* for the ground under Bed Level, *Canyon Wall* and *Canyon Floor*, *Volcano Rock* and *Volcano Lava* in the broadest cracks.
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/landforms.workflow.json infinigen-river River \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/landforms.workflow.json infinigen-river River \
   seed=42 width=30 depth=30 height=8 detail=0.4762 --id river
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/badlands.workflow.json infinigen-canyon Canyon \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/badlands.workflow.json infinigen-canyon Canyon \
   seed=42 width=30 depth=30 height=8 detail=0.4762 --id canyon
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/badlands.workflow.json infinigen-volcano Volcano \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/badlands.workflow.json infinigen-volcano Volcano \
   seed=42 width=30 depth=30 height=8 detail=0.4762 --id volcano
 ```
 
@@ -180,17 +180,17 @@ Four settings were chosen:
 - **Scale** is 1.5 on Groundcover's plant and 3 on Woodland's, where the tool's had 1 and 1.85. At the tool's scale our plant covers about two fifths of the ground the tool's did. At these two the ground is covered as it was, seen from above: 13.4 % of Groundcover's patch against 14.8 %, and 62.6 % of Woodland's ground against 61.3 %, a closed carpet again. Garden's plant keeps Scale 1.
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-table Table \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/garden.workflow.json infinigen-table Table \
   seed=42 length=1.6 depth=0.9 height=0.75 base=1
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-sofa Sofa seed=42 scale=1
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-plant Plant seed=42 scale=1 leaves=12
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/groundcover.workflow.json infinigen-plant Plant \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/garden.workflow.json infinigen-sofa Sofa seed=42 scale=1
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/garden.workflow.json infinigen-plant Plant seed=42 scale=1 leaves=12
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/groundcover.workflow.json infinigen-plant Plant \
   seed=42 scale=1.5 leaves=7 --id plant
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/woodland.workflow.json infinigen-plant Plant \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/woodland.workflow.json infinigen-plant Plant \
   seed=42 scale=3 leaves=9 --id plant
 ```
 
-Garden's nodes keep their six IDs, `infinigen-table`, `-chair`, `-bench`, `-sofa`, `-plant` and `-flower`, although every group is ours. Worldgen builds its interior kit from a Garden run baked with `--lods` and reads the six pieces by those keys (`apps/web-three/scripts/interior-kit.ts`, `Furnishing` in `crates/worldgen-core/src/interiors.rs` and the kit's collision recipe). Rename them in both repositories together. In Groundcover and Woodland the node is `plant`. Only this repository read the old ID there: `test/world-assets.integration.mjs` and the foliage project's [woodland graph](../foliage/woodland.workflow.json), which opens a Woodland run by its node IDs.
+Garden's nodes keep their six IDs, `infinigen-table`, `-chair`, `-bench`, `-sofa`, `-plant` and `-flower`, although every group is ours. Worldgen builds its interior kit from a Garden run baked with `--lods` and reads the six pieces by those keys (`apps/web-three/scripts/interior-kit.ts`, `Furnishing` in `crates/worldgen-core/src/interiors.rs` and the kit's collision recipe). Rename them in both repositories together. In Groundcover and Woodland the node is `plant`. Only this repository read the old ID there: `test/world-assets.integration.ts` and the foliage project's [woodland graph](../foliage/woodland.workflow.json), which opens a Woodland run by its node IDs.
 
 A node with more settings is taller, by 26 px a setting. Table has 22, Chair 33 and Bench 38, so Garden's lower row moved down from y 510 to 1130 to stay clear of them.
 
@@ -206,7 +206,7 @@ The plants stand at the same points as before, and at their Scale they cover the
 Chair replaced the Infinigen chair in Garden the same way, with its seed and scale and under its old ID `infinigen-chair`. **Back** is 1, slats under a rail at any seed, because the tool's chair had slats. Left to the seed (0), seed 42 draws a panel back. The seed still draws the slats themselves: five round ones under a narrow rail, where Infinigen drew two flat ones under a broad rail. Subdivision stays 0 and Rounded on, which is the mesh Infinigen hands over.
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-chair Chair seed=42 scale=1 back=1
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/garden.workflow.json infinigen-chair Chair seed=42 scale=1 back=1
 ```
 
 | Old above, new below | |
@@ -216,7 +216,7 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.
 Bench replaced the Infinigen bench in Garden under its old ID `infinigen-bench`, with its seed and scale. Two settings match the tool's bench, which had two flat slats under a rail on four legs: **Back** is 1, slats under a rail, and **Slat Shape** 2, square. Left to the seed, seed 42 draws a panel back, and round slats when Back alone is set: 5,132 triangles against 3,148 with square ones. Base stays with the seed, which draws four legs. The seed draws the slats' number and the rail: eight slats under a rail of 40 mm, where the tool's bench had two under one of 103 mm. The bench needs Asset Tooling `c7f094b8` or later, where nothing a seat stands on comes up through it ([asset-tooling#1424](https://github.com/moritzbrantner/asset-tooling/pull/1424)): Chair got **Legs Under Seat** there, and its legs in Garden end 2 mm lower.
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-bench Bench \
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/garden.workflow.json infinigen-bench Bench \
   seed=42 scale=1 back=1 slat_shape=2
 ```
 
@@ -229,7 +229,7 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.
 Flower replaced the Infinigen flower in Garden under its old ID `infinigen-flower`, with its scale and **Seed 15**, not the 42 of the other pieces. At 42 Flower draws a flat, open flower, 0.155 × 0.155 × 0.020 m, where the tool's was 0.194 × 0.187 × 0.094 m, and Worldgen fits each piece to an envelope of its own, so a flat flower would be stretched many times in height. Of the seeds 1 to 48, seed 15 comes nearest the tool's flower: 0.199 × 0.187 × 0.092 m and 5,632 triangles against 5,392. Its petals are broader than the tool's and stand as a cup. Seed 29 has the tool's narrow petals and is a sixth lower (0.182 × 0.175 × 0.078 m); Petal Width 0.3 narrows seed 15's petals without changing its size. Steeper petal angles at seed 42 come no nearer than 0.136 × 0.151 × 0.057 m.
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/replace-node.mjs projects/geometry/garden.workflow.json infinigen-flower Flower seed=15 scale=1
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/garden.workflow.json infinigen-flower Flower seed=15 scale=1
 ```
 
 | Old above, new below | |
@@ -247,7 +247,7 @@ Every command and test takes its producer from `--asset-tooling`, or from `GEOME
 A graph of many nodes is quicker to write as a list than to click together, and can be written again when the library's groups change. [`house.list.json`](house.list.json) is the list of [House](#a-house-from-its-parts):
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun scripts/new-graph.mjs projects/geometry/house.list.json projects/geometry/house.workflow.json
+ASSET_TOOLING_BLENDER=… bun scripts/new-graph.ts projects/geometry/house.list.json projects/geometry/house.workflow.json
 ```
 
 A list names its nodes, each with an `id`, its `group`, its place (`x`, `y`), a `label` where it differs from the group's name and the `settings` that differ from the group's defaults, and its `connections`, each from `"node.output"` to `"node.input"`. Every node is made as the palette adds it today, with the group's current ports, defaults and library record. The graph must compile before it is written, so a setting outside its limits, a port that does not exist or a connection the kinds do not allow stops it with the name of what is wrong. The saved graph is what runs; the list is only how it was written.
@@ -255,9 +255,9 @@ A list names its nodes, each with an `id`, its `group`, its place (`x`, `y`), a 
 ## Replay
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/project.mjs --workflow /path/to/geometry.workflow.json \
+ASSET_TOOLING_BLENDER=… bun src/cli.ts bake --project projects/geometry/project.ts --workflow /path/to/geometry.workflow.json \
   --out ../artifacts/geometry
-ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/project.mjs \
+ASSET_TOOLING_BLENDER=… bun src/cli.ts bake --project projects/geometry/project.ts \
   --out ../artifacts/geometry --vary scatter.seed=1..4
 ```
 
@@ -270,15 +270,15 @@ ASSET_TOOLING_BLENDER=… bun src/cli.mjs bake --project projects/geometry/proje
 
 ## Tests
 
-`bun test projects/geometry/catalog.test.mjs projects/geometry/sidecar.test.mjs projects/geometry/viewer.test.mjs` covers the templates built from a real listing (`listing-fixture.json`, from the native library on Blender 5.3.0), unsupported groups, port types by geometry kind and the accept rule on every pair of kinds, connection checks including starter files, the typing of a graph saved before kinds (`fixtures/untyped.workflow.json`, the previous starter workflow), drift review, request building, the sidecar reading the viewer draws from (v1 checked against points evaluated by Blender 5.3.0, v2's evaluated polylines) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
+`bun test projects/geometry/catalog.test.ts projects/geometry/sidecar.test.ts projects/geometry/viewer.test.ts` covers the templates built from a real listing (`listing-fixture.json`, from the native library on Blender 5.3.0), unsupported groups, port types by geometry kind and the accept rule on every pair of kinds, connection checks including starter files, the typing of a graph saved before kinds (`fixtures/untyped.workflow.json`, the previous starter workflow), drift review, request building, the sidecar reading the viewer draws from (v1 checked against points evaluated by Blender 5.3.0, v2's evaluated polylines) and the viewer's embedded data. These tests need neither the producer nor Blender, and they run in the hosted job.
 
-`bun test projects/geometry/preview.test.mjs test/preview-logic.test.ts` covers the preview without a producer: which nodes a preview takes and in which order, that a change to the last node of the chain runs one node and a change to the first runs all five, that a node runs again when the content of its input changes and only then, that an edited library module makes its groups run again, and when the pane asks again (not for a moved or renamed node, or an edit after the node or on another branch). `test/server.test.mjs` covers the endpoint with a small independent project: the stream, the files outside `runs/`, a newer request giving up the older one, and a project without a preview.
+`bun test projects/geometry/preview.test.ts test/preview-logic.test.ts` covers the preview without a producer: which nodes a preview takes and in which order, that a change to the last node of the chain runs one node and a change to the first runs all five, that a node runs again when the content of its input changes and only then, that an edited library module makes its groups run again, and when the pane asks again (not for a moved or renamed node, or an edit after the node or on another branch). `test/server.test.ts` covers the endpoint with a small independent project: the stream, the files outside `runs/`, a newer request giving up the older one, and a project without a preview.
 
 The preview's real tests are explicit too:
 
 ```sh
-ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/preview.integration.mjs
-PLAYWRIGHT_MODULE=/abs/playwright/index.mjs ASSET_TOOLING_BLENDER=/abs/blender bun test/preview.browser.mjs
+ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/preview.integration.ts
+PLAYWRIGHT_MODULE=/abs/playwright/index.mjs ASSET_TOOLING_BLENDER=/abs/blender bun test/preview.browser.ts
 ```
 
 The first compares every node of the starter chain, and a Town House, in a preview with a run of the same graph: the files have the same bytes. Its control is a changed value, whose preview does not have the run's bytes and whose tube has the vertex count the group's specification gives (spiral points × Resolution). It also counts what the producer ran for each change, and checks that a preview adds no run, no receipt and no cache entry and that a mesh operation runs as an ordinary step. The second drives the editor in a browser: the closed pane asks for nothing, the pinned node follows an upstream edit, the camera stays, a node that cannot be made leaves the last picture, and a Town House's `Windows` and `Wide Windows` change its triangle count. It prints the seconds from each change to the picture.
@@ -286,10 +286,10 @@ The first compares every node of the starter chain, and a Town House, in a previ
 The real integration test is explicit and fails when a prerequisite is missing:
 
 ```sh
-ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/geometry.integration.mjs
+ASSET_TOOLING_BLENDER=/abs/blender BLENDER_TESTS=1 bun test ./test/geometry.integration.ts
 ```
 
-It bakes the saved workflow through `bun src/cli.mjs bake` and measures the geometry independently (`test/geometry-glb.mjs`):
+It bakes the saved workflow through `bun src/cli.ts bake` and measures the geometry independently (`test/geometry-glb.ts`):
 
 - every spiral point lies within 2·10⁻⁵ m of the analytic spiral computed from the Spiral settings, and the spiral reaches the viewer as Blender's evaluated polyline;
 - the tube has one ring of 16 vertices per spiral point, and every vertex lies the requested radius from the analytic spiral;
@@ -307,7 +307,7 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 - the previous starter graph's mesh-into-curve connection, which is now refused;
 - copies of the library with an added, a removed and a retyped socket, a socket whose kind changed and an unsupported group, and one with only a changed digest.
 
-`test/geometry.browser.mjs` checks filtered creation, Spiral collapse and socket inspection, grouping and ungrouping, a refused connection in the port menu and by dragging, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file, a graph saved before kinds and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.
+`test/geometry.browser.ts` checks filtered creation, Spiral collapse and socket inspection, grouping and ungrouping, a refused connection in the port menu and by dragging, the inspector, a run, node inspection of a curve and a point cloud, downloads, a cached rerun, a drifted file, a graph saved before kinds and a headless replay in Chromium. Run it with `PLAYWRIGHT_MODULE` pointing to a Playwright installation. To keep its screenshots, set `GEOMETRY_SCREENSHOTS` to a directory.
 
 ## World assets
 
@@ -338,7 +338,7 @@ Without a copy to link, fetch them, then set up the session:
 export ASSET_TOOLING_BLENDER="$(command -v blender)"
 export TMPDIR="$HOME/.cache/tmp-blender"
 mkdir -p "$TMPDIR"
-bun src/cli.mjs studio --project projects/geometry/project.mjs \
+bun src/cli.ts studio --project projects/geometry/project.ts \
   --workflow projects/geometry/hamlet.workflow.json --out ../artifacts/world
 ```
 
@@ -365,13 +365,13 @@ The outputs are separate meshes in metres. An Infinigen generator added from the
 For a reproducible handoff, save the graph and substitute its filename below. A run containing triangle meshes includes a local preview kit. Worldgen opens that run directly.
 
 ```sh
-run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \
+run=$(bun src/cli.ts bake --project projects/geometry/project.ts \
   --workflow projects/geometry/hamlet.workflow.json --out ../artifacts/world)
 (cd ../worldgen && cargo build -p worldgen-wgpu-viewer)
 heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run" --no-forest
 ```
 
-On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.mjs` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions. It also checks the table's four legs against a pedestal, the chair's slats against a panel back, and how much of the ground the plants of Groundcover and Woodland cover against the same plants at the scale they had before.
+On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.ts` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions. It also checks the table's four legs against a pedestal, the chair's slats against a panel back, and how much of the ground the plants of Groundcover and Woodland cover against the same plants at the scale they had before.
 
 For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
 
@@ -392,9 +392,9 @@ Use **Workflow node** in the selection bar for these operations.
 
 The live Studio previews the part you select. An ordinary workflow node forwards the result node's outputs. A selection made with Compose keeps its distinct output ports and previews the first exported result. Open it to inspect individual outputs. Wires override exposed settings. Disconnect external wires before removing their ports.
 
-The [module adapter](modules.mjs) expands definitions for the geometry compiler, Blender and the preview session. It preserves the authored graph for saving and replay. Nesting is limited to 24 levels and 8,192 nodes including wrappers. Add another built-in by pairing a part graph with explicit input bindings, then check its output against the producer at the same settings. The Town House uses [the house list](house.list.json) and Blender's float32 window dimensions. Existing single-group houses keep their fast path through the producer until edited internally.
+The [module adapter](modules.ts) expands definitions for the geometry compiler, Blender and the preview session. It preserves the authored graph for saving and replay. Nesting is limited to 24 levels and 8,192 nodes including wrappers. Add another built-in by pairing a part graph with explicit input bindings, then check its output against the producer at the same settings. The Town House uses [the house list](house.list.json) and Blender's float32 window dimensions. Existing single-group houses keep their fast path through the producer until edited internally.
 
-The [library builder](steampunk/library.mjs) writes **House.html**, **House.workflow.json**, linked **Assemblies.html**, flat files under **graphs** and grouped copies under **modules**. It compares every migrated node, setting and connection against the source, including hit and collision branches. **Save library** preserves linked part settings. Save structural changes and new parameter interfaces with **Save workflow**.
+The [library builder](steampunk/library.ts) writes **House.html**, **House.workflow.json**, linked **Assemblies.html**, flat files under **graphs** and grouped copies under **modules**. It compares every migrated node, setting and connection against the source, including hit and collision branches. **Save library** preserves linked part settings. Save structural changes and new parameter interfaces with **Save workflow**.
 
 ## A house from its parts
 
@@ -403,7 +403,7 @@ The [library builder](steampunk/library.mjs) writes **House.html**, **House.work
 ![The house as a graph of its parts](review/house-graph.jpg)
 
 ```sh
-ASSET_TOOLING_BLENDER=… bun src/cli.mjs studio --project projects/geometry/project.mjs \
+ASSET_TOOLING_BLENDER=… bun src/cli.ts studio --project projects/geometry/project.ts \
   --workflow projects/geometry/house.workflow.json --out ../artifacts/house
 ```
 
@@ -445,7 +445,7 @@ To reuse the graph, connect an upward-facing mesh in metres to **Terrain** and a
 From this checkout with the Blender environment above, bake a complete run with one command.
 
 ```sh
-run=$(heavy --gpu bun src/cli.mjs bake --project projects/geometry/project.mjs \
+run=$(heavy --gpu bun src/cli.ts bake --project projects/geometry/project.ts \
   --workflow projects/geometry/limestone-cliffs.workflow.json \
   --collision projects/geometry/geology.collision.json --out artifacts/geology)
 ```
@@ -456,7 +456,7 @@ The optional `--collision` accepts a [model recipe](geology.collision.json) and 
 
 [Worldgen cliff preview](review/worldgen-cliffs.png) and [mesa preview](review/worldgen-mesa.png) show the assembled and bare surfaces side by side. The viewer's `--studio "$run/lods" --no-forest` mode places patches over its existing world at one anchor. Their edges can float or clip. It does not stitch patches into streamed ground or load collision into gameplay.
 
-Run `heavy --gpu bun test ./test/geology.integration.mjs` to rebuild both graphs, check fresh-cache repeatability and seed edits, test actual stone contact, compare collision triangles with the chosen mesh and check perimeter edges at every display level.
+Run `heavy --gpu bun test ./test/geology.integration.ts` to rebuild both graphs, check fresh-cache repeatability and seed edits, test actual stone contact, compare collision triangles with the chosen mesh and check perimeter edges at every display level.
 
 ## Simplify and bake in the graph
 
@@ -468,7 +468,7 @@ Open [Baked cliffs](baked-cliffs.workflow.json) to follow one rock field from ge
 
 Change **Triangles** on Simplify Mesh to run only the simplification and the bake again. Change **Texture Size** to run only the bake. The generators and the field come from the cache. Studio refuses a curve or points into either operation before Blender starts. Asset Tooling refuses a budget the separate stones cannot reach, and a baked mesh fed back into a group, whose turned or instanced copies would be lit wrongly. Bake last, and use `--lods` on a graph without Bake Maps: levels are baked from the detailed mesh, each with its own maps.
 
-Asset Tooling owns [the operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.mjs` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs none of the outside tools above.
+Asset Tooling owns [the operations](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#mesh-operations). Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/bake.integration.ts` to check the triangle budget, bounds and maps, what each edit reruns, and the refused graphs. It needs none of the outside tools above.
 
 ## Give a mesh a material and bake it
 
@@ -479,11 +479,11 @@ Open [Material cliffs](material-cliffs.workflow.json) to give the same rock fiel
 - **Until the bake a viewer shows one plain colour.** glTF cannot hold shader nodes, so the material travels as its colour and roughness with a record that Bake Maps rebuilds the nodes from. A material node itself is shown as a ball in that colour.
 - **Color** and **Roughness** are the means of the finished surface. Color is linear, not sRGB. **Size** is in metres: this 36 m field takes 5 m patches, a single boulder the default 0.8 m.
 - **Change a setting** of the material to run it, Set Material, Simplify Mesh and Bake Maps again. The terrain, the boulder and the field come from the cache.
-- **For another material**, add Wood Material or Plaster Material and connect it to Set Material instead, or replace the node in the file: `bun scripts/replace-node.mjs projects/geometry/material-cliffs.workflow.json stone "Plaster Material" size=4`.
+- **For another material**, add Wood Material or Plaster Material and connect it to Set Material instead, or replace the node in the file: `bun scripts/replace-node.ts projects/geometry/material-cliffs.workflow.json stone "Plaster Material" size=4`.
 
 [Asset Tooling](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#materials) owns the material groups and their settings. One it adds appears under **Materials** after the next pin update, without a change here.
 
-Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/material.integration.mjs` to measure the baked colour and roughness against the authored ones, check what an edit reruns and that a rebuild gives the same bytes, and see the measurement catch a bake that ignores the material or loses its roughness. It also checks the connections that are refused before Blender starts.
+Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/material.integration.ts` to measure the baked colour and roughness against the authored ones, check what an edit reruns and that a rebuild gives the same bytes, and see the measurement catch a bake that ignores the material or loses its roughness. It also checks the connections that are refused before Blender starts.
 
 ## Build a kit's outcrop
 
@@ -497,7 +497,7 @@ Open [Limestone outcrop](limestone-outcrop.workflow.json) to build `outcrop-1` o
 
 Change **Seed**, **Width**, **Depth**, **Height**, **Lean** or **Taper** on Bedded Rock for another rock. For quick previews set **Detail** to 0.08 and **Texture Size** to 256.
 
-Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.mjs` to compare every file with the kit's own steps, change the seed, and check that levels in the wrong order are refused. It needs the rock scans the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) list.
+Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.ts` to compare every file with the kit's own steps, change the seed, and check that levels in the wrong order are refused. It needs the rock scans the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) list.
 
 ## Finish a set of rocks on one atlas, in the kit's colours
 
@@ -515,7 +515,7 @@ Open [Limestone rocks](https://github.com/moritzbrantner/asset-tooling/blob/main
 
 Change a piece's **Seed** to run only that piece, the atlas and the grade again. The other two come from the cache. For a fourth piece, add its three nodes and connect its bake to **Mesh 4** of Pack Atlas and that output to **Mesh 4** of Grade Stone.
 
-Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.mjs` to compare every file with the producer's own steps, measure rectangles, texels and the graded colour from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) and takes about 10 minutes.
+Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.ts` to compare every file with the producer's own steps, measure rectangles, texels and the graded colour from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) and takes about 10 minutes.
 
 Not in this graph: levels of detail on the atlas, KTX2 and the kit's five scanned pieces.
 
@@ -524,7 +524,7 @@ Not in this graph: levels of detail on the atlas, KTX2 and the kit's five scanne
 A run of [Limestone rocks](#finish-a-set-of-rocks-on-one-atlas-in-the-kits-colours) can become Asset Tooling's rolling release `limestone-rocks`. Start with a dry run. It builds the archive from the run's graph and compares it with the live release. It uploads nothing:
 
 ```sh
-heavy --gpu bun src/cli.mjs publish --project projects/geometry/project.mjs --run "$run" --release limestone-rocks --dry-run
+heavy --gpu bun src/cli.ts publish --project projects/geometry/project.ts --run "$run" --release limestone-rocks --dry-run
 ```
 
 - **What it builds:** Asset Tooling's own kit build, with the run's graph in place of the kit's. This happens in a temporary copy, with the Blender settings and the separate cache of a release build. So the unchanged graph gives the archive that `scripts/build-limestone-rocks.ts` gives, whatever settings the run's Blender had.
@@ -536,14 +536,14 @@ Without `--dry-run` the command publishes, so ask the owner first. It uploads no
 
 For another kit whose graph Asset Tooling builds from, add its release to [`releases.json`](releases.json) with the graph's path in Asset Tooling and the nodes the kit takes.
 
-The dry run needs what the [kit build](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) needs, among them all its scans and `ktx`, and an authenticated `gh`. `bun test ./test/publish.test.mjs` checks the refusals and the reported differences without a producer. Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/publish.integration.mjs` to compare the archive with the producer's own build and with that of another seed.
+The dry run needs what the [kit build](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) needs, among them all its scans and `ktx`, and an authenticated `gh`. `bun test ./test/publish.test.ts` checks the refusals and the reported differences without a producer. Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/publish.integration.ts` to compare the archive with the producer's own build and with that of another seed.
 
 ## Produce application LODs
 
 Add `--lods` to the Geometry adapter for one bake, a `--vary` batch or the local Studio server. It uses the same producer checkout and cache as the graph. Every triangle mesh goes through Asset Tooling's [LOD profiles](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/geometry-nodes.md#application-lods). The producer checks each chain before the run is saved. Curves, points and instance-only outputs remain in the original run.
 
 ```sh
-run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \
+run=$(bun src/cli.ts bake --project projects/geometry/project.ts \
   --workflow projects/geometry/hamlet.workflow.json --lods --out artifacts/world)
 heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run/lods" --quality low --no-forest
 bun .producers/asset-tooling/scripts/studio-lods.ts "$run/lods" "$run-fixed" --fixed 2
@@ -553,4 +553,4 @@ The run still opens at full resolution. Its `lods/` directory is a separate, por
 
 Start another asset by changing the workflow or its settings. To process an existing run or standalone GLB, use Asset Tooling directly. A rejected mesh stops the optimized bake and names the failing piece. The raw workflow can still be baked without the flag. Review silhouettes, materials and transitions in the intended consumer before using a kit in a game.
 
-Run `bun test ./test/geometry-lods.integration.mjs` with the Blender environment above. It repeats a street bake, changes its length and curve, reads actual triangle positions at every level and corrupts a temporary far mesh to check receipt verification.
+Run `bun test ./test/geometry-lods.integration.ts` with the Blender environment above. It repeats a street bake, changes its length and curve, reads actual triangle positions at every level and corrupts a temporary far mesh to check receipt verification.

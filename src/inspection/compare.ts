@@ -57,7 +57,7 @@ export function align(a: Source, b: Source) {
 
 // Score the worst local patch as well as the entire image. A small seam can
 // disappear into a full-frame percentage at 1080p.
-export function compare(before: Buffer, after: Buffer, [width, height]: number[], repeat?: Buffer) {
+export function compare(before: Buffer, after: Buffer, [width, height]: readonly [number, number], repeat?: Buffer) {
   function pixels(bytes: Buffer) {
     if (bytes.readUInt32BE(16) !== width || bytes.readUInt32BE(20) !== height)
       throw Error('PNG dimensions disagree with capture');

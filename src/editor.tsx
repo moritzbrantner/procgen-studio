@@ -10,12 +10,12 @@ import { WorkflowWorkbench } from "@moritzbrantner/workflow-editor/react";
 import * as catalog from "procgen:catalog";
 import project from "procgen:project";
 import { downloadLabels, downloadRoles, type AssetOutput } from "./asset-downloads";
-import { dependents, editFamily, expandFamilies, focusBranch, mergeBranch } from "../projects/geometry/family-document.mjs";
+import { dependents, editFamily, expandFamilies, focusBranch, mergeBranch, type FamilyLibrary } from "../projects/geometry/family-document.ts";
 import { AssemblyBrowser, useWorkspace, PreviewSettings, StudioCommands, usePictures, pictureLabel } from "./workspace";
 import { categoryColour, nodeFields, type Finish } from "./node-fields";
 import { useModuleEditor } from "./module-editor";
 import { layoutWorkflowEditorDocument } from "@moritzbrantner/workflow-editor/layout";
-import { adoptCompositions, expandModules, modularStock } from "../projects/geometry/modules.mjs";
+import { adoptCompositions, expandModules, modularStock } from "../projects/geometry/modules.ts";
 import { PreviewPane } from "./preview-pane";
 import { VariationsPanel } from "./variations-panel";
 
@@ -164,8 +164,6 @@ function localLink(path: string | undefined) {
     return undefined;
   }
 }
-
-type FamilyLibrary = { assemblies: { id: string; name: string; instances: { id: string; definition: string }[] }[]; definitions: Record<string, { revision: number; label: string; group: string }> };
 
 function StudioEditor({
   initial,
@@ -586,7 +584,7 @@ function StudioEditor({
       )}
       <section className="r077-canvas" onDoubleClickCapture={modules.doubleClick} aria-label={project.graphLabel} data-overview={branch.nodes.length > 4} data-view={focus ? "graph" : view}>
         <style>{branch.nodes.map(node => {
-          const colour = categories.get(node.kind);
+          const colour = node.kind && categories.get(node.kind);
           if (!colour) return "";
           const target = '[data-slot="workflow-builder-node"][data-node-id="' + CSS.escape(node.id) + '"]';
           return target + ' [data-slot="workflow-node-header"] { box-shadow: inset 4px 0 ' + colour + '; }';
@@ -599,9 +597,9 @@ function StudioEditor({
             runId: "· Node preview",
             nodes: Object.fromEntries([...pictures.current].map(([id, picture]) => [id, {
               state: "succeeded", outputSummary: pictureLabel(picture),
-              durationMs: picture.step ? picture.step.seconds * 1000 : undefined,
+              ...(picture.step ? { durationMs: picture.step.seconds * 1000 } : {}),
             }])),
-          } : undefined}
+          } : null}
           formatExecutionLabel={snapshot => snapshot.outputSummary ?? "Preview"}
           renderExecutionDetails={({ node }) => {
             const picture = pictures.current.get(previewId(node.id));
@@ -609,7 +607,7 @@ function StudioEditor({
           }}
           nodeTemplates={modules.palette}
           renderNodeTemplate={template => (
-            <span className="r077-template" style={{borderColor: categories.get(template.kind)}} title={template.description || template.label}>
+            <span className="r077-template" style={{borderColor: categories.get(template.kind ?? template.id)}} title={template.description || template.label}>
               <span className="sr-only">Add </span>
               <span>{template.label}</span>
               {template.description ? <small aria-hidden="true">{template.description}</small> : null}
@@ -654,7 +652,7 @@ function StudioEditor({
                 )}
                 {families && dependency && count <= 1 && (
                   <button type="button" popoverTarget="definition-uses">
-                    Revision {families.definitions[dependency].revision} · {uses.length} assemblies
+                    Revision {families.definitions[dependency]?.revision} · {uses.length} assemblies
                   </button>
                 )}
                 {nodeViewer && single && (
@@ -696,7 +694,7 @@ try {
       ? requestedRun
       : null;
   const data = optional.familyGraph && JSON.parse(embedded);
-  const linked = Array.isArray(data?.assemblies) ? data : undefined;
+  const linked: FamilyLibrary | undefined = Array.isArray(data?.assemblies) ? data : undefined;
   const initial = linked && optional.familyGraph
     ? JSON.stringify(optional.familyGraph(expandFamilies(linked)[0]))
     : embedded;

@@ -18,9 +18,9 @@ Editor, Workflow Runner, Blender 5.3, the GPU wrapper on shared hosts and
 the outside tools: MTree builds the trees. Run from the Studio checkout.
 
 ```sh
-run=$(bun src/cli.mjs bake --project projects/geometry/project.mjs \
+run=$(bun src/cli.ts bake --project projects/geometry/project.ts \
   --workflow projects/geometry/woodland.workflow.json --lods --out artifacts/woodland)
-bun src/cli.mjs studio --project projects/foliage/project.mjs \
+bun src/cli.ts studio --project projects/foliage/project.ts \
   --workflow projects/foliage/woodland.workflow.json --kits "$run" --kit lods
 ```
 
@@ -35,7 +35,7 @@ existing models. Changing the review graph chooses which pieces to inspect.
 
 ```sh
 bash ../worldgen/apps/web-three/scripts/fetch-forest-kits.sh greyhaven-trees woodland-bushes ivy moss
-bun src/cli.mjs studio --project projects/foliage/project.mjs
+bun src/cli.ts studio --project projects/foliage/project.ts
 ```
 
 Expand the palette, add an asset and connect its output to **Compare LODs
@@ -76,7 +76,7 @@ trees="$PWD/.producers/asset-tooling/.artifacts/trees"
   ASSET_TOOLING_BLENDER="$PWD/scripts/blender-heavy.sh" \
     bun scripts/build-greyhaven-trees.ts --mtree --out "$trees"
 )
-review=$(bun src/cli.mjs bake --project projects/foliage/project.mjs \
+review=$(bun src/cli.ts bake --project projects/foliage/project.ts \
   --workflow projects/foliage/trees.workflow.json --kits "$trees" --kit bundle \
   --baseline ../worldgen/apps/web-three/public/kits/greyhaven-trees)
 echo "$review/explore.html"
@@ -104,11 +104,11 @@ and test a broad and a narrow crown. Keep mesh validation in the producer.
 ## Repeat the checks
 
 ```sh
-bun test ./test/foliage.integration.mjs
-review=$(bun src/cli.mjs bake --project projects/foliage/project.mjs \
+bun test ./test/foliage.integration.ts
+review=$(bun src/cli.ts bake --project projects/foliage/project.ts \
   --workflow projects/foliage/undergrowth.workflow.json)
 export PLAYWRIGHT_MODULE="$PWD/.producers/asset-tooling/node_modules/@playwright/test/index.mjs"
-heavy --gpu bun test/foliage.browser.mjs "$review" artifacts/foliage/screenshots
+heavy --gpu bun test/foliage.browser.ts "$review" artifacts/foliage/screenshots
 ```
 
 The integration test expects the current Worldgen kit selection and local

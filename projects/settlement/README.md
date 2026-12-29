@@ -10,7 +10,7 @@ The graph palette reads Asset Tooling’s catalogue when Studio starts. Connect 
 
 ```sh
 export ASSET_TOOLING_BLENDER=/path/to/blender
-bun src/cli.mjs studio --project projects/settlement/project.mjs \
+bun src/cli.ts studio --project projects/settlement/project.ts \
   --out ../artifacts/settlement --port 4785
 ```
 
@@ -28,7 +28,7 @@ Use **Open workflow** to import an example or your own file. Open **Parametric f
 For headless generation of the same comparison:
 
 ```sh
-bun src/cli.mjs bake --project projects/settlement/project.mjs \
+bun src/cli.ts bake --project projects/settlement/project.ts \
   --out ../artifacts/settlement \
   --workflow projects/settlement/parametric-furniture.workflow.json
 ```
@@ -60,7 +60,7 @@ bun scripts/build-settlement-props.ts --prop chair --out ../artifacts/chair
 
 ```sh
 PLAYWRIGHT_MODULE=/absolute/path/to/playwright/index.mjs \
-  bun test/settlement.browser.mjs
+  bun test/settlement.browser.ts
 ```
 
 ## Related work

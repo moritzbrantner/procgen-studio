@@ -27,10 +27,10 @@ Use trusted local files. Automatic script execution is disabled. Blender still r
 ```sh
 export GEOMETRY_ASSET_TOOLING="$(realpath ../asset-tooling)"
 kit="$(realpath ../steam)"
-project=projects/geometry/project.mjs
-bun src/cli.mjs studio --project "$project" --workflow "$kit/graphs/clocktower.workflow.json"
-bun src/cli.mjs import-blend --project "$project" --blend "$kit/Brasswater.blend"
-bun src/cli.mjs export-blend --project "$project" --workflow "$kit/graphs/bolt.workflow.json" --blend /tmp/bolt.blend
+project=projects/geometry/project.ts
+bun src/cli.ts studio --project "$project" --workflow "$kit/graphs/clocktower.workflow.json"
+bun src/cli.ts import-blend --project "$project" --blend "$kit/Brasswater.blend"
+bun src/cli.ts export-blend --project "$project" --workflow "$kit/graphs/bolt.workflow.json" --blend /tmp/bolt.blend
 ```
 
 In the hosted editor choose **Open workflow or .blend** and select an assembly. Save changes before switching. **Export .blend** exports the current workflow. The CLI writes each imported workflow in a fresh directory under the project's imports. Keep the same `--out` for further work. Imports accept up to 48 MiB and Geometry workflows up to 4 MiB each.
@@ -44,41 +44,41 @@ Other workflows export terminal triangle meshes. Ordinary Blender files import v
 Run from the Studio checkout. Set `kit` to a new output directory for a fresh library. All Blender renders use the machine GPU lock.
 
 ```sh
-bun projects/geometry/steampunk/build.mjs "$kit"
-bun projects/geometry/steampunk/inventory.mjs "$kit"
+bun projects/geometry/steampunk/build.ts "$kit"
+bun projects/geometry/steampunk/inventory.ts "$kit"
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --python-exit-code 1 -P scripts/stock-thumbnails.py -- "$kit/models"
 "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/stock-blend.py -- "$GEOMETRY_ASSET_TOOLING" "$kit/models" "$kit/Brasswater.blend" "$kit/graphs"
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --python-exit-code 1 -P projects/geometry/steampunk/street.py -- "$kit"
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --python-exit-code 1 -P projects/geometry/steampunk/street.py -- --perspective "$kit"
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --python-exit-code 1 -P projects/geometry/steampunk/hardware.py -- "$kit"
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --python-exit-code 1 -P projects/geometry/steampunk/rooms.py -- "$kit"
-bun test ./test/blend.integration.mjs
+bun test ./test/blend.integration.ts
 ```
 
-For a single variant, append its ID to the build command. In `kit.py`, use `at` for placement, `row` for linear repeats and `ring` for radial repeats. Reuse a Part object to share one node between branches. Pass the pieces that make contact to `asset` and register the ID under its category in `inventory.mjs`. For example, change the cog diameter and tooth count together in the preset list to keep tooth width proportional. Rebuild dependent assemblies after changing shared recipes. The inventory checks embedded textures, triangle budgets, proxy counts and the pipe rack opening.
+For a single variant, append its ID to the build command. In `kit.py`, use `at` for placement, `row` for linear repeats and `ring` for radial repeats. Reuse a Part object to share one node between branches. Pass the pieces that make contact to `asset` and register the ID under its category in `inventory.ts`. For example, change the cog diameter and tooth count together in the preset list to keep tooth width proportional. Rebuild dependent assemblies after changing shared recipes. The inventory checks embedded textures, triangle budgets, proxy counts and the pipe rack opening.
 
 ## Edit a family
 
 Run from the Studio root with GEOMETRY_ASSET_TOOLING pointing at the companion checkout containing stock-build.ts. Use the pinned Blender executable in ASSET_TOOLING_BLENDER. GAME_PARTS_CACHE can point at a shared producer cache.
 
 ```sh
-bun projects/geometry/steampunk/library.mjs /tmp/linked
-STOCK_FAMILY=$PWD/projects/geometry/steampunk/foundry.json heavy --gpu bun projects/geometry/steampunk/build.mjs /tmp/changed sash townhouse-inside
-STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun projects/geometry/steampunk/build.mjs /tmp/edited sash townhouse
+bun projects/geometry/steampunk/library.ts /tmp/linked
+STOCK_FAMILY=$PWD/projects/geometry/steampunk/foundry.json heavy --gpu bun projects/geometry/steampunk/build.ts /tmp/changed sash townhouse-inside
+STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun projects/geometry/steampunk/build.ts /tmp/edited sash townhouse
 ```
 
 The first command compiles the Brasswater recipes and all game-parts lists. In families.json, change a definition's settings and increment its revision to update every instance. Set overrides on an assembly instance to keep a local choice. Keep the definition IDs and port names stable. Studio opens the expanded workflows and Blender uses frames to group related nodes. Save shared edits in the source library. Editing one expanded graph does not write back to the library.
 
 Use foundry.json as an example for changing house dimensions, storeys, finish, window lighting, seed, detail, budget and interior selection. family.py validates the controls. Generate fresh recipes when changing structure. STOCK_LINKS takes precedence over recipe generation. Build to a fresh directory to avoid mixing old and new variants.
 
-Copy library.json beside steam/models and models. Adapt roots and parts to the actual selection. Declare roles, budget overrides and connection points in metres. Run the producer's stock-build.ts with the copied file and a new kit path, then stock-walk.ts on that kit. For a renderer comparison, set WORLDGEN_VIEWER and WORLDGEN_KIT_ROOT and run `bun projects/geometry/steampunk/review.mjs KIT NEW_DIRECTORY`. This runs serialized GPU flights and saves frames and metrics. Edit district.json for another placement pattern or pass a third argument containing an array of seed, world and light settings.
+Copy library.json beside steam/models and models. Adapt roots and parts to the actual selection. Declare roles, budget overrides and connection points in metres. Run the producer's stock-build.ts with the copied file and a new kit path, then stock-walk.ts on that kit. For a renderer comparison, set WORLDGEN_VIEWER and WORLDGEN_KIT_ROOT and run `bun projects/geometry/steampunk/review.ts KIT NEW_DIRECTORY`. This runs serialized GPU flights and saves frames and metrics. Edit district.json for another placement pattern or pass a third argument containing an array of seed, world and light settings.
 
 ## Use existing releases in Blender
 
 Start with the verified catalog produced by Asset Tooling's collect-library.ts. Use a fresh destination. Install the KTX command line tools for shared PNG textures. Without ktx, Blender 5.3 uses its native texture loader. The first command below acquires the GPU lock per release. Omit the names to include every release containing glTF or GLB files.
 
 ```sh
-bun scripts/release-library.mjs /work/verified /work/library greyhaven-marsh-plants climbing-kit villagers
+bun scripts/release-library.ts /work/verified /work/library greyhaven-marsh-plants climbing-kit villagers
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b -t 4 --factory-startup --disable-autoexec --python-exit-code 1 -P scripts/collection-placement.py -- "$GEOMETRY_ASSET_TOOLING" /work/library /work/library/Placement.blend
 ```
 
@@ -103,9 +103,9 @@ Add a preset with a release, a name, at least two model keys, a Variation Seed a
 Open the generated `families.json` in the Geometry editor. Select an assembly and a node, then use **Focus** to work on its input branch. The breadcrumb returns to each parent. Open the revision summary to find every assembly using the definition. Changing assemblies keeps edits as local overrides. Use **Apply shared edits** before switching to advance the definition for all inheriting instances. **Save library** downloads the linked file. **Save workflow** exports just the whole current assembly, including any rewiring. Linked editing supports settings and layout changes. Save structural changes as a workflow.
 
 ```sh
-STOCK_LINKS=/path/to/families.json heavy --gpu bun projects/geometry/steampunk/build.mjs /path/to/output
-heavy --gpu bun test/stock-build.integration.mjs
-heavy --gpu bun test/stock-families.browser.mjs
+STOCK_LINKS=/path/to/families.json heavy --gpu bun projects/geometry/steampunk/build.ts /path/to/output
+heavy --gpu bun test/stock-build.integration.ts
+heavy --gpu bun test/stock-families.browser.ts
 ```
 
 Use a dedicated build folder. Reuse it for later changes and read `stock-report.json` after each run. The report covers the requested keys only. Moving nodes refreshes the workflow, changing an inherited input regenerates affected assemblies, and changing a finish can use a verified Studio run. The disposable `.stock` index stores hashes of every delivered file. Remove it to force a fresh assembly pass. The producer's per-node cache and independent verification still apply. The browser check needs Playwright Chromium and accepts PLAYWRIGHT_MODULE and FAMILY_SCREENSHOTS.
@@ -115,9 +115,9 @@ Use a dedicated build folder. Reuse it for later changes and read `stock-report.
 Build a portable page from the local runtime package and a surface profile. Use the same Asset Tooling checkout that generated the stock surfaces. The page embeds the models and shares identical image and buffer data. It works offline in a WebGL browser.
 
 ```sh
-bun projects/geometry/stock-workshop.mjs /path/to/runtime projects/geometry/steampunk/canal.json /path/to/Workshop.html
-STOCK_LINKS=/path/to/families.json STOCK_FAMILY=/path/to/profile.json heavy --gpu bun projects/geometry/steampunk/build.mjs /path/to/output
-heavy --gpu bun test/stock-workshop.browser.mjs /path/to/Workshop.html /path/to/output/models/boiler/display.glb
+bun projects/geometry/stock-workshop.ts /path/to/runtime projects/geometry/steampunk/canal.json /path/to/Workshop.html
+STOCK_LINKS=/path/to/families.json STOCK_FAMILY=/path/to/profile.json heavy --gpu bun projects/geometry/steampunk/build.ts /path/to/output
+heavy --gpu bun test/stock-workshop.browser.ts /path/to/Workshop.html /path/to/output/models/boiler/display.glb
 ```
 
 Search by family, key or contact role. Select a detail level or scrub its reference distance to compare levels from the same camera. This uses the kit's reference thresholds. The consumer may choose a different level for a given viewport. Turn on the collision, hit, hurt or navigation overlay where available. UV density shows each triangle's ratio of texture area to surface area. The memory estimate counts RGBA textures with mipmaps per material before runtime compression or sharing.
@@ -147,9 +147,9 @@ The builder checks covered body regions, fitted joints, per-level triangle costs
 
 ## Connect rooms and inspect the route
 
-Use `STOCK_FAMILY=$PWD/projects/geometry/steampunk/quayside.json` with `build.mjs` or `library.mjs`. Build both the base ID and its `-inside` sibling. The outer envelope stays the same. A loft has exposed rafters, a rooms wing has separated storeys, and a cellar under the wing adds a return flight. An abandoned building starts with closed shutters. Only the enterable variant cuts through the front door. Check that the selected floor count fits the production triangle limit.
+Use `STOCK_FAMILY=$PWD/projects/geometry/steampunk/quayside.json` with `build.ts` or `library.ts`. Build both the base ID and its `-inside` sibling. The outer envelope stays the same. A loft has exposed rafters, a rooms wing has separated storeys, and a cellar under the wing adds a return flight. An abandoned building starts with closed shutters. Only the enterable variant cuts through the front door. Check that the selected floor count fits the production triangle limit.
 
-Use the saved families.json as STOCK_LINKS to preserve the layout. An optional STOCK_FAMILY alongside linked assemblies can change surface layers, weather and budget. Regenerate the linked source for width, depth or topology changes. Pack with the stock library tool, then build the Workshop with a finish-only profile. Select an interior at LOD 0. Choose a section to see the stairs, or use Enter and Next stop to follow the checked path. Close doors to suspend traversal. The shutter and door buttons move the full-detail vertices and associated contact overlays. Switching levels restores the authored state. Run `heavy --gpu bun test/stock-rooms.browser.mjs /work/Workshop.html` on a workshop containing both examples.
+Use the saved families.json as STOCK_LINKS to preserve the layout. An optional STOCK_FAMILY alongside linked assemblies can change surface layers, weather and budget. Regenerate the linked source for width, depth or topology changes. Pack with the stock library tool, then build the Workshop with a finish-only profile. Select an interior at LOD 0. Choose a section to see the stairs, or use Enter and Next stop to follow the checked path. Close doors to suspend traversal. The shutter and door buttons move the full-detail vertices and associated contact overlays. Switching levels restores the authored state. Run `heavy --gpu bun test/stock-rooms.browser.ts /work/Workshop.html` on a workshop containing both examples.
 
 ## Assemble two canal streets
 
@@ -161,7 +161,7 @@ recipe=$geo/steampunk
 producer=$GEOMETRY_ASSET_TOOLING/scripts
 bun "$producer/stock-district.ts" /work/kit /work/block "$recipe/waterfront.json"
 bun "$producer/stock-walk.ts" /work/kit /work/block/layout.json
-bun "$geo/stock-workshop.mjs" /work/kit "$recipe/canal.json" /work/Workshop.html /work/block
+bun "$geo/stock-workshop.ts" /work/kit "$recipe/canal.json" /work/Workshop.html /work/block
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
   --python scripts/waterfront.py -- /work/block/layout.json /work/sources.json /work/Canal.blend Quay Overview Crossing
 ```
@@ -173,8 +173,8 @@ Copy waterfront-sources.json to /work/sources.json and adjust paths relative to 
 For matched Worldgen flights, build the viewer separately, set WORLDGEN_VIEWER and WORLDGEN_KIT_ROOT and pass a cases file with seed, world and light for each run. Each capture takes the machine GPU lock.
 
 ```sh
-bun projects/geometry/steampunk/review.mjs /work/kit /work/flights /work/seeds.json projects/geometry/steampunk/waterfront.json
-heavy --gpu bun test/stock-district.browser.mjs /work/Workshop.html
+bun projects/geometry/steampunk/review.ts /work/kit /work/flights /work/seeds.json projects/geometry/steampunk/waterfront.json
+heavy --gpu bun test/stock-district.browser.ts /work/Workshop.html
 ```
 
 The Worldgen review stages two copies of the block around its adaptive focus. The terrain, lighting and camera differ from the Blender scene. Static blocks use full-detail meshes. Each batch trades per-object culling for fewer draws. Check both frame times and submitted triangles before choosing a cell size.
@@ -187,8 +187,8 @@ Pack the Workshop with the usual kit. **Gear drive** and **Hinged door** appear 
 
 ```sh
 bun test test/stock-mechanisms.test.ts
-bun test/stock-mechanisms.integration.mjs /work/kit
-heavy --gpu bun test/stock-mechanisms.browser.mjs /work/Workshop.html
+bun test/stock-mechanisms.integration.ts /work/kit
+heavy --gpu bun test/stock-mechanisms.browser.ts /work/Workshop.html
 ```
 
 ## Export animated characters and wind inputs
@@ -198,16 +198,16 @@ For a Workshop with habitats, fetch the wind shader with `bun run producers rend
 ```sh
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
   --python scripts/stock-runtime.py -- /work/models /work/motion
-STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html
-bun test/stock-resources.integration.mjs /work/Workshop.html /work/motion
-heavy --gpu bun test/stock-motion.browser.mjs /work/Workshop.html
+STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.ts /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html
+bun test/stock-resources.integration.ts /work/Workshop.html /work/motion
+heavy --gpu bun test/stock-motion.browser.ts /work/Workshop.html
 ```
 
 The packer stores identical GLB regions once across levels and models. The integration check reconstructs every level, compares all bytes with the original GLB and checks the exported role data, including its event times. Continue using the ordinary GLBs from /work/motion in other engines. Sharing saves package space. Each active model still needs its decoded textures and tracks.
 
 The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and the selected motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
 
-The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The [wind adapter](../stock-wind.mjs) packs _BEND, _FLUTTER and _GUST_PHASE into normalized _WIND. Both shaded and shadow passes use the pinned three-lighting shader. It computes the phase at each plant origin and bends in world space. Keep the local origin at ground level. Full-height plants above three metres use the tree response and smaller ones use the grass response. Reduced levels share the first response. The culling sphere includes space for gusts and disturbances. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
+The plant GLBs keep repeated nodes linked to the same mesh. They contain the vegetation, without the sample terrain. The [wind adapter](../stock-wind.ts) packs _BEND, _FLUTTER and _GUST_PHASE into normalized _WIND. Both shaded and shadow passes use the pinned three-lighting shader. It computes the phase at each plant origin and bends in world space. Keep the local origin at ground level. Full-height plants above three metres use the tree response and smaller ones use the grass response. Reduced levels share the first response. The culling sphere includes space for gusts and disturbances. Distant card weights use height when the source has empty wind channels. Identical low and card files share a single level. Always inspect the pose and shading of new inputs in the target renderer.
 
 ### Inspect a moment in the Workshop
 
@@ -217,7 +217,7 @@ Drag the scrubber or enter seconds and press Enter. Escape discards an edit. The
 
 Use Wind direction to turn the breeze in the XZ plane. Zero points along positive X. Disturb plants adds a one-second impulse near the centre of the patch. When paused it jumps 0.3 seconds into the disturbance. Replay by scrubbing through that time. The wind scrubber covers ten seconds at a time. Only the displayed range wraps. Use the seconds field to jump to another window, including negative times. Switch detail while playing or paused to inspect the same motion and camera with another mesh. On an unsuccessful switch, the previous level remains usable.
 
-Run `bun test ./test/stock-playback.test.mjs` for elapsed time, hitches and reverse playback. The browser check above also exercises actual pose sampling, the GPU wind uniforms, failed and overlapping level loads, keyboard editing and touch scrubbing.
+Run `bun test ./test/stock-playback.test.ts` for elapsed time, hitches and reverse playback. The browser check above also exercises actual pose sampling, the GPU wind uniforms, failed and overlapping level loads, keyboard editing and touch scrubbing.
 
 ### Compare live movement
 
@@ -232,25 +232,25 @@ Choose a district entrance under **Ground** for a fixed exterior-to-interior pat
 Pack the example with the verified release library, runtime models and two district folders. Set PLAYWRIGHT_MODULE to the installed Playwright module if needed.
 
 ```sh
-STOCK_LIBRARY=/work/releases STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.mjs \
+STOCK_LIBRARY=/work/releases STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.ts \
   /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html /work/seed-71 /work/seed-92
-bun run typecheck:motion
-bun test test/stock-trace.test.mjs test/stock-support.test.ts
-heavy --gpu bun test/stock-support.browser.mjs /work/Workshop.html
-heavy --gpu bun test/stock-live.browser.mjs /work/Workshop.html
+bun run typecheck
+bun test test/stock-trace.test.ts test/stock-support.test.ts
+heavy --gpu bun test/stock-support.browser.ts /work/Workshop.html
+heavy --gpu bun test/stock-live.browser.ts /work/Workshop.html
 bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-71/layout.json
 bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-92/layout.json
 ```
 
 Enable **Fitted movement** to compare the baseline on the left with travel-driven movement on the right, or turn off split view for just the fitted side. Each supported walk advances by accepted distance divided by the fitted stride. Steering eases into a turn. Use a fixed facing for lateral or backward steps. Increasing speed past twice the fitted walk speed selects a run where available. **Land** uses the actual landing clip when present. The watch has keyed guard entry and exit. It takes 300 ms to reach the guard pose even with a shorter requested fade.
 
-Try stopping 80 ms after the guard input. The blade should slow from the partial entry and return to idle. Only a completed entry needs the keyed exit. Run `bun test/stock-guard.integration.mjs "$STOCK_RUNTIME"` to compare cuts, three fades and the fitted transition across a full cycle of walk phases. The check uses the sword and body guides on the exported resident.
+Try stopping 80 ms after the guard input. The blade should slow from the partial entry and return to idle. Only a completed entry needs the keyed exit. Run `bun test/stock-guard.integration.ts "$STOCK_RUNTIME"` to compare cuts, three fades and the fitted transition across a full cycle of walk phases. The check uses the sword and body guides on the exported resident.
 
 On the grid choose Level, Slope, Steps, Ledge or Moving deck. These are inspection surfaces. Lift, a missing or split surface and unreachable targets release support. The label shows active contacts. Export a take for the release reasons, unmarked frame count and peak drift within each uninterrupted lock. The step test has deliberately discontinuous surfaces. Trials that lose support can have fewer marked frames, so always read coverage with drift. Raw action inspection remains available for checking the original walk. The Studio solver currently corrects marked forward walk spans only.
 
 ```sh
 bun test test/stock-travel.test.ts
-heavy --gpu bun test/stock-travel.browser.mjs /work/Workshop.html
+heavy --gpu bun test/stock-travel.browser.ts /work/Workshop.html
 ```
 
 ### Fit a walk overlay or furniture contact
@@ -264,8 +264,8 @@ In [residents.json](residents.json), add overlay roots under the action name or 
 Run the real pose check with the exported runtime directory and the stock kit directory, then check the packed Workshop in Chromium.
 
 ```sh
-bun test/stock-contact.integration.mjs /work/runtime /work/kit
-heavy --gpu bun test/stock-support.browser.mjs /work/Workshop.html
+bun test/stock-contact.integration.ts /work/runtime /work/kit
+heavy --gpu bun test/stock-support.browser.ts /work/Workshop.html
 ```
 
 For another fitted resident, supply a matching entry in [residents.json](residents.json) or set STOCK_RESIDENTS to an alternate preset file. The packer reads the selected in-place clip descriptions from STOCK_LIBRARY and checks body, height, equipment socket and clip durations at each level. Without a matching preset or release library, the Workshop can still inspect GLBs. Live preview requires Idle_Loop, Walk_Loop and Sword_Idle. Without source descriptors it defaults to 1 m/s and looping playback.
@@ -276,17 +276,17 @@ Choose **Surface and mesh techniques** in the Geometry palette. To include three
 
 ```sh
 geo=projects/geometry/steampunk
-heavy --gpu bun "$geo/library.mjs" /tmp/linked --techniques
-STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun "$geo/build.mjs" /tmp/treated service-panel copper-sleeve reed-blade
-heavy --gpu bun test/stock-techniques.integration.mjs
-heavy --gpu bun test/stock-families.browser.mjs
+heavy --gpu bun "$geo/library.ts" /tmp/linked --techniques
+STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun "$geo/build.ts" /tmp/treated service-panel copper-sleeve reed-blade
+heavy --gpu bun test/stock-techniques.integration.ts
+heavy --gpu bun test/stock-families.browser.ts
 ```
 
 Open Assemblies.html, select the enamel panel and follow the two branches from Cut Stock. The solid collider keeps its back even when the visible panel sits flush against masonry. Inspect the sleeve for hard rims and a padded trim band, and the reed for a fixed base and flexible tip. Edit a Strength, save the library and point STOCK_LINKS to your saved file before rebuilding. Export the graph from a running Studio to edit it in Blender. Rebuild after changing surface strengths to refresh packed textures.
 
-Add another entry in [techniques.mjs](techniques.mjs) with stock settings and an ordered sequence of groups. Enable the bounds branch only for a solid object. The examples share the normal graph compiler and build cache. See the [producer's node reference](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#use-technique-nodes) for material and visibility constraints.
+Add another entry in [techniques.ts](techniques.ts) with stock settings and an ordered sequence of groups. Enable the bounds branch only for a solid object. The examples share the normal graph compiler and build cache. See the [producer's node reference](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/stock-library.md#use-technique-nodes) for material and visibility constraints.
 
-For the Workshop texture check, include the examples in the kit configuration with family `Techniques`. Set roles to `["collision"]` for the panel and sleeve and `[]` for the reed. Build with the same paint profile as the Workshop and pass the examples' models directory as the final argument to `test/stock-workshop.browser.mjs`. The test compares decoded PNGs for the panel and sleeve with the active texture canvases and checks that the inspector identifies node overrides.
+For the Workshop texture check, include the examples in the kit configuration with family `Techniques`. Set roles to `["collision"]` for the panel and sleeve and `[]` for the reed. Build with the same paint profile as the Workshop and pass the examples' models directory as the final argument to `test/stock-workshop.browser.ts`. The test compares decoded PNGs for the panel and sleeve with the active texture canvases and checks that the inspector identifies node overrides.
 
 ### Inspect a resident up close
 
@@ -300,8 +300,8 @@ For another resident using the same fitted head, list the desired subset of
 `Blink` and `BrowRaise` in `correctives` in the resident recipe. Omit the list
 to skip them. Rebuild the library, inspect the shape keys on the face, export
 and repack. The lid fit uses the common eye mesh and the original heavy lid
-sculpt. Check closure on each new head. Run `bun test/stock-support.browser.mjs
-/work/Workshop.html` and `bun test/stock-contact.integration.mjs /work/motion
+sculpt. Check closure on each new head. Run `bun test/stock-support.browser.ts
+/work/Workshop.html` and `bun test/stock-contact.integration.ts /work/motion
 /work/kit` to check the face and both sides of the tool transfer.
 
 ### Check fitted travel
@@ -324,9 +324,9 @@ source pace the author estimates pace from the low forefoot samples.
 Missing markers leave the source animation alone. Landing is a separate
 action and requires Jump_Land. There is no dedicated sideways sprint.
 
-Run `bun test/stock-travel.integration.mjs /work/motion` on both stock
+Run `bun test/stock-travel.integration.ts /work/motion` on both stock
 exports to check direction, acquired support, the rotating deck and an
-11 metre position change. Run `bun test/stock-travel.browser.mjs /work/Workshop.html`
+11 metre position change. Run `bun test/stock-travel.browser.ts /work/Workshop.html`
 to include the rendered slope, steps, ledge and guard transition.
 
 ### Approach a chair and reach for a handle
@@ -354,7 +354,7 @@ hinge in mechanisms.json and author its handle on the moving leaf. The
 separate Hinged door inspection checks the sweep. The contact inspection
 keeps it closed. Neither grants passage.
 
-Run `bun test/stock-chair.integration.mjs /work/motion /work/kit` and
-`bun test/stock-contact.integration.mjs /work/motion /work/kit` after
+Run `bun test/stock-chair.integration.ts /work/motion /work/kit` and
+`bun test/stock-contact.integration.ts /work/motion /work/kit` after
 re-exporting. The checks include all garment levels, moving supports,
 interruptions, both hinge sides and the return to the original socket.

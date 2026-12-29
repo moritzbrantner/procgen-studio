@@ -67,7 +67,7 @@ The Outpost graph connects a house family to roof, porch and layout choices. Ass
 ```sh
 bun install --frozen-lockfile
 bun run producers
-ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/outpost/project.mjs \
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.ts studio --project projects/outpost/project.ts \
   --out ../artifacts/outpost --port 4784
 ```
 
@@ -78,7 +78,7 @@ For a plan-only session, add `--workflow projects/outpost/plan.workflow.json`. T
 Choose a grid size, layout seed, tile weights and pinned cells. Wave Function Collapse then generates a closed network of farm paths. The rust-kernels `wfc-simple-tiled` solver arranges Asset Tooling's 16 textured field-path tiles by their own connection metadata. The producer composes the layout image, and Studio shows it with each cell's tile code and the inputs needed to replay it. A contradiction or an exhausted solver budget fails the run with the reason. [Field-path workflow, prerequisites and replay](projects/field-path/README.md)
 
 ```sh
-bun src/cli.mjs studio --project projects/field-path/project.mjs \
+bun src/cli.ts studio --project projects/field-path/project.ts \
   --wfc-kernel ../rust-kernels/target/release/wfc-simple-tiled --out ../artifacts/field-path --port 4785
 ```
 
@@ -87,7 +87,7 @@ bun src/cli.mjs studio --project projects/field-path/project.mjs \
 Set a world seed, the biomes, the settlement rules and an area, and Worldgen generates its minimap, heightfield and routes. Studio shows the three side by side. No Blender or GPU is needed. [Worldgen workflow, outputs and replay](projects/worldgen/README.md)
 
 ```sh
-bun src/cli.mjs studio --project projects/worldgen/project.mjs --out ../artifacts/worldgen --port 4787
+bun src/cli.ts studio --project projects/worldgen/project.ts --out ../artifacts/worldgen --port 4787
 ```
 
 ## Compose Geometry Nodes groups
@@ -103,7 +103,7 @@ The hosted Geometry editor can exchange local Blender files. See [Brasswater and
 Build geometry from the groups in Asset Tooling's reviewed Geometry Nodes library, such as Spiral, Curve to Mesh, Boolean Cut, Scatter on Surface and Instance on Points. The palette offers every group the library can run. A group's inputs are inspector settings and ports. Its geometry ports are typed by the kind of geometry the library declares (mesh, curve, points or instances), and connect only where the kinds fit: the editor refuses a mesh wired into a curve input, and so does a headless bake, before Blender runs. Each node runs in the pinned Blender through Asset Tooling, and an unchanged node is reused from the cache. Select a node after a run to see its geometry, including curves and points, in 3D and download it with its receipt. A graph saved against an older group interface is reported when it is opened, and one saved before ports had kinds is typed with a notice. [Geometry workflow, prerequisites and replay](projects/geometry/README.md)
 
 ```sh
-ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects/geometry/project.mjs \
+ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.ts studio --project projects/geometry/project.ts \
   --out ../artifacts/geometry --port 4786
 ```
 
@@ -114,7 +114,7 @@ ASSET_TOOLING_BLENDER=/path/to/blender bun src/cli.mjs studio --project projects
 From this directory, run:
 
 ```sh
-bun src/cli.mjs studio --project ../mmorpg/web/scripts/r077-workflow/project.mjs \
+bun src/cli.ts studio --project ../mmorpg/web/scripts/r077-workflow/project.ts \
   --workflow-editor .producers/workflow-editor --workflow-runner .producers/workflow-runner \
   --asset-tooling .producers/asset-tooling --out ../artifacts/r077-studio --port 4777
 ```
@@ -130,7 +130,7 @@ Open **Variations** above the graph, add the settings you want to vary, and give
 The same batch runs headlessly. Each `--vary` names a node ID and a setting path:
 
 ```sh
-bun src/cli.mjs bake --project projects/outpost/project.mjs --vary house.family=long-house,hall-house --vary layout.layoutSeed=7..9
+bun src/cli.ts bake --project projects/outpost/project.ts --vary house.family=long-house,hall-house --vary layout.layoutSeed=7..9
 ```
 
 Every variation is compiled before anything bakes, so one invalid value, a setting fed by a connection or more than 16 combinations rejects the whole batch. A failed variation is recorded and the others continue. Variations bake one at a time unless the project declares `maxConcurrentBakes` and you pass `--concurrency`. The batch manifest is saved as `out/batches/<id>.json`, and `/studio/compare?batch=<id>` shows it in the local studio, including batches baked from the command line.
@@ -150,7 +150,7 @@ A local adapter exports `openProject(options, studioRoot)` and optionally an `op
 | `preview(text, nodeId, { signal, notify })` | Optionally make one node of the workflow in `text`, and what it depends on, for the editor's preview pane. `notify(text)` says what is happening; `signal` gives the request up when a newer one arrives. It returns `{ node, description, outputs, steps }`: each output with the addresses of its files under `/previews/`, each step with how its node was made. With it the project also gives `previews`, the directory those files are in (outside `runs/`), and `previewViewer()`, the page the pane embeds to draw them. A project without `preview` shows no pane. |
 | `publish(id, { release, dryRun }, onEvent)` | Optionally hand a verified run to its producer's release, or build its archive without publishing. `publish --run <run> --release <name> [--dry-run]` calls it. The [Geometry project](projects/geometry/README.md#publish-a-run-as-its-kits-release) has one. |
 
-A viewer embedded in the comparison page links its camera by posting `{ type: 'procgen-studio:camera', position, target }` to its parent after the person moves the camera, and by applying `{ type: 'procgen-studio:set-camera', position, target }`. Viewers built on the shared model stage do this already; [`src/model-viewer/camera-link.mjs`](src/model-viewer/camera-link.mjs) implements the protocol for other OrbitControls viewers.
+A viewer embedded in the comparison page links its camera by posting `{ type: 'procgen-studio:camera', position, target }` to its parent after the person moves the camera, and by applying `{ type: 'procgen-studio:set-camera', position, target }`. Viewers built on the shared model stage do this already; [`src/model-viewer/camera-link.ts`](src/model-viewer/camera-link.ts) implements the protocol for other OrbitControls viewers.
 
 The preview pane asks with `POST /api/preview` (`{ workflow, node, pane }`) and reads lines of JSON: `{ phase }` while the project works, then `{ result }`, `{ error }` or `{ superseded: true }`. A newer request from the same pane gives the older one up. The pane posts `{ type: 'procgen-studio:preview-show', id, outputs }` to the viewer page, which answers `procgen-studio:preview-shown` once the picture is drawn, or `procgen-studio:preview-failed`. Set `previewAction` in the project's presentation to offer the pane.
 
@@ -160,9 +160,11 @@ The Studio owns its local HTTP interface, run controls, artifact delivery and sh
 
 ## Verification
 
-After building the guide and copying its stylesheet, run `heavy --gpu bun test/guide.browser.mjs` with Playwright available (or set `PLAYWRIGHT_MODULE` to its absolute entry point). This exercises filtering, deep links, mobile layout and screenshots.
+Run `bun run typecheck` to check every source file against strict TypeScript settings. It reads the types of the pinned Workflow Editor and Workflow Runner, so fetch them first with `bun run producers workflow-editor workflow-runner`. What an adapter gives the Studio is described in [`src/project.ts`](src/project.ts). The tests run without a type check.
 
-Run `bun test` from this checkout. The editor integration tests use the pinned Workflow Editor and Workflow Runner from `bun run producers`, or the checkouts selected by `WORKFLOW_EDITOR_TEST_DIR` and `WORKFLOW_RUNNER_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.mjs` (see each project's README).
+After building the guide and copying its stylesheet, run `heavy --gpu bun test/guide.browser.ts` with Playwright available (or set `PLAYWRIGHT_MODULE` to its absolute entry point). This exercises filtering, deep links, mobile layout and screenshots.
+
+Run `bun test` from this checkout. The editor integration tests use the pinned Workflow Editor and Workflow Runner from `bun run producers`, or the checkouts selected by `WORKFLOW_EDITOR_TEST_DIR` and `WORKFLOW_RUNNER_TEST_DIR`. The server tests use a small independent project to exercise submission, concurrency, restart and artifact delivery over HTTP. Real producer integrations run only when invoked explicitly, for example `bun test ./test/field-path.integration.ts` (see each project's README).
 
 ### Run the real integrations every night
 
@@ -191,7 +193,7 @@ The first run downloads about 3 GB: the producers, the world sources, the Infini
 
 The run prints each test with `pass`, `fail` or `skip`, then `PASS` or `FAIL` for its file. A skipped test or a file without tests counts as a failure. `artifacts/integration/<time>/` holds `summary.txt` and one log per test file. After a failure the timer's run opens the issue "Nightly producer integrations fail", or comments on it while it is open, with the failing tests and the revisions. Close the issue once it is fixed. By hand, add `--report` to do the same. If the unit fails before the script starts, for example without a network, only `journalctl --user -u procgen-integration` shows it.
 
-A new `test/*.integration.mjs` is included without further setup. Two are left out because `bun run producers` does not fetch what they read: `field-path` needs the rust-kernels solver and `foliage` needs Worldgen's fetched kits. Set them up as their READMEs say and name them to run them, for example `bun run integration field-path`.
+A new `test/*.integration.ts` is included without further setup. Two are left out because `bun run producers` does not fetch what they read: `field-path` needs the rust-kernels solver and `foliage` needs Worldgen's fetched kits. Set them up as their READMEs say and name them to run them, for example `bun run integration field-path`.
 
 The shared workbench is derived from the MIT-licensed MMORPG regional editor. See [LICENSE](LICENSE).
 
@@ -199,4 +201,4 @@ The shared workbench is derived from the MIT-licensed MMORPG regional editor. Se
 
 Pages serves completed runs. The [showcase release](https://github.com/moritzbrantner/procgen-studio/releases/tag/pages-showcase-v1) records their source revisions. To prepare a new release, run `bash scripts/pack-showcase.sh R077_RUN FURNITURE_RUN OUTPOST_RUN COVER_DIR OUTPUT.tar.gz` on verified runs. The cover directory supplies `greyhaven.jpg`, `furniture.jpg` and `house.jpg` from the corresponding viewers. Publish the archive as `showcase.tar.gz` under the new versioned tag and update the release tag in the Pages workflow and the checksum in [site/showcase.sha256](site/showcase.sha256).
 
-`bun scripts/pages.mjs SHOWCASE_DIRECTORY` builds the whole site in `dist/pages` from an unpacked showcase. It adds navigation, hints, page details and failure messages around the runs. An example with a `download` name in that script is large, so its page shows a progress bar and the run keeps that file name. Serve the result over HTTP to look at it, for example with `bunx serve dist/pages`.
+`bun scripts/pages.ts SHOWCASE_DIRECTORY` builds the whole site in `dist/pages` from an unpacked showcase. It adds navigation, hints, page details and failure messages around the runs. An example with a `download` name in that script is large, so its page shows a progress bar and the run keeps that file name. Serve the result over HTTP to look at it, for example with `bunx serve dist/pages`.

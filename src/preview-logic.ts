@@ -1,5 +1,5 @@
 // The preview pane's rules that need no browser: when it asks again, and how it says what ran.
-type Node = { id: string; kind: string; data?: unknown };
+type Node = { id: string; kind?: string; data?: unknown };
 type Edge = { sourceNodeId: string; sourcePortId: string; targetNodeId: string; targetPortId: string };
 
 /** One node of a preview's result: how it was made (`preview`, `reused`, `ordinary`, `starter`) and how long that took. */

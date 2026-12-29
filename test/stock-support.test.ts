@@ -19,7 +19,7 @@ test('contact can cross zero, terminate on a short toe pivot and stay on its own
 import {AnimationClip, Object3D, Quaternion, QuaternionKeyframeTrack} from 'three';
 import {orientBoundary,overlayClips} from '../projects/geometry/motion/overlay.ts';
 import {seatWeight,toolTime,type BoundAction} from '../projects/geometry/motion/contact.ts';
-import {contactSurface} from '../projects/geometry/motion/fixture.mjs';
+import {contactSurface} from '../projects/geometry/motion/fixture.ts';
 
 test('place and pickup have a single owner on both sides of each transfer, also on seeks',()=>{
   const at = (t:number,cancel=false) => toolTime(t,.7,cancel);

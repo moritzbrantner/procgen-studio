@@ -30,7 +30,7 @@ The ranges, the rule names and the file formats are in Worldgen's [Studio produc
 [Set up Studio and its pinned producers](../../README.md#set-up), which needs Rust for Worldgen. From the Studio checkout, run:
 
 ```sh
-bun src/cli.mjs studio --project projects/worldgen/project.mjs --out ../artifacts/worldgen --port 4787
+bun src/cli.ts studio --project projects/worldgen/project.ts --out ../artifacts/worldgen --port 4787
 ```
 
 Open the printed address, change a node, **Apply** and **Run workflow**. The saved graph takes about 15 seconds. **Inspect world** opens the three maps. Point at one to mark the same place on the others.
@@ -38,7 +38,7 @@ Open the printed address, change a node, **Apply** and **Run workflow**. The sav
 To compare seeds, biomes or densities, open **Variations** or use the command line:
 
 ```sh
-bun src/cli.mjs bake --project projects/worldgen/project.mjs --out ../artifacts/worldgen \
+bun src/cli.ts bake --project projects/worldgen/project.ts --out ../artifacts/worldgen \
   --vary "seed.seed=green hills,blue lake" --vary biomes.tundra.maxTemperature=-0.28,-0.05
 ```
 
@@ -59,10 +59,10 @@ Roads are whole, so they can run on past the map's edge. The river flight is fix
 
 ## Add a setting
 
-Once `worldgen-studio` reads a new part of the request, add an entry to `sources` in [`catalog.mjs`](catalog.mjs): the node's template and the request fields its settings give. The new node also needs its place and its wire in `worldgen.workflow.json`.
+Once `worldgen-studio` reads a new part of the request, add an entry to `sources` in [`catalog.ts`](catalog.ts): the node's template and the request fields its settings give. The new node also needs its place and its wire in `worldgen.workflow.json`.
 
 ## Tests
 
-- `bun test projects/worldgen` needs no Worldgen. The hosted job runs `worldgen.test.mjs`. `project.test.mjs` also needs the built workflow packages.
-- `bun test ./test/worldgen.integration.mjs` runs the pinned Worldgen for about two minutes. `WORLDGEN_TEST_DIR` names another checkout.
-- `PLAYWRIGHT_MODULE=/abs/playwright/index.mjs heavy --gpu bun test/worldgen.browser.mjs` edits and runs the graph in the Studio, and saves screenshots under `artifacts/screenshots/`.
+- `bun test projects/worldgen` needs no Worldgen. The hosted job runs `worldgen.test.ts`. `project.test.ts` also needs the built workflow packages.
+- `bun test ./test/worldgen.integration.ts` runs the pinned Worldgen for about two minutes. `WORLDGEN_TEST_DIR` names another checkout.
+- `PLAYWRIGHT_MODULE=/abs/playwright/index.mjs heavy --gpu bun test/worldgen.browser.ts` edits and runs the graph in the Studio, and saves screenshots under `artifacts/screenshots/`.

@@ -13,8 +13,8 @@ const vector: Renderer = ({ value, field, readOnly, onChange }) => {
         <label key={axis}>{axis}
           <NumericInput aria-label={field.label + " " + axis}
             disabled={readOnly} value={values[index] ?? null} step={.1} smallStep={.01}
-            min={field.min} max={field.max}
-            onValueChange={next => {
+            {...(field.min === undefined ? {} : { min: field.min })} {...(field.max === undefined ? {} : { max: field.max })}
+            onValueChange={(next: number | null) => {
               if (next === null || !Number.isFinite(next)) return;
               const updated = [...values];
               updated[index] = next;
@@ -45,5 +45,5 @@ export function nodeFields(finishes: readonly Finish[]) {
 const colours = ["#80a4cb", "#69ad98", "#c79a67", "#9985ba", "#60a4b9", "#c48394", "#96a75a"];
 export function categoryColour(name: string) {
   const hash = Array.from(name).reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 0);
-  return colours[hash % colours.length];
+  return colours[hash % colours.length] ?? "#80a4cb";
 }

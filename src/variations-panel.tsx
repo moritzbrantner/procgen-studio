@@ -1,7 +1,7 @@
 // Choose node settings to vary, bake every combination and open the comparison.
 import { useEffect, useRef, useState } from "react";
 import type { WorkflowEditorDocument } from "@moritzbrantner/workflow-editor/core";
-import { expandVariations, maxVariations } from "./variations.mjs";
+import { expandVariations, maxVariations } from "./variations.ts";
 
 type Template = {
   kind: string;

@@ -109,7 +109,7 @@ persistent defect in both builds produces no difference.
 
 Exit 0 means the report was built. With `--strict`, flagged reports exit 1.
 Invalid inputs exit 2. Run `bun test test/inspection.test.ts` for CPU controls.
-With Playwright installed, run `heavy --gpu bun test/inspection.browser.mjs
+With Playwright installed, run `heavy --gpu bun test/inspection.browser.ts
 artifacts/inspection/forest` on the negative control. Set `PLAYWRIGHT_MODULE`
 to an absolute Playwright entry point when using a sibling installation.
 

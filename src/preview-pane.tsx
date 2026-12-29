@@ -11,7 +11,7 @@ type Output = { socket: string; description: string; material?: boolean; model: 
 type Result = { node: Target; group?: string | null; description?: string; value?: unknown; outputs: Output[]; steps: PreviewStep[] };
 type State = {
   status: "idle" | "working" | "shown" | "failed";
-  phase?: string;
+  phase?: string | undefined;
   /** The preview the frame shows: the last one that worked. */
   result?: Result;
   /** Seconds from the change in the graph to the picture. */
@@ -20,7 +20,7 @@ type State = {
   shown: number;
   /** Where the viewer's camera was when it drew the preview. */
   camera?: unknown;
-  error?: string;
+  error?: string | undefined;
 };
 
 /** Wait this long after a change before asking, so a burst of edits asks once. */
@@ -121,8 +121,9 @@ export function PreviewPane({
         showing.current = undefined;
         if (message.thumbnail) {
           const id = shown.result.node.id;
-          onPicture({ id, signature: shown.signature, thumbnail: message.thumbnail, triangles: message.triangles,
-            step: shown.result.steps.find(step => step.node === id) });
+          const step = shown.result.steps.find(step => step.node === id);
+          onPicture({ id, signature: shown.signature, thumbnail: message.thumbnail,
+            ...(message.triangles === undefined ? {} : { triangles: message.triangles }), ...(step ? { step } : {}) });
         }
         setState((prior) => ({
           status: "shown", result: shown.result, seconds: (performance.now() - shown.changedAt) / 1000, shown: prior.shown + 1, camera: message.camera,

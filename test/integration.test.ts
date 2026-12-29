@@ -12,7 +12,7 @@ beforeAll(async () => {
 afterAll(() => rm(dir, { recursive: true, force: true }));
 
 async function problems(name: string, body: string) {
-  const file = join(dir, name + '.test.mjs'), report = join(dir, name + '.xml');
+  const file = join(dir, name + '.test.ts'), report = join(dir, name + '.xml');
   await Bun.write(file, `import { beforeAll, expect, test } from 'bun:test';\n${body}\n`);
   const child = Bun.spawn([process.execPath, 'test', file, '--reporter=junit', `--reporter-outfile=${report}`],
     { cwd: dir, stdout: 'ignore', stderr: 'ignore' });
@@ -42,7 +42,7 @@ test('a test process that dies without a report fails', () => {
 });
 
 test('the issue names the test and the revisions, and hides the home directory', () => {
-  const text = describeRun([{ name: 'bake', problems: ['maps: 2 of 3'], tail: `at ${homedir()}/x.mjs` }], ['asset-tooling `abc`'], '/logs');
-  for (const part of ['### bake', 'maps: 2 of 3', '- asset-tooling `abc`', 'at ~/x.mjs']) expect(text).toContain(part);
+  const text = describeRun([{ name: 'bake', problems: ['maps: 2 of 3'], tail: `at ${homedir()}/x.ts` }], ['asset-tooling `abc`'], '/logs');
+  for (const part of ['### bake', 'maps: 2 of 3', '- asset-tooling `abc`', 'at ~/x.ts']) expect(text).toContain(part);
   expect(text).not.toContain(homedir());
 });
