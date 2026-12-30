@@ -180,11 +180,11 @@ Use the [street graph](https://github.com/moritzbrantner/procgen-studio/blob/mai
 
 Read the [kit descriptor](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/kit-standard.md) first. Studio's [foliage inspector](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/foliage/README.md) overlays the delivered proxy. [Browser collision](https://github.com/moritzbrantner/worldgen/blob/main/docs/terrain-collision.md) uses Rapier. A convex trunk uses the producer's point cloud. A concave rock can need indexed triangles. A piece explicitly marked none should remain walk-through.
 
-**Check** the proxy with the same asset key and transform as the visible instance. Verify the trunk base, a narrow gap and a concave opening. Run the [tree hull check](https://github.com/moritzbrantner/worldgen/blob/main/apps/web-three/scripts/check-tree-hulls.ts) from Worldgen with the fetched kit. Avoid adding replacement boxes in the consumer.
+**Check** the proxy with the same asset key and transform as the visible instance. Verify the trunk base, a narrow gap and a concave opening. Run the [push check](https://github.com/moritzbrantner/worldgen/blob/main/apps/web-three/scripts/check-solids.ts) from Worldgen with the fetched kit. Avoid adding replacement boxes in the consumer.
 
 ```sh
 cd apps/web-three
-bun scripts/check-tree-hulls.ts
+bun scripts/check-solids.ts
 ```
 
 ## Reduce triangles and preserve normal maps
@@ -271,6 +271,12 @@ Open a trusted library with **Open workflow or .blend** in the hosted Geometry e
 Replace the closed shell with its matching Interior variant. In Blender the front faces negative Y. In glTF the street is on positive Z. Read each collision box from the variant’s manifest. Using the overall bounds fills the rooms.
 
 **Check** the [walk through each house](https://github.com/moritzbrantner/procgen-studio/blob/main/projects/geometry/steampunk/walk.ts) with `bun projects/geometry/steampunk/inventory.ts "$kit"`. It checks the visible doorway separately from the contact geometry and exercises the return journey from the top floor.
+
+## Join the floors of a house with stairs
+
+A finished room on every storey is no way up. The first interiors of the [regional houses](https://github.com/moritzbrantner/asset-tooling/blob/main/examples/regional-houses/README.md#stairs-between-the-storeys) were closed boxes on top of each other, and pictures of single rooms did not show it. Asset Tooling's [staircase](https://github.com/moritzbrantner/asset-tooling/blob/main/examples/regional-houses/stairs.ts) works from a room's size and the storey's height. One opening then has to pass through everything between two rooms: the ceiling, its joists, the floorboards, the contact slabs and, in a combined view, the exterior's wall ends, floor bands and jetty joists. Keep all storeys on the ground floor's opening where an upper floor juts out. Check the head as well as the feet: with treads 25 cm deep, a person 1.8 m tall met the ceiling's edge on the third step.
+
+**Check** with `bun test ./test/regional-houses.test.ts` in Asset Tooling. It walks up and down through every plan that has more than one floor, and must fail with a closed ceiling. Then look at each storey from the same camera before and after. A Rapier character can freeze at a riser even on a bare flight of steps, so use an exact swept box to judge the geometry.
 
 ## Change a repeated assembly
 
