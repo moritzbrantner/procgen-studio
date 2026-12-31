@@ -249,7 +249,8 @@ async function bakeScatter(file: SavedFile, out: string, { turned = false } = {}
   expect(onGround([x, y + 1, z])).toBe(false);
   /** Where another node's instances stand. */
   const stand = async (id: string) => glbInstances(await bytes(id, 'Instances'), { turned });
-  return { ground, plant, instances, stand };
+  const look = async (id: string) => parseGlb(await bytes(id, 'Instances')).json.materials as { name: string; alphaMode?: string }[];
+  return { ground, plant, instances, stand, look };
 }
 
 // The share of the ground's plan that the plants cover, seen from straight above. Every triangle of every plant is
@@ -340,6 +341,8 @@ test('Woodland\'s trees have their crowns on their trunks, and its understory st
     expect(trunks.length).toBe(5);
     expect(crowns).toEqual(trunks);
     expect(crowns.toReversed()).not.toEqual(trunks);
+    // The crowns wear the leaves of Dress Leaves, cut out of their cards.
+    expect((await placed.look('crowns')).map(({ name, alphaMode }) => [name, alphaMode])).toEqual([['Hornbeam Sprig', 'MASK']]);
     expect(trunks.every(({ translation }) => distanceToMesh(translation, placed.ground) < 1e-4)).toBe(true);
   } finally {
     await rm(out, { recursive: true, force: true });

@@ -210,9 +210,11 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/woodland
   seed=37 height=6 trunk_radius=0.186 density=3.4 branch_length=3.8 twig_density=1.45 twig_length=0.34 leaves_per_point=7 --id tree
 ```
 
-Tree gives its wood and its leaves as two meshes, where MTree gave one. **Tree trunks** (`grove`) scatters the wood, and the new node **Tree crowns** (`crowns`, Instance on Points) puts the leaves on the trunks' Points, so one seed still moves whole trees. A leaf is a rectangle, a card for a leaf texture, where MTree's was cut to a leaf's outline: from near the crowns look coarser until a texture is on them. Hamlet still grows its tree with MTree.
+Tree gives its wood and its leaves as two meshes, where MTree gave one. **Tree trunks** (`grove`) scatters the wood, and the new node **Tree crowns** (`crowns`, Instance on Points) puts the leaves on the trunks' Points, so one seed still moves whole trees. **Dress Leaves** (`leaves`) stands between the two and puts a sprig of hornbeam on every card. Set its **Leaf** to 1 for oak. The step gives a card its picture's proportions, so Tree keeps the settings above. Hamlet still grows its tree with MTree.
 
-![Woodland with MTree above, with Tree below](review/changeover-woodland-tree.jpg)
+![Woodland with MTree above, with Tree and Dress Leaves below](review/changeover-woodland-tree.jpg)
+
+![The same trees from near: MTree, Tree's plain cards, Tree with Dress Leaves](review/woodland-leaves.jpg)
 
 Chair replaced the Infinigen chair in Garden the same way, with its seed and scale and under its old ID `infinigen-chair`. **Back** is 1, slats under a rail at any seed, because the tool's chair had slats. Left to the seed (0), seed 42 draws a panel back. The seed still draws the slats themselves: five round ones under a narrow rail, where Infinigen drew two flat ones under a broad rail. Subdivision stays 0 and Rounded on, which is the mesh Infinigen hands over.
 
