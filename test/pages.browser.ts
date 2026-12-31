@@ -105,10 +105,7 @@ try {
     await button('Save workflow').waitFor();
     await page.locator('[data-slot=workflow-builder-node]').first().waitFor();
     const alerts = await page.getByRole('alert').allTextContents();
-    if (id === 'woodland') {
-      assert.equal(alerts.length, 1);
-      assert.match(alerts[0]!, /MTree .*interface is unchanged, but its geometry may differ/);
-    } else assert.deepEqual(alerts, [], id);
+    assert.deepEqual(alerts, [], id);
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

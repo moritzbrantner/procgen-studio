@@ -203,6 +203,17 @@ A node with more settings is taller, by 26 px a setting. Table has 22, Chair 33 
 
 The plants stand at the same points as before, and at their Scale they cover the ground as the tool's did. A larger plant reaches further over rising ground, so its leaf tips dip deeper into it: 12 cm at most in Groundcover and 16 cm in Woodland, where the tool's dipped 9 and 6 cm. For a thinner or denser cover, change Scale on the plant or Density on the scatter.
 
+Tree replaced MTree in Woodland as `tree`. It takes the settings MTree had: seed 37, 6 m high, 3.4 branches to the metre of 3.8 m, seven leaves on each point. **Trunk Radius** 0.186 and **Twig Density** 1.45 are what MTree's node works out from those. **Twig Length** 0.34 is its share too, and fills the crown, which at Tree's default of 0.25 was open between the branches. The trees stand where they stood, with a trunk as high and as thick, and other limbs: the same seed grows another tree in our group. It has 23,016 triangles against 36,886.
+
+```sh
+ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/woodland.workflow.json mtree Tree \
+  seed=37 height=6 trunk_radius=0.186 density=3.4 branch_length=3.8 twig_density=1.45 twig_length=0.34 leaves_per_point=7 --id tree
+```
+
+Tree gives its wood and its leaves as two meshes, where MTree gave one. **Tree trunks** (`grove`) scatters the wood, and the new node **Tree crowns** (`crowns`, Instance on Points) puts the leaves on the trunks' Points, so one seed still moves whole trees. A leaf is a rectangle, a card for a leaf texture, where MTree's was cut to a leaf's outline: from near the crowns look coarser until a texture is on them. Hamlet still grows its tree with MTree.
+
+![Woodland with MTree above, with Tree below](review/changeover-woodland-tree.jpg)
+
 Chair replaced the Infinigen chair in Garden the same way, with its seed and scale and under its old ID `infinigen-chair`. **Back** is 1, slats under a rail at any seed, because the tool's chair had slats. Left to the seed (0), seed 42 draws a panel back. The seed still draws the slats themselves: five round ones under a narrow rail, where Infinigen drew two flat ones under a broad rail. Subdivision stays 0 and Rounded on, which is the mesh Infinigen hands over.
 
 ```sh
@@ -487,7 +498,7 @@ Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/material.int
 
 ## Build a kit's outcrop
 
-Open [Limestone outcrop](limestone-outcrop.workflow.json) to build `outcrop-1` of the [limestone kit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md) as a graph: **Bedded Rock → Simplify Mesh → Bake Rock Surface → Levels of Detail → Check Levels**, and **Collision Mesh** from the sculpt.
+Open [Limestone outcrop](limestone-outcrop.workflow.json) to build `outcrop-1` of the [limestone kit](https://github.com/moenarch-games/kit-nature/blob/main/kits/limestone-rocks.md) as a graph: **Bedded Rock → Simplify Mesh → Bake Rock Surface → Levels of Detail → Check Levels**, and **Collision Mesh** from the sculpt.
 
 ![Bedded Rock, Simplify Mesh, Bake Rock Surface and Collision Mesh in one graph](review/limestone-outcrop.png)
 
@@ -497,11 +508,11 @@ Open [Limestone outcrop](limestone-outcrop.workflow.json) to build `outcrop-1` o
 
 Change **Seed**, **Width**, **Depth**, **Height**, **Lean** or **Taper** on Bedded Rock for another rock. For quick previews set **Detail** to 0.08 and **Texture Size** to 256.
 
-Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.ts` to compare every file with the kit's own steps, change the seed, and check that levels in the wrong order are refused. It needs the rock scans the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) list.
+Run `ASSET_TOOLING_BLENDER=/abs/blender bun test ./test/outcrop.integration.ts` to compare every file with the kit's own steps, change the seed, and check that levels in the wrong order are refused. It needs the rock scans the [kit docs](https://github.com/moenarch-games/kit-nature/blob/main/kits/limestone-rocks.md#build) list.
 
 ## Finish a set of rocks on one atlas, in the kit's colours
 
-Open [Limestone rocks](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/limestone-rocks.workflow.json) with `--workflow .producers/asset-tooling/adapters/blender/limestone-rocks.workflow.json`. The file is in Asset Tooling because its [kit build](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#edit) takes these pieces from it. The graph finishes three pieces of the kit as a set: `outcrop-1`, `outcrop-2` and `ledge` are each sculpted, reduced and baked as above, **Pack Atlas** then puts all three on one material and one set of images, and **Grade Stone** gives that atlas the rock kits' colours.
+Open [Limestone rocks](https://github.com/moritzbrantner/asset-tooling/blob/main/adapters/blender/limestone-rocks.workflow.json) with `--workflow .producers/asset-tooling/adapters/blender/limestone-rocks.workflow.json`. The file is in Asset Tooling because its [kit build](https://github.com/moenarch-games/kit-nature/blob/main/kits/limestone-rocks.md#edit) takes these pieces from it. The graph finishes three pieces of the kit as a set: `outcrop-1`, `outcrop-2` and `ledge` are each sculpted, reduced and baked as above, **Pack Atlas** then puts all three on one material and one set of images, and **Grade Stone** gives that atlas the rock kits' colours.
 
 ![The three pieces with their own maps above, and on the shared atlas below](review/limestone-rocks-own-maps-above-atlas-below.jpg)
 
@@ -515,7 +526,7 @@ Open [Limestone rocks](https://github.com/moritzbrantner/asset-tooling/blob/main
 
 Change a piece's **Seed** to run only that piece, the atlas and the grade again. The other two come from the cache. For a fourth piece, add its three nodes and connect its bake to **Mesh 4** of Pack Atlas and that output to **Mesh 4** of Grade Stone.
 
-Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.ts` to compare every file with the producer's own steps, measure rectangles, texels and the graded colour from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) and takes about 10 minutes.
+Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/limestone-rocks.integration.ts` to compare every file with the producer's own steps, measure rectangles, texels and the graded colour from the published GLBs with Asset Tooling's `test/atlas-measure.ts`, and check the cache and the refused mesh. It needs the four rock scans of the [kit docs](https://github.com/moenarch-games/kit-nature/blob/main/kits/limestone-rocks.md#build) and takes about 10 minutes.
 
 Not in this graph: levels of detail on the atlas, KTX2 and the kit's five scanned pieces.
 
@@ -536,7 +547,7 @@ Without `--dry-run` the command publishes, so ask the owner first. It uploads no
 
 For another kit whose graph Asset Tooling builds from, add its release to [`releases.json`](releases.json) with the graph's path in Asset Tooling and the nodes the kit takes.
 
-The dry run needs what the [kit build](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/limestone-rocks.md#build) needs, among them all its scans and `ktx`, and an authenticated `gh`. `bun test ./test/publish.test.ts` checks the refusals and the reported differences without a producer. Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/publish.integration.ts` to compare the archive with the producer's own build and with that of another seed.
+The dry run needs what the [kit build](https://github.com/moenarch-games/kit-nature/blob/main/kits/limestone-rocks.md#build) needs, among them all its scans and `ktx`, and an authenticated `gh`. `bun test ./test/publish.test.ts` checks the refusals and the reported differences without a producer. Run `ASSET_TOOLING_BLENDER=/abs/blender heavy --gpu bun test ./test/publish.integration.ts` to compare the archive with the producer's own build and with that of another seed.
 
 ## Produce application LODs
 

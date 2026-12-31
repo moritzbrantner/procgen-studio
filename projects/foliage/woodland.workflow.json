@@ -5,11 +5,29 @@
   "document": {
     "nodes": [
       {
-        "id": "mtree",
-        "kind": "studio.mtree",
-        "label": "MTree",
+        "id": "tree",
+        "kind": "studio.tree",
+        "label": "Tree wood",
         "x": 45,
         "y": 25,
+        "data": {},
+        "inputs": [],
+        "outputs": [
+          {
+            "id": "piece",
+            "label": "Kit asset",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "id": "tree-leaves",
+        "kind": "studio.tree-leaves",
+        "label": "Tree leaves",
+        "x": 45,
+        "y": 157,
         "data": {},
         "inputs": [],
         "outputs": [
@@ -27,7 +45,7 @@
         "kind": "studio.plant",
         "label": "Plant",
         "x": 45,
-        "y": 157,
+        "y": 289,
         "data": {},
         "inputs": [],
         "outputs": [
@@ -45,7 +63,7 @@
         "kind": "studio.terrain",
         "label": "Terrain",
         "x": 45,
-        "y": 289,
+        "y": 421,
         "data": {},
         "inputs": [],
         "outputs": [
@@ -63,7 +81,7 @@
         "kind": "foliage.review",
         "label": "Compare LODs and collision",
         "x": 485,
-        "y": 157,
+        "y": 223,
         "data": {},
         "inputs": [
           {
@@ -85,8 +103,15 @@
     ],
     "edges": [
       {
-        "id": "mtree-review",
-        "sourceNodeId": "mtree",
+        "id": "tree-review",
+        "sourceNodeId": "tree",
+        "sourcePortId": "piece",
+        "targetNodeId": "review",
+        "targetPortId": "pieces"
+      },
+      {
+        "id": "tree-leaves-review",
+        "sourceNodeId": "tree-leaves",
         "sourcePortId": "piece",
         "targetNodeId": "review",
         "targetPortId": "pieces"

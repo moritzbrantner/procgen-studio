@@ -47,7 +47,8 @@ export const studies: Study[] = [
     id: 'woodland', name: 'Woodland layers', project: 'geometry', section: 'world-assets',
     description: 'Scatter trees and undergrowth separately on the same slope. Change one seed to move just that layer.',
     shots: [
-      ['changeover-woodland-plants.jpg', 'The canopy stays in place as the ground plants change. The lower view uses the Plant group. The editor flags a newer MTree version. A fresh run may produce different trees.'],
+      ['changeover-woodland-tree.jpg', 'The trees before and after the switch to the Tree group. They stand in the same places, and wood and leaves are now two layers on the same points.'],
+      ['changeover-woodland-plants.jpg', 'The canopy stays in place as the ground plants change. The lower view uses the Plant group. Both views still have the earlier trees.'],
       ['changeover-woodland-understory.jpg', 'With the trees hidden, compare the spacing and leaf shapes of the understory.'],
     ],
   },

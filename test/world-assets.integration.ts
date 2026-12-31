@@ -247,7 +247,9 @@ async function bakeScatter(file: SavedFile, out: string, { turned = false } = {}
   expect(instances.every(instance => onGround(instance.translation))).toBe(true);
   const [x, y, z] = instances[0]!.translation;
   expect(onGround([x, y + 1, z])).toBe(false);
-  return { ground, plant, instances };
+  /** Where another node's instances stand. */
+  const stand = async (id: string) => glbInstances(await bytes(id, 'Instances'), { turned });
+  return { ground, plant, instances, stand };
 }
 
 // The share of the ground's plan that the plants cover, seen from straight above. Every triangle of every plant is
@@ -320,7 +322,7 @@ test('Plants scatter on the generated terrain, stand on it by their stems, cover
   // Three bakes from fresh caches. On the shared machine at load 50 to 100 one of them takes over 100 s.
 }, 900_000);
 
-test('The understory of Woodland stands on the terrain and covers it as before', async () => {
+test('Woodland\'s trees have their crowns on their trunks, and its understory stands on the terrain and covers it as before', async () => {
   const out = await mkdtemp(join(tmpdir(), 'woodland-'));
   try {
     const file: SavedFile = await read(join(root, 'projects/geometry/woodland.workflow.json'));
@@ -332,9 +334,16 @@ test('The understory of Woodland stands on the terrain and covers it as before',
     // is the same plants at Scale 1.85, which they had before: they cover half of that.
     expect(coversAs(0.613)(groundCover(placed))).toBe(true);
     expect(coversAs(0.613)(groundCover(placed, 1.85 / 3))).toBe(false);
+    // Tree gives wood and leaves as two meshes. Both are placed on the points of one scatter, so a crown is where its
+    // trunk is. A crown of the next tree is not.
+    const trunks = await placed.stand('grove'), crowns = await placed.stand('crowns');
+    expect(trunks.length).toBe(5);
+    expect(crowns).toEqual(trunks);
+    expect(crowns.toReversed()).not.toEqual(trunks);
+    expect(trunks.every(({ translation }) => distanceToMesh(translation, placed.ground) < 1e-4)).toBe(true);
   } finally {
     await rm(out, { recursive: true, force: true });
   }
-  // One bake from a fresh cache, with Modular Tree's tree in it.
+  // One bake from a fresh cache, with the tree in it.
 }, 900_000);
 
