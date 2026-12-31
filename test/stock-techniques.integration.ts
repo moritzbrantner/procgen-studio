@@ -21,7 +21,10 @@ test('The technique examples deliver their maps, trim bounds, shading, wind weig
     const { finishStock } = await import(join(assets, 'scripts/finish-stock.ts'));
     const project = await openProject({ out: join(output, 'studio'), 'producer-cache': process.env.GAME_PARTS_CACHE }, root);
     const parts = techniqueExamples();
-    expect(project.catalog.templates.filter(t => t.category === 'Surface and mesh techniques')).toHaveLength(12);
+    // The palette section has every group of Asset Tooling's adapters/blender/geometry_nodes/techniques.py and no other.
+    const palette = project.catalog.templates.filter(t => t.category === 'Surface and mesh techniques').map(t => t.label).sort();
+    expect(palette).toEqual(['Box Projection UV', 'Edge Wear', 'Metal Oxidation', 'Rain Streaks', 'Raised Trim', 'Remove Hidden Faces',
+      'Smooth By Angle', 'Soot Deposits', 'Surface Scratches', 'Surface Sides', 'Trim Sheet UV', 'Warning Decal', 'Wind Weights']);
     await buildAssemblies({ parts, selected: new Set(), project, output, assets, spec: { overrides: {} }, finishStock });
 
     const model = (id: string, role: string) => Bun.file(join(output, 'models', id, role + '.glb'));
