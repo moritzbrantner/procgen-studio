@@ -1,4 +1,4 @@
-// bun test/stock-resources.integration.ts Workshop.html path/to/runtime
+// bun test/stock-resources.check.ts Workshop.html path/to/runtime
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';

@@ -65,7 +65,8 @@ export function accessor({ json, bin }: Glb, index: number): number[][] {
   }
   return values;
 }
-const scalars = (glb: Glb, index: number) => accessor(glb, index).map(element => at(element, 0, 'component'));
+/** A scalar accessor as plain numbers, for example indices or a wind weight per vertex. */
+export const scalars = (glb: Glb, index: number) => accessor(glb, index).map(element => at(element, 0, 'component'));
 const attribute = (glb: Glb, attributes: Attributes, name: string) => {
   const index = attributes[name];
   if (index === undefined) throw new Error('The mesh has no ' + name);
