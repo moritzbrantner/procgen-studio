@@ -50,7 +50,7 @@ To use a Worldgen checkout you are editing, pass `--worldgen ../worldgen`. The r
 
 The [published graph](https://moritzbrantner.github.io/procgen-studio/worldgen/workflow.html) has **Run workflow** too. There the page runs Worldgen itself, compiled to WebAssembly, in a worker. The graph, the checks and the viewer are the local ones, and the files have the bytes of a local run at the same Worldgen revision. A run takes about as long as a local one, and **Cancel run** stops it at once.
 
-![The published graph after a run with the seed river bend, with the link to its maps](review/page-run.jpg)
+![The published graph after a run with the seed river bend, with the link to its maps](review/page-run.png)
 
 Open **Results** for the viewer and the downloads. They stay until you close the tab. For a run with a receipt, or for variations, save the graph and run it in the local Studio.
 
