@@ -48,5 +48,6 @@ Exercise the shared path on both cases where feasible, document how to extend it
 
 Use the [production foliage workflow](projects/foliage/README.md#build-and-compare-production-broadleaf-trees)
 for future game trees. Keep Asset Tooling's MTree connected forks and folded
-sprays as the default. Preserve `--mtree` for custom recipes. Compare the
-delivered levels, bare branches and trunk hull with the saved tree graph.
+sprays as the default. The build grows custom recipes (`--recipe`) with
+MTree too and takes no flag for it. Compare the delivered levels, bare
+branches and trunk hull with the saved tree graph.

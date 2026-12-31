@@ -404,7 +404,8 @@ export function graphFromList(list: PartList, catalog: CatalogView): WorkflowFil
 /**
  * A copy of `document` in which the node `id` is the library group `kind` as the palette would add it today: its
  * current ports, defaults and library record, with the old node's settings (`to.keep`) and then `to.settings` on top.
- * Place, id and label stay unless `to.id` or `to.label` say otherwise. A connection stays on the port with the same ID, or moves to the one `to.ports` names for
+ * Place, id and label stay unless `to.id` or `to.label` say otherwise, and no other node moves: makeRoom (place.ts) clears
+ * the nodes a taller node would cover. A connection stays on the port with the same ID, or moves to the one `to.ports` names for
  * it; one that would be lost, or that the kinds refuse, is an error, and so is a setting the group has no input for.
  * This is how a saved graph changes over from an external tool's node to our own (asset-tooling docs/oracle-parity.md).
  */

@@ -121,6 +121,15 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/landform
 
 The node becomes the named group as the palette adds it today, with its current ports, defaults and library record. Settings you name go on top, everything else takes the group's defaults. The node keeps its place, its label if you had chosen one, and its ID unless `--id` gives another. A connection stays on the port with the same ID. Name the new port with `--port old=new` where the IDs differ. The file is written only if nothing would be lost: a setting the group does not have, a connection without a port or one that the kinds refuse stops it with a message. The result must compile like any saved graph.
 
+A group with more settings makes a taller node, by 26 px a setting. The nodes it would then cover move down by the height it gained, and so do the nodes those would cover in turn. Each keeps its distance to the node above it, and the command names each with its new place:
+
+```text
+projects/geometry/limestone-cliffs.workflow.json: terrain is now Cliff
+Boulder (boulder) moved down by 182 px to y 487: Cliff (terrain) grew by 182 px and would have covered it.
+```
+
+Nothing else moves: not the nodes beside it, as in `landforms`, and not a node the old one lay over already. A longer label can make a node wider, up to 310 px. A neighbour it then reaches from the side is named and stays, for you to move in the editor. To lay out a whole graph anew, use the editor's **Arrange all**. The node's box is computed in [place.ts](place.ts) with Workflow Editor's numbers. `bun test ./test/replace-node.test.ts` checks it and the moves on the cliff graph as it was before Cliff, without Blender.
+
 When only the library moved on and a node shows a notice, replace it by its own group with `--keep`. It keeps every setting and takes today's library record:
 
 ```sh
