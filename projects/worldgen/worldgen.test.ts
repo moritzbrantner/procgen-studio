@@ -5,7 +5,8 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { plan, sources, type Entry } from './catalog.ts';
-import { countPosesOnMap, digest, readPlan, type Grid, type Manifest, type Routes, type WorldRequest } from './producer.ts';
+import { readPlan } from './producer.ts';
+import { countPosesOnMap, digest, type Grid, type Manifest, type Routes, type WorldRequest } from './world.ts';
 import type { RunFile } from '../../src/project.ts';
 import { buildPlanViewer } from './viewer.ts';
 
@@ -43,7 +44,7 @@ async function read(changed = {}, manifestChanges = {}) {
   for (const [key, bytes] of Object.entries(contents)) {
     const path = key + (key === 'routes' ? '.json' : '.png');
     await writeFile(join(directory, path), bytes);
-    files[key] = { path, sha256: digest(bytes), byteLength: bytes.length };
+    files[key] = { path, sha256: await digest(bytes), byteLength: bytes.length };
   }
   Object.assign(files.heightfield, { minMetres: -1.25, maxMetres: 30 });
   return readPlan(directory, request, { version: 1, request, grid, worldgen: { commit: 'c'.repeat(40) }, files, ...manifestChanges });

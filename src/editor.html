@@ -36,10 +36,10 @@
       .r077-selection > * { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; }
       .r077-selection button, .r077-selection a, .r077-dismiss, #definition-uses button { background: #f3f7f5; color: #204534; border: 1px solid #cad7cf; border-radius: .35rem; font: inherit; padding: .32rem .55rem; cursor: pointer; }
       .r077-selection button:hover, #definition-uses button:hover, .r077-dismiss:hover { background: #dfede4; }
-      .r077-shell [popover] { position: fixed; inset: 3.4rem .75rem auto auto; margin: 0; max-height: 65dvh; max-width: calc(100vw - 1.5rem); box-sizing: border-box; padding: 1rem; background: white; color: #23392b; border: 1px solid #b5c8bb; border-radius: .55rem; box-shadow: 0 8px 26px #15211d26; overflow: auto; }
+      .r077-shell [popover] { position: fixed; inset: calc(var(--page-bar, 0px) + 3.4rem) .75rem auto auto; margin: 0; max-height: 65dvh; max-width: calc(100vw - 1.5rem); box-sizing: border-box; padding: 1rem; background: white; color: #23392b; border: 1px solid #b5c8bb; border-radius: .55rem; box-shadow: 0 8px 26px #15211d26; overflow: auto; }
       .r077-shell [popover]:popover-open { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
-      .r077-shell .module-menu:popover-open { display: grid; top: 6.4rem; width: 19rem; gap: .45rem; }
-      .r077-shell #module-parts:popover-open { top: 3.4rem; width: 23rem; background: white; color: #23392b; }
+      .r077-shell .module-menu:popover-open { display: grid; top: calc(var(--page-bar, 0px) + 6.4rem); width: 19rem; gap: .45rem; }
+      .r077-shell #module-parts:popover-open { top: calc(var(--page-bar, 0px) + 3.4rem); width: 23rem; background: white; color: #23392b; }
       #module-parts button { display: flex; justify-content: space-between; gap: .7rem; color: #23392b; background: #f3f7f5; border-color: #becdc3; }
       #module-parts button:hover { background: #deede3; }
       #module-parts small { color: #496757; }
@@ -49,7 +49,7 @@
       .module-menu button:hover { background: #deede3; }
       .module-menu button[type=submit] { background: #25372a; color: white; }
       .module-menu label { display: flex; align-items: center; gap: .6rem; }
-      .r077-shell #definition-uses { top: 6.4rem; width: 20rem; }
+      .r077-shell #definition-uses { top: calc(var(--page-bar, 0px) + 6.4rem); width: 20rem; }
       .r077-status { width: 42rem; }
       .r077-dismiss { margin-left: auto; }
       .r077-status > p, .r077-status > details { flex: 1 1 100%; }
@@ -67,7 +67,7 @@
       .r077-shell :is(#workspace-settings,#favorites):popover-open { display: grid; gap: .6rem; }
       #workspace-settings label { display: flex; align-items: center; gap: .6rem; }
       :is(#workspace-settings,#favorites) button,.r077-leave { border: 1px solid #cad7cf; background: #f3f7f5; border-radius: .4rem; padding: .5rem; cursor: pointer; }
-      .r077-shell #favorites { top: 6.4rem; }
+      .r077-shell #favorites { top: calc(var(--page-bar, 0px) + 6.4rem); }
       .r077-header .r077-views { display: flex; }
       .r077-views button { border-radius: 0; }
       .r077-views button:first-child { border-radius: .35rem 0 0 .35rem; }
@@ -81,7 +81,7 @@
       .r077-shell[data-focus] .r077-canvas { display: block; }
       .r077-selection .r077-picture { display: flex; gap: .45rem; align-items: center; padding: 2px .4rem; }
       .r077-picture img { width: 3rem; height: 1.8rem; object-fit: contain; }
-      .r077-leave { position: fixed; top: .7rem; right: 1rem; z-index: 9; font-size: .85rem; }
+      .r077-leave { position: fixed; top: calc(var(--page-bar, 0px) + .7rem); right: 1rem; z-index: 9; font-size: .85rem; }
       .r077-canvas[data-overview=false] [data-slot=workflow-builder-minimap] { display: none; }
       .r077-canvas [data-slot=workflow-builder-surface] { container-type: inline-size; }
       @container (max-width: 650px) {

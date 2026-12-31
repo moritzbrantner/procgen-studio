@@ -10,7 +10,7 @@ import { linkFamilies } from '../projects/geometry/stock-families.ts';
 import { inspect } from '../src/inspection/compare.ts';
 import type { WorkflowNode } from '../src/project.ts';
 import { brasswater, exampleOf, examples, renderGallery, studies, studyContent, type Example, type ExampleId } from '../site/gallery.ts';
-import { plans, readExample } from '../site/plans.ts';
+import { plans, readExample, type PlanId } from '../site/plans.ts';
 import { openProducers } from '../src/producers.ts';
 import { parseGuide, renderGuide } from './guide.ts';
 
@@ -61,12 +61,13 @@ export function decorateWorkflow(html: string, id: ExampleId, workflow: SavedGra
 }
 
 type SavedGraph = { document: { nodes: PageNode[] } };
-function graphPage(html: string, id: string, example: Pick<Example, 'name' | 'cover'>, workflow: SavedGraph, result: string) {
+function graphPage(html: string, id: string, example: Pick<Example, 'name' | 'cover'>, workflow: SavedGraph, result: string, runs = false) {
   const steps = workflow.document.nodes.toSorted((a, b) => a.x - b.x || a.y - b.y)
     .map(node => `<li>${Bun.escapeHTML(node.label ?? node.kind ?? 'Step')}</li>`).join('');
   return decorate(html, pageHead({ title: `${example.name}: the graph`, path: `${id}/workflow.html`, cover: example.cover,
-    description: `Edit the steps and settings for ${example.name} in the browser and save the graph as a file.` }),
-  `<body class="ps-workflow"><nav class="ps-bar" aria-label="Procgen Studio">${back}<p>Edit and save the graph for “${Bun.escapeHTML(example.name)}” here. Building a new result needs <a href="${setup}">Studio on your computer</a>.</p><a href="./">${result}</a></nav>
+    description: `Edit the steps and settings for ${example.name} in the browser${runs ? ', run the graph' : ''} and save the graph as a file.` }),
+  `<body class="ps-workflow"><nav class="ps-bar" aria-label="Procgen Studio">${back}<p>${runs ? `Edit the graph for “${Bun.escapeHTML(example.name)}” and run it here. Your computer does the work.`
+    : `Edit and save the graph for “${Bun.escapeHTML(example.name)}” here. Building a new result needs <a href="${setup}">Studio on your computer</a>.`}</p><a href="./">${result}</a></nav>
 <section class="ps-narrow"><h2>The graph editor needs a wider screen</h2><p>Open this page on a computer to change settings and save the graph. It has these steps:</p><ul>${steps}</ul><button type="button" id="ps-show-editor">Show the editor anyway</button></section>`);
 }
 
@@ -82,10 +83,12 @@ export function renderLoader(template: string, id: ExampleId, { bytes, transfer 
   });
 }
 
-async function writePlans(out: string, editor: string) {
-  for (const project of Object.keys(plans) as (keyof typeof plans)[]) {
+async function writePlans(out: string, checkouts: Parameters<NonNullable<(typeof plans)[PlanId]['worker']>>[0]) {
+  for (const project of Object.keys(plans) as PlanId[]) {
     const plan = plans[project];
-    const author = await plan.editor(editor);
+    // Both examples of a plan share the worker, so its address goes by way of the site's root.
+    const worker = plan.worker && `../${project}/run/${await plan.worker(checkouts, join(out, project, 'run'))}`;
+    const author = await plan.editor(checkouts['workflow-editor'], worker);
     const load = async (id: string) => {
       const directory = join(out, id);
       await mkdir(directory, { recursive: true });
@@ -104,7 +107,7 @@ async function writePlans(out: string, editor: string) {
         <a href="workflow.html">Edit graph</a></nav>`;
       await writeFile(join(run.directory, 'index.html'), decorate(run.html, head, bar));
       await writeFile(join(run.directory, 'workflow.html'), graphPage(author(run.workflow), run.id,
-        { name, cover: plan.cover }, run.workflow, plan.action));
+        { name, cover: plan.cover }, run.workflow, plan.action, Boolean(worker)));
     }
   }
 }
@@ -189,8 +192,8 @@ export async function assemble(showcase: string, out: string) {
     const workflow = join(out, id, 'workflow.html');
     await writeFile(workflow, decorateWorkflow(await readFile(workflow, 'utf8'), id, await Bun.file(join(out, id, 'workflow.json')).json()));
   }
-  const { paths } = await openProducers({}, root, ['workflow-editor']);
-  await writePlans(out, paths['workflow-editor']);
+  const { paths } = await openProducers({}, root, ['workflow-editor', 'workflow-runner', 'worldgen']);
+  await writePlans(out, paths);
   await writeStudies(out, paths['workflow-editor']);
   await inspect(join(site, 'forest/before'), join(site, 'forest/after'), join(out, 'forest'));
   const review = join(out, 'forest/index.html');

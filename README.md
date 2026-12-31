@@ -22,7 +22,7 @@ In Geometry, double-click a workflow node to open its parts. **Workflow node** l
 
 In the local Studio, **Split** opens a pane beside the graph with the selected node's output in 3D. It is made again whenever a value on the node, or on a node it reads from, is committed, or a wire changes: only that node and the ones it depends on are computed, and only what changed is computed again. **Pin** keeps one node in view while you edit another. **Preview** gives the model the canvas alongside the parameter inspector. **Graph** closes the pane and stops preview work. A preview is not a run: **Run workflow** makes the verified output with its receipts. The [Geometry project](projects/geometry/README.md#preview-a-node-while-you-edit) has a preview.
 
-[Open the game world gallery](https://moritzbrantner.github.io/procgen-studio/) to walk through Greyhaven, explore Brasswater’s linked assemblies, compare world and farm seeds, or inspect a forest render with the trees switched off. Edit graphs in the browser and save them for a local run.
+[Open the game world gallery](https://moritzbrantner.github.io/procgen-studio/) to walk through Greyhaven, explore Brasswater’s linked assemblies, compare world and farm seeds, or inspect a forest render with the trees switched off. Edit graphs in the browser and save them for a local run. The [world plan graphs](https://moritzbrantner.github.io/procgen-studio/worldgen/workflow.html) also run in the browser.
 
 ## Set up
 
@@ -156,6 +156,17 @@ The preview pane asks with `POST /api/preview` (`{ workflow, node, pane }`) and 
 
 A project catalog may also export `reviewDocument(document)`, which returns messages that the editor shows when a graph is opened, and `knownKind(kind)`, which accepts saved node kinds beyond its templates. The Geometry catalog uses both to report changed group interfaces. With the `nodeViewerAction` presentation text, the editor adds a link for the selected node that opens the run's viewer at `#node=<id>`.
 
+### Run a project in the page
+
+A project whose producer also builds for the browser can run its graphs without the local server, as [Worldgen](projects/worldgen/README.md#run-it-in-a-browser) does on Pages. To add one:
+
+1. Keep the project's graph checks, run and viewer free of Node and Bun, so that the adapter and the page share them. Worldgen's are in [`graph.ts`](projects/worldgen/graph.ts), [`world.ts`](projects/worldgen/world.ts) and [`viewer.ts`](projects/worldgen/viewer.ts).
+2. Write a worker that calls `serveRuns` from [`src/page-run.ts`](src/page-run.ts). It gets the saved graph's text and returns the run's files. The viewer links to them with `linkTo`.
+3. Bundle the worker with `bundleWorker` and give the editor its address as the presentation's `runInPage`. **Run workflow** and **Cancel run** then use the worker, and **Results** has the viewer and the downloads.
+4. Compare its files with the local adapter's, as [`test/worldgen-page.integration.ts`](test/worldgen-page.integration.ts) does.
+
+Such a run lives in the tab. It has no receipt, cannot be restored and offers no variations.
+
 The Studio owns its local HTTP interface, run controls, artifact delivery and shared workbench. Workflow Editor owns DAG authoring and persistence. Workflow Runner executes the graph. Producers supply the mathematics and assets. The game owns its regional placement, gameplay and acceptance decisions. Production Studio retains its review and approval process.
 
 ## Verification
@@ -201,11 +212,11 @@ The shared workbench is derived from the MIT-licensed MMORPG regional editor. Se
 
 Pages combines an archive of three 3D viewers with project graphs, plan outputs and inspection images. The [showcase release](https://github.com/moritzbrantner/procgen-studio/releases/tag/pages-showcase-v1) records the revisions of the three viewers. To prepare a new release, run `bash scripts/pack-showcase.sh R077_RUN FURNITURE_RUN OUTPOST_RUN COVER_DIR OUTPUT.tar.gz` on verified runs. The cover directory supplies `greyhaven.jpg`, `furniture.jpg` and `house.jpg` from the corresponding viewers. Publish the archive as `showcase.tar.gz` under the new versioned tag and update the release tag in the Pages workflow and the checksum in [site/showcase.sha256](site/showcase.sha256).
 
-Build the gallery from that archive with the pinned Workflow Editor. No Blender or live producer service is needed to serve the site.
+Build the gallery from that archive with the pinned Workflow Editor, Workflow Runner and Worldgen. This needs Rust with its `wasm32-unknown-unknown` target and [wasm-pack](https://drager.github.io/wasm-pack/). No Blender or live producer service is needed to serve the site.
 
 ```sh
 bun install --frozen-lockfile
-bun run producers workflow-editor
+bun run producers workflow-editor workflow-runner worldgen
 mkdir -p artifacts/showcase
 gh release download pages-showcase-v1 --pattern showcase.tar.gz -D artifacts
 (cd artifacts && sha256sum --check ../site/showcase.sha256 && tar xf showcase.tar.gz -C showcase)

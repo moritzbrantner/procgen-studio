@@ -9,3 +9,13 @@ declare module 'procgen:project' {
   const project: import('./author.ts').Presentation;
   export default project;
 }
+/** Worldgen's producer as WebAssembly, which wasm-pack writes (docs/studio-producer.md in Worldgen). */
+declare module 'worldgen-plan-wasm' {
+  export class Plan {
+    readonly manifest: string;
+    file(path: string): Uint8Array<ArrayBuffer> | undefined;
+    free(): void;
+  }
+  export function produce(request: string): Plan;
+  export default function load(options: { module_or_path: URL }): Promise<unknown>;
+}

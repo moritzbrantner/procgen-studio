@@ -8,14 +8,14 @@
       "sha256": "8a9a6369958dc8e84d3345973d6919b23c4a8f7f0c694b0ece25b715e00b1bc8"
     },
     "minimap": {
-      "byteLength": 1030010,
+      "byteLength": 1059572,
       "path": "minimap.png",
-      "sha256": "93be510e46cf167095bb1e93c7b47eeeee39515e4f39a7a24c2eade9b44cf32b"
+      "sha256": "50099f0713be83cff4af84e33919bc848fdf0fe6667e93282bd46666f371b5fa"
     },
     "routes": {
-      "byteLength": 159987,
+      "byteLength": 159983,
       "path": "routes.json",
-      "sha256": "0045fb819e58ac3ac2ac4a90e0a16ee5d228a7be29269cd71fa1eb8b029fc2db"
+      "sha256": "27a10eb009d3a56ffafc881423aca8ba7cb543455330b985c26df084401249ca"
     }
   },
   "grid": {
@@ -71,6 +71,6 @@
   "version": 1,
   "worldgen": {
     "artifactRevision": 3,
-    "commit": "cfff2ddece1f5a47a4453b72fbca1da8972da18b"
+    "commit": "23ddb6ab0699ef95158561a65a8577bf13dd64dc"
   }
 }

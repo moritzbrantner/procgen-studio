@@ -10,7 +10,8 @@ import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import { openProject } from '../projects/worldgen/project.ts';
-import { countPosesOnMap, digest, readPlan, type Grid, type Manifest, type Routes, type WorldRequest } from '../projects/worldgen/producer.ts';
+import { readPlan } from '../projects/worldgen/producer.ts';
+import { countPosesOnMap, digest, type Grid, type Manifest, type Routes, type WorldRequest } from '../projects/worldgen/world.ts';
 import { pinnedCheckout } from '../src/producers.ts';
 import type { SavedFile } from './graph.ts';
 
@@ -43,7 +44,7 @@ async function run(change?: Change) {
   expect(code, stderr).toBe(0);
   const json = async (name: string) => JSON.parse(await readFile(join(dir, name), 'utf8'));
   const [request, manifest, routes, receipt] = await Promise.all(['request.json', 'manifest.json', 'routes.json', 'workflow.receipt.json'].map(json)) as [WorldRequest, Manifest & { grid: Grid & { origin: Pair } }, Routes, any];
-  const [minimap, heightfield] = await Promise.all(['minimap.png', 'heightfield.png'].map(name => readFile(join(dir, name)))) as [Buffer, Buffer];
+  const [minimap, heightfield] = await Promise.all(['minimap.png', 'heightfield.png'].map(name => readFile(join(dir, name)))) as [Buffer<ArrayBuffer>, Buffer<ArrayBuffer>];
   const { grid, files: { heightfield: { minMetres, maxMetres } } } = manifest;
   const picture = PNG.sync.read(minimap), relief = PNG.sync.read(heightfield, { skipRescale: true });
   const pixel = ([x, z]: Pair) => Math.round((z - grid.origin[1]) / grid.spacing) * grid.width + Math.round((x - grid.origin[0]) / grid.spacing);
@@ -78,7 +79,7 @@ test('the saved graph gives a map, a heightfield and routes of the same ground',
   expect(worldgen.commit).toStartWith(git);
   expect(receipt.producers.worldgen).toMatchObject({ revision: git, used: true, override: checkouts.worldgen !== pinnedCheckout('worldgen') });
   expect(receipt.producers['asset-tooling'].used).toBe(false);
-  for (const file of receipt.files) expect(digest(await readFile(join(first.dir, file.path)))).toBe(file.sha256);
+  for (const file of receipt.files) expect(await digest(await readFile(join(first.dir, file.path)))).toBe(file.sha256);
   const project = await openProject({ out, ...checkouts }, studio);
   expect(await project.completed(basename(first.dir))).toMatchObject({ status: 'succeeded', assetOutputs: [{ key: 'minimap' }, { key: 'heightfield' }, { key: 'routes' }, {}] });
   expect(await project.metrics!(basename(first.dir))).toMatchObject({ Villages: 4, 'River flight on the map': '1800 of 1800 frames' });
@@ -169,10 +170,10 @@ test('negative control: a heightfield of the wrong size and routes that leave th
   // Real files put in the wrong place, each with a manifest that vouches for it.
   const copy = join(out, 'tampered');
   await cp(first.dir, copy, { recursive: true });
-  const tampered = async (key: keyof Manifest['files'], bytes: Uint8Array) => {
+  const tampered = async (key: keyof Manifest['files'], bytes: Uint8Array<ArrayBuffer>) => {
     const manifest = structuredClone(first.manifest);
     await writeFile(join(copy, manifest.files[key].path), bytes);
-    Object.assign(manifest.files[key], { sha256: digest(bytes), byteLength: bytes.length });
+    Object.assign(manifest.files[key], { sha256: await digest(bytes), byteLength: bytes.length });
     return readPlan(copy, first.request, manifest);
   };
   expect(await readPlan(copy, first.request, first.manifest)).toBeDefined();

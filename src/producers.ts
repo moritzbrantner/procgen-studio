@@ -5,8 +5,8 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { WorkflowRunResult } from '@moritzbrantner/workflow-runner';
 import { messageOf, type StudioValues } from './project.ts';
+import type { WorkflowModules } from './workflow-modules.ts';
 
 const root = resolve(import.meta.dir, '..');
 const bun = (...args: string[]) => [process.execPath, ...args];
@@ -30,21 +30,9 @@ export type ProducerReceipt =
   | { repository: string; pinned: string; used: false }
   | { repository: string; pinned: string; used: true; override: boolean; revision: string | null; dirty: boolean | null };
 
-/** The built modules of Workflow Editor and Workflow Runner that adapters load, by their name in `dist`. */
-type WorkflowModules = {
-  persistence: typeof import('@moritzbrantner/workflow-editor/persistence');
-  compiler: typeof import('@moritzbrantner/workflow-editor/compiler');
-  core: typeof import('@moritzbrantner/workflow-editor/core');
-  layout: typeof import('@moritzbrantner/workflow-editor/layout');
-  index: typeof import('@moritzbrantner/workflow-runner');
-};
 /** Load a module from the checkout a project opened, so that a flag's checkout wins over the pinned one. */
 export const loadWorkflowModule = <Name extends keyof WorkflowModules>(checkout: string, name: Name): Promise<WorkflowModules[Name]> =>
   import(pathToFileURL(join(checkout, 'dist', name + '.js')).href);
-
-/** Why a graph did not finish, in the runner's words where it has any. */
-export const runFailure = (result: WorkflowRunResult, otherwise: string) =>
-  new Error('error' in result && result.error ? result.error.message : otherwise);
 
 function git(cwd: string, args: string[]) {
   if (!existsSync(cwd)) return null;
