@@ -46,6 +46,12 @@ A run saves `minimap.png`, `heightfield.png`, `routes.json`, `request.json`, `ma
 
 To use a Worldgen checkout you are editing, pass `--worldgen ../worldgen`. The run builds it first.
 
+## Run it in a browser
+
+The [published graph](https://moritzbrantner.github.io/procgen-studio/worldgen/workflow.html) has **Run workflow** too. There the page runs Worldgen itself, compiled to WebAssembly, in a worker. The graph, the checks and the viewer are the local ones, and the files have the bytes of a local run at the same Worldgen revision. A run takes about as long as a local one, and **Cancel run** stops it at once.
+
+Open **Results** for the viewer and the downloads. They stay until you close the tab. For a run with a receipt, or for variations, save the graph and run it in the local Studio.
+
 ## What a run checks
 
 A run fails, and leaves nothing behind, when:

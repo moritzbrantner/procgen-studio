@@ -16,6 +16,7 @@ import { categoryColour, nodeFields, type Finish } from "./node-fields";
 import { useModuleEditor } from "./module-editor";
 import { layoutWorkflowEditorDocument } from "@moritzbrantner/workflow-editor/layout";
 import { adoptCompositions, expandModules, modularStock } from "../projects/geometry/modules.ts";
+import { runInPage } from "./page-run.ts";
 import { PreviewPane } from "./preview-pane";
 import { VariationsPanel } from "./variations-panel";
 
@@ -29,6 +30,8 @@ type RunStatus = {
   receipt?: string;
   offline?: string;
   assetOutputs?: AssetOutput[];
+  /** The name to save a link's file under, where its address does not end in it. */
+  fileNames?: Record<string, string>;
 };
 
 const { nodeKinds, nodeTemplates, upgradeDocument } = catalog;
@@ -48,6 +51,8 @@ const knownKind = (kind: string | undefined) =>
 const reviewProjectFile = (file: WorkflowFile) => optional.reviewDocument?.(file.document) ?? [];
 const maxWorkflowBytes = Number(project.maxDocumentBytes ?? 256 * 1024);
 const messageFor = (error: unknown) => (error instanceof Error ? error.message : String(error));
+/** The worker that runs the project's graphs in this page, on a page that has one. */
+const pageWorker = project.runInPage ? new URL(project.runInPage, location.href) : undefined;
 
 function parseProjectFile(text: string): WorkflowFile {
   const file = parseWorkflowEditorDocumentFile<WorkflowData, WorkflowData>(text);
@@ -159,7 +164,8 @@ function localLink(path: string | undefined) {
   }
   try {
     const url = new URL(path, location.origin);
-    return url.origin === location.origin && url.protocol === "http:" ? url.href : undefined;
+    // A run in the page has its files at blob: addresses, which carry the page's origin.
+    return url.origin === location.origin && ["http:", "blob:"].includes(url.protocol) ? url.href : undefined;
   } catch {
     return undefined;
   }
@@ -183,13 +189,14 @@ function StudioEditor({
   const workspace = useWorkspace(project.title, hosted && Boolean(families));
 
   const [message, setMessage] = useState(
-    hosted ? project.hostedHint : project.offlineHint,
+    hosted || pageWorker ? project.hostedHint : project.offlineHint,
   );
   const [error, setError] = useState<string>();
   const [review, setReview] = useState<string[]>(() => reviewProjectFile(initial));
   const [selectedNode, setSelectedNode] = useState<{ id: string; label: string }>();
   const [outcome, setOutcome] = useState<RunStatus>();
-  const [cancelPath, setCancelPath] = useState<string>();
+  const [cancelRun, setCancelRun] = useState<() => Promise<unknown>>();
+  const canRun = hosted || pageWorker !== undefined;
   const [submitted, setSubmitted] = useState<WorkflowEditorDocument>();
   const [variationsBusy, setVariationsBusy] = useState(false);
   // The preview pane computes only while it is open.
@@ -347,8 +354,47 @@ function StudioEditor({
     }
   }
 
+  /** Has the local server run the graph and follows it until it ends. */
+  async function runOnServer(text: string, signal: AbortSignal): Promise<RunStatus> {
+    const response = await request("/api/runs", signal, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: text,
+    });
+    if (typeof response.id !== "string" || !response.id) {
+      throw new TypeError("The local bake server did not return a run identifier.");
+    }
+    setMessage(project.building);
+    const runPath = `/api/runs/${encodeURIComponent(response.id)}`;
+    if (response.cancellable === true) setCancelRun(() => () => request(runPath, signal, { method: "DELETE" }));
+    for (;;) {
+      const status = readStatus(await request(runPath, signal));
+      if (status.status !== "running") return status;
+      setOutcome(status);
+      await new Promise((resolve) => window.setTimeout(resolve, 750));
+      signal.throwIfAborted();
+    }
+  }
+
+  async function runHere(worker: URL, text: string, signal: AbortSignal): Promise<RunStatus> {
+    const cancelled = new AbortController();
+    const events: string[] = [];
+    setMessage(project.building);
+    setCancelRun(() => async () => cancelled.abort());
+    try {
+      const result = await runInPage(worker, text, (event) => {
+        events.push(event);
+        setOutcome({ status: "running", events: [...events] });
+      }, AbortSignal.any([signal, cancelled.signal]));
+      return { status: "succeeded", events, ...result };
+    } catch (reason) {
+      if (cancelled.signal.aborted) return { status: "cancelled", events };
+      throw reason;
+    }
+  }
+
   async function bake() {
-    if (!hosted || requestRef.current || variationsBusy) {
+    if (!canRun || requestRef.current || variationsBusy) {
       return;
     }
     restoreRef.current?.abort();
@@ -359,33 +405,11 @@ function StudioEditor({
     setOutcome({ status: "running", events: [] });
     setMessage("Submitting the workflow…");
     try {
-      const response = await request("/api/runs", controller.signal, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(saved()),
-      });
-      if (typeof response.id !== "string" || !response.id) {
-        throw new TypeError("The local bake server did not return a run identifier.");
-      }
-      setMessage(project.building);
-      const runPath = `/api/runs/${encodeURIComponent(response.id)}`;
-      if (response.cancellable === true) setCancelPath(runPath);
-      while (!controller.signal.aborted) {
-        const status = readStatus(await request(runPath, controller.signal));
-        setOutcome(status);
-        if (status.status === "cancelled") {
-          setMessage("Workflow cancelled.");
-          break;
-        }
-        if (status.status === "succeeded") {
-          setMessage(project.built);
-          break;
-        }
-        if (status.status === "failed") {
-          throw new Error(status.error ?? project.buildFailed);
-        }
-        await new Promise((resolve) => window.setTimeout(resolve, 750));
-      }
+      const text = JSON.stringify(saved());
+      const status = await (pageWorker && !hosted ? runHere(pageWorker, text, controller.signal) : runOnServer(text, controller.signal));
+      setOutcome(status);
+      if (status.status === "failed") throw new Error(status.error ?? project.buildFailed);
+      setMessage(status.status === "cancelled" ? "Workflow cancelled." : project.built);
     } catch (reason) {
       if (!controller.signal.aborted) {
         setOutcome((prior) => ({ status: "failed", events: prior?.events ?? [] }));
@@ -393,17 +417,16 @@ function StudioEditor({
         setError(messageFor(reason));
       }
     } finally {
-      setCancelPath(undefined);
+      setCancelRun(undefined);
       requestRef.current = null;
     }
   }
 
   async function cancel() {
-    const signal = requestRef.current?.signal;
-    if (!cancelPath || !signal) return;
+    if (!cancelRun || !requestRef.current) return;
     try {
-      await request(cancelPath, signal, { method: "DELETE" });
-      setCancelPath(undefined);
+      await cancelRun();
+      setCancelRun(undefined);
     } catch (reason) {
       if (requestRef.current) setError(messageFor(reason));
     }
@@ -485,7 +508,7 @@ function StudioEditor({
           <button type="button" onClick={save}>
             Save workflow
           </button>
-          {hosted && (
+          {canRun && (
             <button
               className="r077-run"
               type="button"
@@ -495,7 +518,7 @@ function StudioEditor({
               {running ? project.buildingAction : project.buildAction}
             </button>
           )}
-          {running && cancelPath && <button type="button" onClick={() => void cancel()}>Cancel run</button>}
+          {running && cancelRun && <button type="button" onClick={() => void cancel()}>Cancel run</button>}
           {hosted && project.previewAction && (
             <div className="r077-views" role="group" aria-label="Workspace view">
               {(["graph", "split", "preview"] as const).map(mode => (
@@ -509,7 +532,7 @@ function StudioEditor({
           <button type="button" popoverTarget="workspace-settings" aria-label="Workspace" title="Workspace and focus">Layout</button>
           <span className="sr-only" aria-live="polite">{message}</span>
           <button type="button" popoverTarget="run-details" title={message} className={attention ? "needs-review" : undefined}>
-            {attention ? "Review" : running ? "Progress" : outcome ? "Results" : hosted ? "Run details" : "Details"}
+            {attention ? "Review" : running ? "Progress" : outcome ? "Results" : canRun ? "Run details" : "Details"}
           </button>
         </div>
       </header>
@@ -548,7 +571,7 @@ function StudioEditor({
                   const href = localLink(product[role]);
                   const label = downloadLabels[role];
                   const suffix = role === "archive" ? "" : ` ${label}`;
-                  return href && <span key={role}><a href={href} aria-label={`Download ${product.key}${suffix}`} download>Download {label}</a>{" "}</span>;
+                  return href && <span key={role}><a href={href} aria-label={`Download ${product.key}${suffix}`} download={outcome?.fileNames?.[href] ?? ""}>Download {label}</a>{" "}</span>;
                 })}
               </div>
             ))}

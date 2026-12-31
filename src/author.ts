@@ -18,6 +18,8 @@ export type Presentation = typeof defaults & {
   blend?: string;
   previewAction?: string;
   nodeViewerAction?: string;
+  /** The worker that runs the project's graphs in the page itself, by its address from the page (`page-run.ts`). */
+  runInPage?: string;
 };
 /** `editor` is a built Workflow Editor checkout. The catalog is a module on disk or, when it is generated, its source. */
 export type AuthorConfig = {
@@ -27,12 +29,27 @@ export type AuthorConfig = {
   project?: Partial<Presentation>;
 };
 
+const editorModule = /^@moritzbrantner\/workflow-editor\/(compiler|core|react|persistence|layout)$/;
+const editorPath = (editor: string, module: string) => join(editor, 'dist', module.split('/').pop() + '.js');
+
 /** Bundle a viewer's script for a page that embeds it. */
 export async function bundleViewer(entry: string, what: string): Promise<string> {
   const result = await Bun.build({ entrypoints: [entry], target: 'browser', minify: true });
   const [output] = result.outputs;
   if (!result.success || !output) throw new Error(`Could not build the ${what}: ` + result.logs.join('\n'));
   return (await output.text()).replaceAll('</script', '<\\/script');
+}
+
+/** Bundle a project's page worker, a module script. `modules` are the ones it imports by name, by their path. */
+export async function bundleWorker(entry: string, { editor, runner, modules }: { editor: string; runner: string; modules: Record<string, string> }): Promise<string> {
+  const result = await Bun.build({ entrypoints: [entry], target: 'browser', format: 'esm', minify: true, plugins: [{ name: 'page-worker', setup(build) {
+    build.onResolve({ filter: editorModule }, ({ path }) => ({ path: editorPath(editor, path) }));
+    build.onResolve({ filter: /^@moritzbrantner\/workflow-runner$/ }, () => ({ path: join(runner, 'dist/index.js') }));
+    build.onResolve({ filter: /^[\w-]+$/ }, ({ path }) => modules[path] ? { path: modules[path] } : undefined);
+  } }] });
+  const [output] = result.outputs;
+  if (!result.success || !output) throw new Error('Could not build the page worker: ' + result.logs.join('\n'));
+  return output.text();
 }
 
 // A trusted project supplies its catalog and presentation; workflow data stays untrusted.
@@ -56,8 +73,7 @@ export async function buildAuthor(config: AuthorConfig): Promise<(file: object) 
         path === generatedPath ? { contents: catalogSource, loader: 'ts' } : undefined);
       build.onResolve({ filter: /^procgen:project$/ }, () => ({ path: 'presentation', namespace: 'procgen-project' }));
       build.onLoad({ filter: /.*/, namespace: 'procgen-project' }, () => ({ contents: 'export default ' + JSON.stringify(project), loader: 'js' }));
-      build.onResolve({ filter: /^@moritzbrantner\/workflow-editor\/(core|react|persistence|layout)$/ },
-        ({ path }) => ({ path: join(config.editor, 'dist', path.split('/').pop() + '.js') }));
+      build.onResolve({ filter: editorModule }, ({ path }) => ({ path: editorPath(config.editor, path) }));
       build.onResolve({ filter: /^@moritzbrantner\/ui$/ }, ({ path }) => ({ path: Bun.resolveSync(path, config.editor) }));
       build.onResolve({ filter: /^(react|react-dom)(\/.*)?$/ }, ({ path }) => ({ path: require.resolve(path) }));
     } }],

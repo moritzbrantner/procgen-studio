@@ -6,7 +6,8 @@ import type { ExecutableWorkflow } from '@moritzbrantner/workflow-runner';
 import { expandModules, isModule, modularStock } from './modules.ts';
 import { createBlendExchange } from './blend.ts';
 import { buildAuthor } from '../../src/author.ts';
-import { loadWorkflowModule as load, openProducers, runFailure } from '../../src/producers.ts';
+import { loadWorkflowModule as load, openProducers } from '../../src/producers.ts';
+import { runFailure } from '../../src/workflow-modules.ts';
 import {
   isRecord, messageOf, textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type Project, type RunFile, type RunOptions, type SavedReceipt, type StudioValues,
   type WorkflowDocument, type WorkflowNode, type WorkflowPort,
