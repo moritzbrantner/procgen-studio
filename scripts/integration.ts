@@ -1,5 +1,7 @@
-// Run every real producer integration (test/*.integration.ts) against the revisions in producers.json. The nightly
-// systemd timer calls this with --report. See README.md, "Run the real integrations every night".
+// Run every real producer integration (test/*.integration.ts) against the revisions in producers.json. Each is a
+// `bun test` file that needs no arguments. A check of a kit or library that someone built is a test/*.check.ts script
+// and is run by hand with its paths. The nightly systemd timer calls this with --report. See README.md, "Run the real
+// integrations every night".
 //
 //   bun run integration [--report] [NAME ...]     NAME is a test file without .integration.ts, e.g. bake
 //
@@ -29,6 +31,10 @@ const overrides = [
   'WORKFLOW_RUNNER_TEST_DIR',
   'WORLDGEN_TEST_DIR',
 ];
+
+/** The integrations by name. The run starts each with `bun test` and nothing else, so each has to be such a test file. */
+export const integrationNames = async () =>
+  (await readdir(join(root, 'test'))).filter((file) => file.endsWith(suffix)).map((file) => basename(file, suffix)).sort();
 
 type Case = { name: string; status: 'pass' | 'fail' | 'skip'; message: string };
 type Failure = { name: string; problems: string[]; log: string };
@@ -152,7 +158,7 @@ async function report(body: string) {
 
 async function main() {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { report: { type: 'boolean' } } });
-  const all = (await readdir(join(root, 'test'))).filter((file) => file.endsWith(suffix)).map((file) => basename(file, suffix)).sort();
+  const all = await integrationNames();
   const unknown = [...positionals, ...Object.keys(skippedByChoice)].filter((name) => !all.includes(name));
   if (unknown.length) throw new Error(`No such integration: ${unknown.join(', ')}. Choose from ${all.join(', ')}`);
   const names = positionals.length ? positionals : all.filter((name) => !Object.hasOwn(skippedByChoice, name));

@@ -104,7 +104,7 @@ Open the generated `families.json` in the Geometry editor. Select an assembly an
 
 ```sh
 STOCK_LINKS=/path/to/families.json heavy --gpu bun projects/geometry/steampunk/build.ts /path/to/output
-heavy --gpu bun test/stock-build.integration.ts
+heavy --gpu bun test ./test/stock-build.integration.ts
 heavy --gpu bun test/stock-families.browser.ts
 ```
 
@@ -187,7 +187,7 @@ Pack the Workshop with the usual kit. **Gear drive** and **Hinged door** appear 
 
 ```sh
 bun test test/stock-mechanisms.test.ts
-bun test/stock-mechanisms.integration.ts /work/kit
+bun test/stock-mechanisms.check.ts /work/kit
 heavy --gpu bun test/stock-mechanisms.browser.ts /work/Workshop.html
 ```
 
@@ -199,11 +199,11 @@ For a Workshop with habitats, fetch the wind shader with `bun run producers rend
 heavy --gpu "$ASSET_TOOLING_BLENDER" -b --factory-startup --disable-autoexec --python-exit-code 1 \
   --python scripts/stock-runtime.py -- /work/models /work/motion
 STOCK_RUNTIME=/work/motion bun projects/geometry/stock-workshop.ts /work/kit projects/geometry/steampunk/canal.json /work/Workshop.html
-bun test/stock-resources.integration.ts /work/Workshop.html /work/motion
+bun test/stock-resources.check.ts /work/Workshop.html /work/motion
 heavy --gpu bun test/stock-motion.browser.ts /work/Workshop.html
 ```
 
-The packer stores identical GLB regions once across levels and models. The integration check reconstructs every level, compares all bytes with the original GLB and checks the exported role data, including its event times. Continue using the ordinary GLBs from /work/motion in other engines. Sharing saves package space. Each active model still needs its decoded textures and tracks.
+The packer stores identical GLB regions once across levels and models. The resources check reconstructs every level, compares all bytes with the original GLB and checks the exported role data, including its event times. Continue using the ordinary GLBs from /work/motion in other engines. Sharing saves package space. Each active model still needs its decoded textures and tracks.
 
 The [resident presets](residents.json) and [habitats](../../foliage/habitats.json) exercise both paths. Each resident level bakes the selected body shape and retains the 65 joint skin and the selected motion clips. The detail switch changes clothing. Use the complete node transform on contact empties, including parent scale. Hurt spheres use extras.radius in local metres. The hit guide is a box with local half extents of one. Its node scale carries the blade dimensions. These are sensor guides. Damage and active frames remain game decisions.
 
@@ -244,7 +244,7 @@ bun .producers/asset-tooling/scripts/stock-walk.ts /work/kit /work/seed-92/layou
 
 Enable **Fitted movement** to compare the baseline on the left with travel-driven movement on the right, or turn off split view for just the fitted side. Each supported walk advances by accepted distance divided by the fitted stride. Steering eases into a turn. Use a fixed facing for lateral or backward steps. Increasing speed past twice the fitted walk speed selects a run where available. **Land** uses the actual landing clip when present. The watch has keyed guard entry and exit. It takes 300 ms to reach the guard pose even with a shorter requested fade.
 
-Try stopping 80 ms after the guard input. The blade should slow from the partial entry and return to idle. Only a completed entry needs the keyed exit. Run `bun test/stock-guard.integration.ts "$STOCK_RUNTIME"` to compare cuts, three fades and the fitted transition across a full cycle of walk phases. The check uses the sword and body guides on the exported resident.
+Try stopping 80 ms after the guard input. The blade should slow from the partial entry and return to idle. Only a completed entry needs the keyed exit. Run `bun test/stock-guard.check.ts "$STOCK_RUNTIME"` to compare cuts, three fades and the fitted transition across a full cycle of walk phases. The check uses the sword and body guides on the exported resident.
 
 On the grid choose Level, Slope, Steps, Ledge or Moving deck. These are inspection surfaces. Lift, a missing or split surface and unreachable targets release support. The label shows active contacts. Export a take for the release reasons, unmarked frame count and peak drift within each uninterrupted lock. The step test has deliberately discontinuous surfaces. Trials that lose support can have fewer marked frames, so always read coverage with drift. Raw action inspection remains available for checking the original walk. The Studio solver currently corrects marked forward walk spans only.
 
@@ -264,7 +264,7 @@ In [residents.json](residents.json), add overlay roots under the action name or 
 Run the real pose check with the exported runtime directory and the stock kit directory, then check the packed Workshop in Chromium.
 
 ```sh
-bun test/stock-contact.integration.ts /work/runtime /work/kit
+bun test/stock-contact.check.ts /work/runtime /work/kit
 heavy --gpu bun test/stock-support.browser.ts /work/Workshop.html
 ```
 
@@ -278,7 +278,7 @@ Choose **Surface and mesh techniques** in the Geometry palette. To include three
 geo=projects/geometry/steampunk
 heavy --gpu bun "$geo/library.ts" /tmp/linked --techniques
 STOCK_LINKS=/tmp/linked/families.json heavy --gpu bun "$geo/build.ts" /tmp/treated service-panel copper-sleeve reed-blade
-heavy --gpu bun test/stock-techniques.integration.ts
+heavy --gpu bun test ./test/stock-techniques.integration.ts
 heavy --gpu bun test/stock-families.browser.ts
 ```
 
@@ -301,7 +301,7 @@ For another resident using the same fitted head, list the desired subset of
 to skip them. Rebuild the library, inspect the shape keys on the face, export
 and repack. The lid fit uses the common eye mesh and the original heavy lid
 sculpt. Check closure on each new head. Run `bun test/stock-support.browser.ts
-/work/Workshop.html` and `bun test/stock-contact.integration.ts /work/motion
+/work/Workshop.html` and `bun test/stock-contact.check.ts /work/motion
 /work/kit` to check the face and both sides of the tool transfer.
 
 ### Check fitted travel
@@ -324,7 +324,7 @@ source pace the author estimates pace from the low forefoot samples.
 Missing markers leave the source animation alone. Landing is a separate
 action and requires Jump_Land. There is no dedicated sideways sprint.
 
-Run `bun test/stock-travel.integration.ts /work/motion` on both stock
+Run `bun test/stock-travel.check.ts /work/motion` on both stock
 exports to check direction, acquired support, the rotating deck and an
 11 metre position change. Run `bun test/stock-travel.browser.ts /work/Workshop.html`
 to include the rendered slope, steps, ledge and guard transition.
@@ -354,7 +354,7 @@ hinge in mechanisms.json and author its handle on the moving leaf. The
 separate Hinged door inspection checks the sweep. The contact inspection
 keeps it closed. Neither grants passage.
 
-Run `bun test/stock-chair.integration.ts /work/motion /work/kit` and
-`bun test/stock-contact.integration.ts /work/motion /work/kit` after
+Run `bun test/stock-chair.check.ts /work/motion /work/kit` and
+`bun test/stock-contact.check.ts /work/motion /work/kit` after
 re-exporting. The checks include all garment levels, moving supports,
 interruptions, both hinge sides and the return to the original socket.
