@@ -23,8 +23,8 @@
         ]
       },
       {
-        "id": "tree-leaves",
-        "kind": "studio.tree-leaves",
+        "id": "leaves",
+        "kind": "studio.leaves",
         "label": "Tree leaves",
         "x": 45,
         "y": 157,
@@ -110,8 +110,8 @@
         "targetPortId": "pieces"
       },
       {
-        "id": "tree-leaves-review",
-        "sourceNodeId": "tree-leaves",
+        "id": "leaves-review",
+        "sourceNodeId": "leaves",
         "sourcePortId": "piece",
         "targetNodeId": "review",
         "targetPortId": "pieces"

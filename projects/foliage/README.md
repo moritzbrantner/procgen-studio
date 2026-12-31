@@ -3,8 +3,9 @@
 The [woodland graph](../geometry/woodland.workflow.json) feeds the same
 12 m terrain to two Scatter on Surface nodes. Our own Tree group supplies the
 upright canopy as wood and leaves: **Tree trunks** scatters the wood, and
-**Tree crowns** (Instance on Points) puts the leaves on the same points, so
-changing the trunks' seed moves whole trees. Our own Plant group supplies the
+**Dress Leaves** puts sprigs of hornbeam on the leaves' plain cards, and
+**Tree crowns** (Instance on Points) puts them on the same points, so
+changing the trunks' seed moves whole trees. For oak set **Leaf** to 1. Our own Plant group supplies the
 smaller plants that follow the surface normal. Change one scatter seed to
 redistribute that layer independently. Open each node's output in the Geometry
 inspector. Trunks, crowns and plants are separate instance sets.

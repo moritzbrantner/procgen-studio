@@ -804,6 +804,114 @@
         "y": 1130
       },
       {
+        "id": "leaves",
+        "kind": "geometry-nodes.group.dress-leaves",
+        "label": "Dress Leaves",
+        "x": 520,
+        "y": 430,
+        "inputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A plant's loose leaves with their UVs: Tree's Leaves, or Ivy Leaves with Cards."
+          },
+          {
+            "id": "leaf",
+            "label": "Leaf",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "0 is a sprig of hornbeam, 1 a sprig of oak, 2 a leaf of ivy."
+          },
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Which of the four pictures each card gets."
+          },
+          {
+            "id": "fit_cards",
+            "label": "Fit Cards",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Make every card as wide for its length as its picture is. Without it a leaf is squeezed into the card it gets."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The leaves with their pictures."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "f797115e8e4096c82189076b8e22fcef11ba50e837cfc9e3673404583690064e",
+            "digest": "1063eadce14dd6cdd805db6069e53e73d88db648d0813722a21d079722325d99"
+          },
+          "leaf": 0,
+          "seed": 0,
+          "fit_cards": true
+        }
+      },
+      {
         "id": "grove",
         "kind": "geometry-nodes.group.scatter-on-surface",
         "label": "Tree trunks",
@@ -1340,9 +1448,16 @@
         "targetPortId": "points"
       },
       {
-        "id": "tree-leaves-crowns-instance",
+        "id": "tree-leaves-leaves-mesh",
         "sourceNodeId": "tree",
         "sourcePortId": "leaves",
+        "targetNodeId": "leaves",
+        "targetPortId": "mesh"
+      },
+      {
+        "id": "leaves-mesh-crowns-instance",
+        "sourceNodeId": "leaves",
+        "sourcePortId": "mesh",
         "targetNodeId": "crowns",
         "targetPortId": "instance"
       }
