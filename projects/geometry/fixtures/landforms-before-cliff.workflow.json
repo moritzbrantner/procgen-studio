@@ -1,0 +1,347 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-12T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "infinigen-cliff",
+        "kind": "geometry-nodes.group.infinigen-cliff",
+        "label": "Infinigen Cliff",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
+            "digest": "5c6394655f017944392c09cad92f2fa1c825ed0ef1100c95c0068e45ae7d9866"
+          },
+          "seed": 42,
+          "width": 30,
+          "height": 8,
+          "resolution": 64
+        },
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Variation within the selected generator."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Horizontal extent in metres."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Vertical extent in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Samples per axis."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Grounded mesh in metres."
+          }
+        ],
+        "x": 60,
+        "y": 60
+      },
+      {
+        "id": "terrain",
+        "kind": "geometry-nodes.group.terrain",
+        "label": "Terrain",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "464e8177f6c0683c384bb8d755ae13251738e77d19ab55501f779661d45c1a88",
+            "digest": "6bbf4d548f9e9d6d39f5f0ece006efcdac6080a255e9e93dc910c2d0ccc98fa9"
+          },
+          "seed": 42,
+          "width": 30,
+          "depth": 30,
+          "height": 8,
+          "detail": 0.25,
+          "features": 2,
+          "contrast": 0.36,
+          "roughness": 0.5,
+          "edge_falloff": 4,
+          "plateau": 1,
+          "octaves": 8
+        },
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Which relief: every hill and hollow."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along X."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the lowest to the highest point."
+          },
+          {
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the sheet's points. At most 1025 points lie along a side."
+          },
+          {
+            "id": "features",
+            "label": "Features",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How many broad hills or hollows fit across the shorter side."
+          },
+          {
+            "id": "contrast",
+            "label": "Contrast",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the broad heights vary, as a share of their mean."
+          },
+          {
+            "id": "roughness",
+            "label": "Roughness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How strong each finer octave is, as a share of the one before."
+          },
+          {
+            "id": "edge_falloff",
+            "label": "Edge Falloff",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How the border runs out to level ground: 2 leaves a round foot, higher values fill the corners, 0 leaves the edges open."
+          },
+          {
+            "id": "plateau",
+            "label": "Plateau",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "The share of the relief's height above which it is cut flat. 1 cuts nothing."
+          },
+          {
+            "id": "octaves",
+            "label": "Octaves",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Layers of noise, each twice as fine as the one before."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The relief as an open sheet, centred on its footprint with its lowest point at 0."
+          }
+        ],
+        "x": 410,
+        "y": 60
+      },
+      {
+        "id": "infinigen-river",
+        "kind": "geometry-nodes.group.infinigen-river",
+        "label": "Infinigen River",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
+            "digest": "309a2a0b8326fd22528643b3e8fef74187eb076465dd9fe987e370019e68af26"
+          },
+          "seed": 42,
+          "width": 30,
+          "height": 8,
+          "resolution": 64
+        },
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Variation within the selected generator."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Horizontal extent in metres."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Vertical extent in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Samples per axis."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Grounded mesh in metres."
+          }
+        ],
+        "x": 760,
+        "y": 60
+      }
+    ],
+    "edges": []
+  },
+  "documentId": "landforms",
+  "documentName": "landforms"
+}

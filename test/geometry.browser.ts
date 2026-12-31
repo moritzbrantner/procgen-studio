@@ -266,6 +266,7 @@ try {
   const radius = page.getByRole('spinbutton', { name: /^Radius/ });
   assert.equal(await radius.inputValue(), '0.25');
   const tubeNode = page.locator('[data-slot=workflow-builder-node][data-node-id=tube]');
+  // nodeSize in projects/geometry/place.ts computes this box and Spiral's height above: change them together.
   assert.equal((await tubeNode.boundingBox())!.width, 264);
   assert.equal((await tubeNode.boundingBox())!.height, 152);
   const headers = await page.locator('[data-slot=workflow-node-header]').evaluateAll(items =>

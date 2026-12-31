@@ -1,0 +1,417 @@
+{
+  "format": "@moritzbrantner/workflow-editor/document",
+  "version": 1,
+  "exportedAt": "2026-12-12T00:00:00.000Z",
+  "document": {
+    "nodes": [
+      {
+        "id": "terrain",
+        "kind": "geometry-nodes.group.infinigen-cliff",
+        "label": "Infinigen Cliff",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "7bbe6f062ec07478924b21b997764f24dc3f1b46bbb045f7de74fce805518012",
+            "digest": "5c6394655f017944392c09cad92f2fa1c825ed0ef1100c95c0068e45ae7d9866"
+          },
+          "seed": 42,
+          "width": 36,
+          "height": 15,
+          "resolution": 112
+        },
+        "x": 50,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Variation within the selected generator."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Horizontal extent in metres."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Vertical extent in metres."
+          },
+          {
+            "id": "resolution",
+            "label": "Resolution",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Samples per axis."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Grounded mesh in metres."
+          }
+        ]
+      },
+      {
+        "id": "boulder",
+        "kind": "geometry-nodes.group.boulder",
+        "label": "Boulder",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "62539aa441ae8824cb955d392d040a769c1d6dcf763596872c269e6af61d4887",
+            "digest": "74e080088a177ea33d41b7f8162a8e5d7a25e349790ed6666849c70083fda878"
+          },
+          "seed": 22,
+          "width": 2.6,
+          "depth": 1.95,
+          "height": 1.75,
+          "bowls": 1,
+          "roughness": 1,
+          "detail": 0.19
+        },
+        "x": 50,
+        "y": 305,
+        "inputs": [
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Which boulder."
+          },
+          {
+            "id": "width",
+            "label": "Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along X."
+          },
+          {
+            "id": "depth",
+            "label": "Depth",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres along Y."
+          },
+          {
+            "id": "height",
+            "label": "Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from the ground to the top."
+          },
+          {
+            "id": "bowls",
+            "label": "Bowls",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How deep the bowls are cut. 0 leaves a ball."
+          },
+          {
+            "id": "roughness",
+            "label": "Roughness",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far the ridges break up and the layers stand out. 0 leaves smooth bowls."
+          },
+          {
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between points, at least a 500th of the longest side."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The boulder, closed, standing on the ground at its footprint's centre."
+          }
+        ]
+      },
+      {
+        "id": "rock-field",
+        "kind": "geometry-nodes.group.rock-field",
+        "label": "Rock Field",
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "7bbe6f062ec07478924b21b997764f24dc3f1b46bbb045f7de74fce805518012",
+            "digest": "6a14d97496721f5a64d96cb704f1517983431fb684eeb2190d4438848861e8fe"
+          },
+          "seed": 104,
+          "spacing": 1.85,
+          "density": 0.18,
+          "scale": 1.05,
+          "burial": 0.42,
+          "cliff_angle": 41,
+          "bed_height": 1.1
+        },
+        "x": 415,
+        "y": 45,
+        "inputs": [
+          {
+            "id": "terrain",
+            "label": "Terrain",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "Upward-facing terrain in metres."
+          },
+          {
+            "id": "rock",
+            "label": "Rock",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "A solid stone in metres."
+          },
+          {
+            "id": "seed",
+            "label": "Seed",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Scatter, scale, rotation and weathering."
+          },
+          {
+            "id": "spacing",
+            "label": "Spacing",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Minimum distance between stone centres in metres."
+          },
+          {
+            "id": "density",
+            "label": "Density",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Maximum candidates per square metre. Zero leaves just the relief."
+          },
+          {
+            "id": "scale",
+            "label": "Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Largest stone as a multiple of the input rock."
+          },
+          {
+            "id": "burial",
+            "label": "Burial",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Fraction of stone height below its surface anchor."
+          },
+          {
+            "id": "cliff_angle",
+            "label": "Cliff Angle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Slope in degrees where exposed stone replaces soil."
+          },
+          {
+            "id": "bed_height",
+            "label": "Bed Height",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres per layer of exposed rock."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Terrain and embedded stones in one local frame."
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "feed-terrain",
+        "sourceNodeId": "terrain",
+        "sourcePortId": "mesh",
+        "targetNodeId": "rock-field",
+        "targetPortId": "terrain"
+      },
+      {
+        "id": "feed-rock",
+        "sourceNodeId": "boulder",
+        "sourcePortId": "mesh",
+        "targetNodeId": "rock-field",
+        "targetPortId": "rock"
+      }
+    ]
+  },
+  "documentId": "limestone-cliffs",
+  "documentName": "limestone-cliffs"
+}
