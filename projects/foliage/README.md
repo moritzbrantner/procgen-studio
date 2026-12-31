@@ -78,7 +78,7 @@ trees="$PWD/.producers/asset-tooling/.artifacts/trees"
   cd .producers/asset-tooling
   bun scripts/fetch-world-sources.ts --mtree-only
   ASSET_TOOLING_BLENDER="$PWD/scripts/blender-heavy.sh" \
-    bun scripts/build-greyhaven-trees.ts --mtree --out "$trees"
+    bun scripts/build-greyhaven-trees.ts --out "$trees"
 )
 review=$(bun src/cli.ts bake --project projects/foliage/project.ts \
   --workflow projects/foliage/trees.workflow.json --kits "$trees" --kit bundle \
@@ -100,8 +100,9 @@ and impostor combine the crown and wood. Use **Collision** to inspect the
 producer’s convex hull. Run the browser check below on `"$review"` to save
 the workflow, views, branches, levels, wireframes and collision screenshots.
 
-For a new variant, preserve `--mtree` when adding `--recipe path.json` to
-the producer command. Adjust the recipe's growth and twig profile there.
+For a new variant, add `--recipe path.json` to the producer command. The
+build grows every tree with MTree, a recipe of your own included, and has
+no flag for it. Adjust the recipe's growth and twig profile there.
 Connect the resulting kit key to the same inspection node, save the graph,
 and test a broad and a narrow crown. Keep mesh validation in the producer.
 
