@@ -38,3 +38,7 @@ if (document.querySelector('canvas, #viewport')) {
 }
 
 document.querySelector('#ps-show-editor')?.addEventListener('click', () => document.body.classList.add('ps-show-editor'));
+
+// The editor places its panels from the top of the window, so it has to know how much of that the bar takes.
+const bar = document.querySelector<HTMLElement>('.ps-workflow .ps-bar');
+if (bar) new ResizeObserver(() => document.body.style.setProperty('--page-bar', bar.offsetHeight + 'px')).observe(bar);

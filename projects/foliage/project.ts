@@ -3,7 +3,8 @@ import { join, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import type { ExecutableWorkflow } from '@moritzbrantner/workflow-runner';
 import { buildAuthor } from '../../src/author.ts';
-import { loadWorkflowModule as load, openProducers, runFailure } from '../../src/producers.ts';
+import { loadWorkflowModule as load, openProducers } from '../../src/producers.ts';
+import { runFailure } from '../../src/workflow-modules.ts';
 import {
   textFlag, type CompiledWorkflow, type CompletedRun, type Notify, type DirectProject, type ProjectTemplate, type RunOptions, type StudioValues,
 } from '../../src/project.ts';

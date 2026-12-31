@@ -1,16 +1,18 @@
 // The page of one Worldgen run: the minimap, the heightfield and the routes over the minimap, on the same grid. The images
 // and routes.json stay the producer's files beside the page; only the route lines are drawn into it.
-import { countPosesOnMap, type World } from './producer.ts';
+import { outputs } from './catalog.ts';
+import { countPosesOnMap, type World } from './world.ts';
 
 const escape = (value: unknown) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 const line = (points: (readonly [x: number, z: number])[]) => points.map(([x, z]) => `${x.toFixed(1)},${z.toFixed(1)}`).join(' ');
 const metres = (value: number) => value.toFixed(1) + ' m';
 
-export function buildPlanViewer({ manifest, routes }: World): string {
+/** `linkTo` gives the address of one of the run's files. They lie beside the page, unless the run lives in a browser. */
+export function buildPlanViewer({ manifest, routes }: World, linkTo = (path: string) => path): string {
   const { request, grid, worldgen, files: { heightfield } } = manifest;
   const { settlements, ways, riverRoute } = routes;
   const { min, max } = grid.bounds, across = max[0] - min[0], down = max[1] - min[1];
-  const map = (label: string, content = '') => `<div class="map" data-map><img src="${label === 'heightfield' ? 'heightfield' : 'minimap'}.png" width="${grid.width}" height="${grid.height}" alt="${escape(`The ${label} of ${request.seed}`)}">${content}<i hidden></i></div>`;
+  const map = (label: string, content = '') => `<div class="map" data-map><img src="${linkTo(label === 'heightfield' ? 'heightfield.png' : 'minimap.png')}" width="${grid.width}" height="${grid.height}" alt="${escape(`The ${label} of ${request.seed}`)}">${content}<i hidden></i></div>`;
   const flight = riverRoute.poses.map(({ position: [x, , z] }) => [x, z] as const);
   const onMap = countPosesOnMap(routes, grid.bounds);
   const stillAt = (frame: number) => {
@@ -51,7 +53,7 @@ main{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding
 dl{margin:0 1rem 1rem;padding:1rem;background:#fff;border:1px solid #d5dad5;border-radius:.35rem;display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr);gap:.35rem .9rem}dt{font-weight:600}dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:900px){main{grid-template-columns:1fr}dl{grid-template-columns:auto minmax(0,1fr)}}[data-embedded] header,[data-embedded] dl{display:none}[data-embedded] main{padding:.5rem;gap:.5rem;grid-template-columns:repeat(3,minmax(0,1fr))}
 </style></head><body><header><h1>${escape(request.seed)}</h1><p id="position" aria-live="off">Point at a map to find the same place on the others.</p>
-<a href="minimap.png" download>Minimap</a><a href="heightfield.png" download>Heightfield</a><a href="routes.json" download>Routes</a></header>
+${outputs.map(({ label, path }) => `<a href="${linkTo(path)}" download="${path}">${label}</a>`).join('')}</header>
 <main><figure id="minimap"><figcaption>Minimap</figcaption>${map('minimap')}</figure>
 <figure id="heightfield"><figcaption>Heightfield</figcaption>${map('heightfield')}<div class="key"><span>${metres(heightfield.minMetres)}</span><span class="ramp"></span><span>${metres(heightfield.maxMetres)}</span></div></figure>
 <figure id="routes"><figcaption>Routes</figcaption>${map('routes', overlay)}<div class="key"><span><b style="background:#d9480f"></b>Road</span><span><b style="background:#8a2f0b"></b>Street or lane</span><span><b style="background:#e6a700"></b>Settlement</span><span><b style="background:#0b5cad"></b>River flight and stills</span></div></figure></main>

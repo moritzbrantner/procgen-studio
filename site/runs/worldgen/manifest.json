@@ -1,21 +1,21 @@
 {
   "files": {
     "heightfield": {
-      "byteLength": 1073813,
+      "byteLength": 1073812,
       "maxMetres": 36.92543029785156,
       "minMetres": -14.459077835083008,
       "path": "heightfield.png",
-      "sha256": "f7a08b8ade96c825ae7554d679004d32ba6ba17b337b76cc580d9837cfe828ec"
+      "sha256": "f819b6f768250215bef28232aef548a358e9f31f4fa6fd43113535e0e5b34ee1"
     },
     "minimap": {
-      "byteLength": 976061,
+      "byteLength": 993953,
       "path": "minimap.png",
-      "sha256": "79c1d94a6b05c8dccdbbeb7389394a9c50048da7e4363a42468aad7160783f79"
+      "sha256": "3203fcac9ae00f1219e963d0d381bbc62899c7cf477036cfc25ba620e4a5172f"
     },
     "routes": {
-      "byteLength": 215201,
+      "byteLength": 215245,
       "path": "routes.json",
-      "sha256": "377cbd8732640219397e02636be750bac2fe71a4f8d50999e5dc309ef5cd1711"
+      "sha256": "f805a92408a62156e9abd94298efff6d744c41501a78946b718bbef6aca47780"
     }
   },
   "grid": {
@@ -71,6 +71,6 @@
   "version": 1,
   "worldgen": {
     "artifactRevision": 3,
-    "commit": "cfff2ddece1f5a47a4453b72fbca1da8972da18b"
+    "commit": "23ddb6ab0699ef95158561a65a8577bf13dd64dc"
   }
 }

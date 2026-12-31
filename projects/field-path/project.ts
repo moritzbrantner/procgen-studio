@@ -4,7 +4,8 @@ import { isDeepStrictEqual } from 'node:util';
 import type { ExecutableWorkflow } from '@moritzbrantner/workflow-runner';
 import { createHash } from 'node:crypto';
 import { buildAuthor } from '../../src/author.ts';
-import { loadWorkflowModule as load, openProducers, runFailure } from '../../src/producers.ts';
+import { loadWorkflowModule as load, openProducers } from '../../src/producers.ts';
+import { runFailure } from '../../src/workflow-modules.ts';
 import {
   textFlag, type CompiledWorkflow, type CompletedRun, type Metrics, type Notify, type DirectProject, type RunOptions, type SavedReceipt, type StudioValues,
   type WorkflowNode,

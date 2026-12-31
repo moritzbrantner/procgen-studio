@@ -47,7 +47,27 @@ try {
   await button('Save workflow').click();
   const saved = await Bun.file(await (await download).path()).json();
   assert.equal(saved.document.nodes.find((node: { id: string }) => node.id === 'seed').data.seed, 'river bend');
-  assert.equal(await button('Run workflow').count(), 0);
+  // The page runs the changed graph itself, and cancels a run that is under way.
+  await button('Run workflow').click();
+  await button('Cancel run').click();
+  await page.getByText('Workflow cancelled.').first().waitFor();
+  await button('Run workflow').click();
+  await shot('world-running');
+  const inspect = link('Inspect world');
+  await inspect.waitFor({ timeout: 180_000 });
+  await shot('world-run');
+  const opened = page.waitForEvent('popup');
+  await inspect.click();
+  const viewer = await opened;
+  await viewer.getByRole('heading', { name: 'river bend' }).waitFor();
+  assert(await viewer.evaluate(async () => Promise.all(Array.from(document.images, async image => { await image.decode(); return image.naturalWidth; }))
+    .then(widths => widths.every(width => width === 832))));
+  assert(await viewer.locator('polyline.way').count() > 0);
+  await viewer.screenshot({ path: resolve(root, '../../artifacts/screenshots/world-run-viewer.png'), fullPage: true });
+  const map = viewer.waitForEvent('download');
+  await viewer.getByRole('link', { name: 'Minimap' }).click();
+  assert.equal((await map).suggestedFilename(), 'minimap.png');
+  await viewer.close();
   await link('Explore maps').click();
   await link('← Procgen Studio').click();
   await link('Inspect tiles').click();
