@@ -5,21 +5,41 @@
   "document": {
     "nodes": [
       {
-        "id": "mtree",
-        "kind": "geometry-nodes.group.mtree",
-        "label": "MTree",
+        "id": "tree",
+        "kind": "geometry-nodes.group.tree",
+        "label": "Tree",
         "data": {
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
-            "digest": "62a74bbdc09ff75ddc1c67cbfdc77f4553e062470e91e34ea9f4af4be3f9f1b2"
+            "sha256": "f797115e8e4096c82189076b8e22fcef11ba50e837cfc9e3673404583690064e",
+            "digest": "8a400a9cac7b521899f6a79791f7e6e32171d13ae544d34150e14aed4c79804b"
           },
           "seed": 37,
+          "levels": 2,
           "height": 6,
-          "spread": 3.8,
+          "trunk_radius": 0.186,
+          "taper": 1,
+          "base": 0.29,
           "density": 3.4,
-          "leaves": 7
+          "branch_length": 3.8,
+          "twig_density": 1.45,
+          "twig_length": 0.34,
+          "angle": 45,
+          "upward_pull": 0.08,
+          "bend": 0.24,
+          "forks": 0.22,
+          "breaks": 0.01,
+          "detail": 0.33333334,
+          "foliage_density": 5,
+          "foliage_radius": 0.012,
+          "joints": 1,
+          "leaf_size": 0.31428936,
+          "leaf_width": 0.31504115,
+          "leaf_tilt": 68.75,
+          "leaf_turn": 180,
+          "sides": 16,
+          "leaves_per_point": 7
         },
         "inputs": [
           {
@@ -30,7 +50,17 @@
             },
             "badge": "integer",
             "optional": true,
-            "description": "Variation within the selected generator."
+            "description": "Which tree: how its limbs bend, turn, fork and break."
+          },
+          {
+            "id": "levels",
+            "label": "Levels",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Branching levels: 0 is a bare trunk, 1 adds branches, 2 twigs on them, and so on."
           },
           {
             "id": "height",
@@ -40,17 +70,37 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Trunk length in metres."
+            "description": "Metres of trunk. The upper branches reach higher."
           },
           {
-            "id": "spread",
-            "label": "Spread",
+            "id": "trunk_radius",
+            "label": "Trunk Radius",
             "type": {
               "kind": "number"
             },
             "badge": "float",
             "optional": true,
-            "description": "Primary branch length in metres."
+            "description": "Metres, at the ground."
+          },
+          {
+            "id": "taper",
+            "label": "Taper",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far limbs narrow towards their tips: 1 as grown wood does, 0 not at all."
+          },
+          {
+            "id": "base",
+            "label": "Base",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Where along the trunk the first branch grows, as a share of its height."
           },
           {
             "id": "density",
@@ -60,17 +110,187 @@
             },
             "badge": "float",
             "optional": true,
-            "description": "Branches per metre."
+            "description": "Branches per metre of trunk."
           },
           {
-            "id": "leaves",
-            "label": "Leaves",
+            "id": "branch_length",
+            "label": "Branch Length",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres."
+          },
+          {
+            "id": "twig_density",
+            "label": "Twig Density",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Twigs per metre of branch."
+          },
+          {
+            "id": "twig_length",
+            "label": "Twig Length",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "As a share of the limb they grow on."
+          },
+          {
+            "id": "angle",
+            "label": "Angle",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees between a limb and the one it grows from."
+          },
+          {
+            "id": "upward_pull",
+            "label": "Upward Pull",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a limb turns upwards per metre. Below 0 it hangs."
+          },
+          {
+            "id": "bend",
+            "label": "Bend",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a limb wanders per metre. 0 grows straight limbs."
+          },
+          {
+            "id": "forks",
+            "label": "Forks",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How often a branch forks, per metre. A twig forks about a third as often."
+          },
+          {
+            "id": "breaks",
+            "label": "Breaks",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How often a limb is broken off, per metre."
+          },
+          {
+            "id": "detail",
+            "label": "Detail",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres between the rings of a branch. A trunk has more the thinner it is."
+          },
+          {
+            "id": "foliage_density",
+            "label": "Foliage Density",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Points for leaves per metre of limb."
+          },
+          {
+            "id": "foliage_radius",
+            "label": "Foliage Radius",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres. A limb of any level has points for leaves where it is thinner than this. The last level's limbs have them all along."
+          },
+          {
+            "id": "joints",
+            "label": "Joints",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How far a limb grows out of the one it sits on. Above 0 the limbs are one surface, stitched and smoothed as Modular Tree does, in full at 1. 0 leaves one plain tube per limb."
+          },
+          {
+            "id": "leaf_size",
+            "label": "Leaf Size",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Metres from a leaf's stalk to its tip."
+          },
+          {
+            "id": "leaf_width",
+            "label": "Leaf Width",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "How wide a leaf is, as a share of its length."
+          },
+          {
+            "id": "leaf_tilt",
+            "label": "Leaf Tilt",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees a leaf's tip may be raised or lowered from level. 0 lays every leaf flat, facing up."
+          },
+          {
+            "id": "leaf_turn",
+            "label": "Leaf Turn",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Degrees a leaf may be turned from pointing away from its twig, seen from above. 180 points it any way."
+          },
+          {
+            "id": "sides",
+            "label": "Sides",
             "type": {
               "kind": "number"
             },
             "badge": "integer",
             "optional": true,
-            "description": "Leaves per twig ring. Zero produces winter branches."
+            "description": "Sides of the trunk. Branches have fewer."
+          },
+          {
+            "id": "leaves_per_point",
+            "label": "Leaves per Point",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "integer",
+            "optional": true,
+            "description": "Leaf cards on each point of Foliage, each turned on from the one before. 0 makes none."
           }
         ],
         "outputs": [
@@ -95,7 +315,53 @@
               }
             },
             "badge": "geometry · mesh",
-            "description": "Grounded mesh in metres."
+            "description": "The wood, standing at the origin: one surface where limbs are joined, a closed tube for every other limb. One material slot, Bark, and the UV map UVMap: U goes once round a limb, V along it, as long as the limb is thick round. Point attribute: level, 0 for the trunk."
+          },
+          {
+            "id": "foliage",
+            "label": "Foliage",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "points"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "description": "Points on the bark of the last level's limbs and of every limb thinner than Foliage Radius, from each limb's foot on. surface_normal is where a leaf points, direction where the limb goes, radius the limb's. away is which way the parent's bark looks at a limb's foot, and zero at every other point."
+          },
+          {
+            "id": "leaves",
+            "label": "Leaves",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "Leaf cards on the points of Foliage: flat, of two triangles each, with their stalks on the points. One material slot, Leaf, and the UV map UVMap: U goes across a leaf, V from its stalk to its tip."
           }
         ],
         "x": 35,
@@ -262,7 +528,7 @@
           }
         ],
         "x": 35,
-        "y": 345
+        "y": 850
       },
       {
         "id": "plant",
@@ -535,12 +801,12 @@
           }
         ],
         "x": 35,
-        "y": 625
+        "y": 1130
       },
       {
         "id": "grove",
         "kind": "geometry-nodes.group.scatter-on-surface",
-        "label": "Tree canopy",
+        "label": "Tree trunks",
         "x": 520,
         "y": 90,
         "inputs": [
@@ -713,11 +979,160 @@
         }
       },
       {
+        "id": "crowns",
+        "kind": "geometry-nodes.group.instance-on-points",
+        "label": "Tree crowns",
+        "x": 1005,
+        "y": 90,
+        "inputs": [
+          {
+            "id": "points",
+            "label": "Points",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "points"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · points",
+            "optional": true,
+            "description": "The point cloud whose points receive an instance each."
+          },
+          {
+            "id": "instance",
+            "label": "Instance",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "union",
+                    "types": [
+                      {
+                        "kind": "literal",
+                        "value": "mesh"
+                      },
+                      {
+                        "kind": "literal",
+                        "value": "instances"
+                      }
+                    ]
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "optional": true,
+            "description": "The mesh placed on every point."
+          },
+          {
+            "id": "scale",
+            "label": "Scale",
+            "type": {
+              "kind": "number"
+            },
+            "badge": "float",
+            "optional": true,
+            "description": "Uniform scale of every instance."
+          },
+          {
+            "id": "align_to_normal",
+            "label": "Align to Normal",
+            "type": {
+              "kind": "boolean"
+            },
+            "badge": "boolean",
+            "optional": true,
+            "description": "Rotate each instance so its +Z follows the point's `surface_normal`; points without one stay upright."
+          }
+        ],
+        "outputs": [
+          {
+            "id": "instances",
+            "label": "Instances",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "instances"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · instances",
+            "description": "The Instance on every point (instances)."
+          },
+          {
+            "id": "mesh",
+            "label": "Mesh",
+            "type": {
+              "kind": "object",
+              "properties": {
+                "kind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "geometry"
+                  }
+                },
+                "geometryKind": {
+                  "type": {
+                    "kind": "literal",
+                    "value": "mesh"
+                  }
+                }
+              }
+            },
+            "badge": "geometry · mesh",
+            "description": "The same instances realized into one mesh."
+          }
+        ],
+        "data": {
+          "$library": {
+            "id": "asset-tooling.geometry-nodes",
+            "version": 1,
+            "sha256": "f797115e8e4096c82189076b8e22fcef11ba50e837cfc9e3673404583690064e",
+            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
+          },
+          "scale": 1,
+          "align_to_normal": false
+        }
+      },
+      {
         "id": "scatter",
         "kind": "geometry-nodes.group.scatter-on-surface",
         "label": "Understory",
         "x": 520,
-        "y": 475,
+        "y": 1000,
         "inputs": [
           {
             "id": "surface",
@@ -912,9 +1327,23 @@
       },
       {
         "id": "grove-feed-instance",
-        "sourceNodeId": "mtree",
+        "sourceNodeId": "tree",
         "sourcePortId": "mesh",
         "targetNodeId": "grove",
+        "targetPortId": "instance"
+      },
+      {
+        "id": "grove-points-crowns-points",
+        "sourceNodeId": "grove",
+        "sourcePortId": "points",
+        "targetNodeId": "crowns",
+        "targetPortId": "points"
+      },
+      {
+        "id": "tree-leaves-crowns-instance",
+        "sourceNodeId": "tree",
+        "sourcePortId": "leaves",
+        "targetNodeId": "crowns",
         "targetPortId": "instance"
       }
     ],

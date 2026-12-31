@@ -1,11 +1,13 @@
 # Woodland generation and foliage inspection
 
 The [woodland graph](../geometry/woodland.workflow.json) feeds the same
-12 m terrain to two Scatter on Surface nodes. MTree supplies the upright
-canopy. Our own Plant group supplies the smaller plants that follow the
-surface normal. Change one scatter seed to redistribute that layer independently.
-Open each node's output in the Geometry inspector. The two scatter
-outputs are separate instance sets.
+12 m terrain to two Scatter on Surface nodes. Our own Tree group supplies the
+upright canopy as wood and leaves: **Tree trunks** scatters the wood, and
+**Tree crowns** (Instance on Points) puts the leaves on the same points, so
+changing the trunks' seed moves whole trees. Our own Plant group supplies the
+smaller plants that follow the surface normal. Change one scatter seed to
+redistribute that layer independently. Open each node's output in the Geometry
+inspector. Trunks, crowns and plants are separate instance sets.
 
 This scatter is a preview. Worldgen owns which plants stand where in a
 streamed world, and Asset Tooling owns the tree generators: see
@@ -14,8 +16,8 @@ streamed world, and Asset Tooling owns the tree generators: see
 ## Generate and inspect
 
 Follow the [Geometry prerequisites](../geometry/README.md) for Workflow
-Editor, Workflow Runner, Blender 5.3, the GPU wrapper on shared hosts and
-the outside tools: MTree builds the trees. Run from the Studio checkout.
+Editor, Workflow Runner, Blender 5.3 and the GPU wrapper on shared hosts. The
+graph needs no outside tools. Run from the Studio checkout.
 
 ```sh
 run=$(bun src/cli.ts bake --project projects/geometry/project.ts \
@@ -25,7 +27,8 @@ bun src/cli.ts studio --project projects/foliage/project.ts \
 ```
 
 The second graph opens the source mesh levels that Asset Tooling exported
-in the first run. It does not simplify the instances again. Studio LOD
+in the first run, the tree's wood and leaves as two pieces that switch at the
+same distances. It does not simplify the instances again. Studio LOD
 exports without a physics specification show **Undeclared**.
 
 ## Review a game kit
@@ -61,8 +64,8 @@ Use the [tree workflow](trees.workflow.json) for production oak, beech,
 young oak and beech, sapling, birch and alder. The default [Asset Tooling
 kit](https://github.com/moritzbrantner/asset-tooling/blob/main/docs/greyhaven-trees.md)
 uses MTree connected forks and folded, stem-attached sprays at LOD0 and LOD1.
-The generic woodland scatter example above previews placement. Its raw
-MTree source does not include this production foliage treatment.
+The generic woodland scatter example above previews placement. Its Tree
+does not include this production foliage treatment.
 
 With the producer prerequisites installed and managed Blender on PATH,
 run these commands from Studio. Keep the output directory between builds

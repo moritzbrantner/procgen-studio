@@ -52,7 +52,7 @@ Run `bun run quality` for the [prioritized issues and reproduction guide](docs/d
 
 ## Grow and inspect vegetation
 
-[Generate a woodland and compare foliage](projects/foliage/README.md) with MTree and our own Plant group. Inspect individual mesh levels, wireframes and collision meshes from a bake or from the tree, bush, ivy and moss kits used in Worldgen.
+[Generate a woodland and compare foliage](projects/foliage/README.md) with our own Tree and Plant groups. Inspect individual mesh levels, wireframes and collision meshes from a bake or from the tree, bush, ivy and moss kits used in Worldgen.
 
 ## Author settlement props
 
