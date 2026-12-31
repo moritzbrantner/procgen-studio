@@ -87,7 +87,7 @@ test('a dry run of the merged graph gives the live archive and uploads nothing',
   const archive = await publish(saved);
   expect(archive).toBe(join(out, 'releases', id, 'limestone-rocks/limestone-rocks.kit.tar'));
   expect(Buffer.compare(await readFile(archive), await readFile(join(temp, 'live.tar')))).toBe(0);
-  expect(await readdir(resolve(archive, '..'))).toEqual(['limestone-rocks.kit.tar', 'lineage.json']);
+  expect((await readdir(resolve(archive, '..'))).sort()).toEqual(['limestone-rocks.kit.tar', 'lineage.json']);
   expect(notes).toContain('Release: limestone-rocks of someone/asset-tooling');
   expect(notes).toContain('Consumers: games/one (loads the live release)');
   expect(notes).toContain('No difference: publishing it would change nothing');
