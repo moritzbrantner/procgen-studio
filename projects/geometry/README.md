@@ -219,11 +219,15 @@ ASSET_TOOLING_BLENDER=… bun scripts/replace-node.ts projects/geometry/woodland
   seed=37 height=6 trunk_radius=0.186 density=3.4 branch_length=3.8 twig_density=1.45 twig_length=0.34 leaves_per_point=7 --id tree
 ```
 
-Tree gives its wood and its leaves as two meshes, where MTree gave one. **Tree trunks** (`grove`) scatters the wood, and the new node **Tree crowns** (`crowns`, Instance on Points) puts the leaves on the trunks' Points, so one seed still moves whole trees. **Dress Leaves** (`leaves`) stands between the two and puts a sprig of hornbeam on every card. Set its **Leaf** to 1 for oak. The step gives a card its picture's proportions, so Tree keeps the settings above. Hamlet still grows its tree with MTree.
+Tree gives its wood and its leaves as two meshes, where MTree gave one. **Tree trunks** (`grove`) scatters the wood, and the new node **Tree crowns** (`crowns`, Instance on Points) puts the leaves on the trunks' Points, so one seed still moves whole trees. **Dress Leaves** (`leaves`) stands between the two and puts a sprig of hornbeam on every card. Set its **Leaf** to 1 for oak. The step gives a card its picture's proportions, so Tree keeps the settings above.
 
 ![Woodland with MTree above, with Tree and Dress Leaves below](review/changeover-woodland-tree.jpg)
 
 ![The same trees from near: MTree, Tree's plain cards, Tree with Dress Leaves](review/woodland-leaves.jpg)
+
+Hamlet's tree changed over too, with the settings MTree had there: seed 42, 8 m high, 2 branches to the metre of 3 m, four leaves on each point. **Tree** (`grown`) feeds **Dress Leaves** (`leaves`) with oak, and **Join Plant** (`tree`) puts wood and leaves into one mesh. Hamlet is opened in Worldgen piece by piece, each laid out by itself, so its tree has to be one. What Dress Leaves and Join Plant take lives on in what they make and is no piece of the run's kit. The piece is called `tree` now, where it was `mtree`. It has 12,088 triangles against 17,446.
+
+![Hamlet with MTree above, with Tree, oak leaves and Join Plant below](review/changeover-hamlet-tree.jpg)
 
 Chair replaced the Infinigen chair in Garden the same way, with its seed and scale and under its old ID `infinigen-chair`. **Back** is 1, slats under a rail at any seed, because the tool's chair had slats. Left to the seed (0), seed 42 draws a panel back. The seed still draws the slats themselves: five round ones under a narrow rail, where Infinigen drew two flat ones under a broad rail. Subdivision stays 0 and Rounded on, which is the mesh Infinigen hands over.
 
@@ -333,7 +337,7 @@ Each check has a negative control that it detects: a spiral 1 % wider, a wrong t
 
 ## World assets
 
-Use the setup described above and Blender 5.3 on Linux x86-64. MTree uses Blender's CPython 3.13. No saved workflow needs Infinigen any more. Install [uv](https://docs.astral.sh/uv/) only to add one of the Infinigen generators from the palette: their optional Python 3.11 environment takes about 2.3 GiB here, and `--infinigen` fetches it. Hamlet and Woodland need the other outside tools (French Houses and Modular Tree). The street, the garden, the landforms and the ground cover need only the Geometry Nodes library.
+Use the setup described above and Blender 5.3 on Linux x86-64. The MTree generator, which no saved workflow needs any more, uses Blender's CPython 3.13. Nor does one need Infinigen. Install [uv](https://docs.astral.sh/uv/) only to add one of the Infinigen generators from the palette: their optional Python 3.11 environment takes about 2.3 GiB here, and `--infinigen` fetches it. Hamlet needs one other outside tool, French Houses, for its house. The street, the garden, the landforms, the woodland and the ground cover need only the Geometry Nodes library.
 
 From procgen-studio, give the pinned producer the outside tools once, then start an editable session. They take several gigabytes. When another Asset Tooling checkout on the machine has fetched them, link its copy instead of downloading a second one:
 
@@ -372,7 +376,7 @@ These graphs build bounded assets and previews. Worldgen owns streamed terrain, 
 
 | Workflow | What to try | Source and limits |
 | --- | --- | --- |
-| [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary MTree's branching or set Leaves to zero. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. Modular Tree generates branches and leaf shapes. The boulder is our own Boulder group. |
+| [Hamlet](hamlet.workflow.json) | Raise Floors, change the roof curve, vary the tree's Density and Branch Length, or set Leaf on Dress Leaves to 0 for hornbeam. Reshape the boulder with Seed, Bowls and Roughness. | IRCSS French Houses uses one footprint. The tree and the boulder are our own groups. |
 | [Garden](garden.workflow.json) | Reseed a chair, bench, sofa or flower head. Change the table's dimensions or its Base (four legs, a pedestal or two frames), the chair's or the bench's Back (slats or a panel), the sofa's Arms or the plant's leaf count. | All six are our own Table, Chair, Bench, Sofa, Plant and Flower groups, ports of Infinigen's, and the graph runs on the Geometry Nodes library alone. The flower has a seed of its own, 15. Table dimensions describe the design. Splayed legs can extend past the tabletop. |
 | [Street](street.workflow.json) | Set Bend to zero, widen Road Width or adjust Sidewalk and Curb Height. Replace Street Path with another level curve. | Blender sweeps three capped sections. Use unit curve radii, no tilt and bends wider than half the total profile. No junctions, road network or terrain fitting. |
 | [House](house.workflow.json) | Change a Window's panes or turn its Shutters on, raise Floors on House Plan, or disconnect Timber Frame. See [a house from its parts](#a-house-from-its-parts). | Our own Town House as fourteen nodes of its parts. It needs an Asset Tooling checkout that has them, and does not replace the French House of Hamlet. |
@@ -395,7 +399,7 @@ heavy --gpu ../worldgen/target/debug/worldgen-wgpu-viewer --studio "$run" --no-f
 
 On an unshared host without heavy, run the viewer directly. The preview lays meshes out for inspection. It grounds each asset at one point, so a long street can float or clip into sloped ground. It does not update live as you edit. Run `bun test ./test/world-assets.integration.ts` with the environment above to check all six workflows, fresh-cache repeats, seed and dimension edits and negative controls for ignored dimensions. It also checks the table's four legs against a pedestal, the chair's slats against a panel back, and how much of the ground the plants of Groundcover and Woodland cover against the same plants at the scale they had before.
 
-For a fuller MTree crown in Hamlet, set Seed to 37, Density to 3.4, Spread to 3.8 and Leaves to 7. At Height 8 this produced 96,594 triangles in Blender 5.3.0. Use the default 22,600-triangle tree for cheaper iteration. Both need a game-specific LOD and material review before forest use.
+For a fuller crown in Hamlet, set Density to 3.4, Branch Length to 3.8 and Leaves per Point to 7 on Tree, as Woodland has them.
 
 ## Open and reuse a workflow node
 

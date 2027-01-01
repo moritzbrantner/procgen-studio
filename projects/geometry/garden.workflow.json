@@ -12,8 +12,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "0c4ca1474827312a87e9bb1e5e8d73e83e4e2b5f5d81f48310ec6fdb5848aaac",
-            "digest": "6cef33954af9e716c1c1c606039544edb641a04c5e012014d218285fd98e134f"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "37e5cc6917bf2f340b3210b23c13a34f8373c560a7add20d9a544e5f76cf000e"
           },
           "seed": 42,
           "length": 1.6,
@@ -296,8 +296,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "0c4ca1474827312a87e9bb1e5e8d73e83e4e2b5f5d81f48310ec6fdb5848aaac",
-            "digest": "6cef33954af9e716c1c1c606039544edb641a04c5e012014d218285fd98e134f"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "37e5cc6917bf2f340b3210b23c13a34f8373c560a7add20d9a544e5f76cf000e"
           },
           "seed": 42,
           "scale": 1,
@@ -701,8 +701,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "0c4ca1474827312a87e9bb1e5e8d73e83e4e2b5f5d81f48310ec6fdb5848aaac",
-            "digest": "6cef33954af9e716c1c1c606039544edb641a04c5e012014d218285fd98e134f"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "37e5cc6917bf2f340b3210b23c13a34f8373c560a7add20d9a544e5f76cf000e"
           },
           "seed": 42,
           "scale": 1,
@@ -1161,8 +1161,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
-            "digest": "f0b58229bd99966e855ec2ddb91cbdf7003855329b6fb8b03f35f81edd0b568c"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "590695e1451f3e9537a456415b2b6dae700231db80d0b925eca605c2e75e8d18"
           },
           "seed": 42,
           "leaves": 12,
@@ -1395,7 +1395,7 @@
             },
             "badge": "boolean",
             "optional": true,
-            "description": "Keeps the foot of the stem on the ground. A leaf that would hang below it hangs only as far as the ground, where its tip comes to rest. Off stands the plant on its lowest point, as Infinigen does: leaves that hang lower than the stem's foot then lift the stem off the ground, often by several centimetres."
+            "description": "Keeps the foot of the stem on the ground. A leaf that would hang below it hangs only as far as the ground, where its tip comes to rest, two thousandths of Scale over it. Off stands the plant on its lowest point, as Infinigen does: leaves that hang lower than the stem's foot then lift the stem off the ground, often by several centimetres."
           }
         ],
         "outputs": [
@@ -1434,8 +1434,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "0c4ca1474827312a87e9bb1e5e8d73e83e4e2b5f5d81f48310ec6fdb5848aaac",
-            "digest": "f0b58229bd99966e855ec2ddb91cbdf7003855329b6fb8b03f35f81edd0b568c"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "590695e1451f3e9537a456415b2b6dae700231db80d0b925eca605c2e75e8d18"
           },
           "seed": 15,
           "petals": 24,
@@ -1641,8 +1641,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "0c4ca1474827312a87e9bb1e5e8d73e83e4e2b5f5d81f48310ec6fdb5848aaac",
-            "digest": "6cef33954af9e716c1c1c606039544edb641a04c5e012014d218285fd98e134f"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "37e5cc6917bf2f340b3210b23c13a34f8373c560a7add20d9a544e5f76cf000e"
           },
           "seed": 42,
           "scale": 1,

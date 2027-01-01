@@ -52,6 +52,8 @@ export async function loadProducer(assets: string) {
      * runs. `options.steps` receives how each one ran. A checkout from before it starts Blender for every step.
      */
     warm: module.withWarmGeometryNodes ?? (<Result>(body: () => Promise<Result>, _options: WarmOptions) => body()),
+    /** The meshes that live on whole in a later step, such as a tree's leaves once it is joined: no pieces of their own. */
+    carried: (nodes: Parameters<NonNullable<GeometryOperations['carriedMeshes']>>[0]) => module.carriedMeshes?.(nodes) ?? new Set<string>(),
     /** The producer's own check of a request against a group's interface (values, limits, unsupported sockets). */
     check: (group: CheckedGroup, request: GeometryRequest) => module.normalizeGeometryNodeValues(group, request),
     parseSidecar: (value: unknown) => module.parseGeometrySidecar(value),

@@ -12,8 +12,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "464e8177f6c0683c384bb8d755ae13251738e77d19ab55501f779661d45c1a88",
-            "digest": "6bbf4d548f9e9d6d39f5f0ece006efcdac6080a255e9e93dc910c2d0ccc98fa9"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "de4d7dfc8fa2b92fe6aaf6c7f2a055885b0880e1bdf2352d2701399bd3bcfb95"
           },
           "seed": 42,
           "width": 6,
@@ -175,8 +175,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "d81dfe970a86662ab3fb1052df1d21a345e2d92a43e895fc4b16055feb3d8153",
-            "digest": "f0b58229bd99966e855ec2ddb91cbdf7003855329b6fb8b03f35f81edd0b568c"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "590695e1451f3e9537a456415b2b6dae700231db80d0b925eca605c2e75e8d18"
           },
           "seed": 42,
           "leaves": 7,
@@ -409,7 +409,7 @@
             },
             "badge": "boolean",
             "optional": true,
-            "description": "Keeps the foot of the stem on the ground. A leaf that would hang below it hangs only as far as the ground, where its tip comes to rest. Off stands the plant on its lowest point, as Infinigen does: leaves that hang lower than the stem's foot then lift the stem off the ground, often by several centimetres."
+            "description": "Keeps the foot of the stem on the ground. A leaf that would hang below it hangs only as far as the ground, where its tip comes to rest, two thousandths of Scale over it. Off stands the plant on its lowest point, as Infinigen does: leaves that hang lower than the stem's foot then lift the stem off the ground, often by several centimetres."
           }
         ],
         "outputs": [
@@ -606,8 +606,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "585c2fbbb18e4e18712a7448a82fb1227aebb9665c80f9ed44b2edf447a42839",
-            "digest": "ea3fb14e1826043246946e00204452cd3e8f774fa4b8764d9af2b6fdbcc2e9cf"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "5bceb0e35fc002c364369805cb6456a9b4df5bbb452375353ff3161abf4f604e"
           },
           "density": 1.5,
           "seed": 3,

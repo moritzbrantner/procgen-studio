@@ -308,7 +308,8 @@ export async function openProject(values: StudioValues, studio: string): Promise
         producer: producer.identity, notices, nodes };
       await save(join(stage, 'geometry.json'), manifest);
       // A local preview kit. Only triangle meshes can be placed by a kit consumer.
-      const assets = nodes.flatMap(node => node.outputs.filter(output => (output.summary?.mesh?.triangles ?? 0) > 0)
+      const carried = producer.carried(nodes);
+      const assets = nodes.flatMap(node => node.outputs.filter(output => (output.summary?.mesh?.triangles ?? 0) > 0 && !carried.has(output.glb.path))
         .map(output => ({ key: node.id, variant: output.key, path: output.glb.path })));
       if (assets.length) await save(join(stage, 'manifest.json'), { assets });
       if (values.lods || collision) {

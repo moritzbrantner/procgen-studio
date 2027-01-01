@@ -104,6 +104,8 @@ export type GeometryOperations = {
   geometryNodesSources(): Promise<{ runner: { sha256: string }; interchange: { sha256: string }; digests: { families: Record<string, string> } }>;
   withWarmGeometryNodes?<Result>(body: () => Promise<Result>, options: WarmOptions): Promise<Result>;
   geometryKindAccepts?(input: GeometryKind, output: GeometryKind): boolean;
+  /** The meshes of a run that live on whole in a later step's output, as the GLB paths the requests name. */
+  carriedMeshes?(nodes: Iterable<{ group?: string | undefined; request?: GeometryRequest | undefined }>): Set<string>;
 };
 /** What the producer's own check needs of a group. */
 export type CheckedGroup = { name: string; inputs: Socket[]; outputs: Socket[]; supported: boolean; diagnostics: string[] };
