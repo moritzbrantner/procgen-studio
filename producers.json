@@ -9,7 +9,7 @@
   },
   "asset-tooling": {
     "repository": "https://github.com/moritzbrantner/asset-tooling",
-    "revision": "7c869c669c3b2a955c2882d6122599d7d59f9240"
+    "revision": "7f5dc1131ffe7483045436558b2db1701574d5d9"
   },
   "render-engine": {
     "repository": "https://github.com/moritzbrantner/render-engine",
