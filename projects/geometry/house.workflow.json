@@ -177,8 +177,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "seed": 42,
           "width": 8,
@@ -310,8 +310,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "width": 0.41,
           "height": 0.86,
@@ -423,7 +423,7 @@
             },
             "badge": "boolean",
             "optional": true,
-            "description": "Whether a shutter hangs to either side, half as wide as the glass."
+            "description": "Whether a shutter hangs to either side, half as wide as the glass. In a bay without room for them Windows makes the glass narrower, and a gable's window has none."
           }
         ],
         "outputs": [
@@ -455,8 +455,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "width": 0.81,
           "height": 1.2285,
@@ -575,7 +575,7 @@
             },
             "badge": "boolean",
             "optional": true,
-            "description": "Whether a shutter hangs to either side, half as wide as the glass."
+            "description": "Whether a shutter hangs to either side, half as wide as the glass. In a bay without room for them Windows makes the glass narrower, and a gable's window has none."
           }
         ],
         "outputs": [
@@ -607,8 +607,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "width": 1.809,
           "height": 1.2285,
@@ -727,7 +727,7 @@
             },
             "badge": "boolean",
             "optional": true,
-            "description": "Whether a shutter hangs to either side, half as wide as the glass."
+            "description": "Whether a shutter hangs to either side, half as wide as the glass. In a bay without room for them Windows makes the glass narrower, and a gable's window has none."
           }
         ],
         "outputs": [
@@ -759,8 +759,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "width": 0.81,
           "height": 1.2285,
@@ -979,8 +979,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "roof_height": 3.6,
           "roof_variation": 0.1,
@@ -1261,8 +1261,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "windows": 0.6,
           "gable_windows": 0.36,
@@ -1335,8 +1335,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           }
         }
       },
@@ -1416,8 +1416,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "relief": 1
         }
@@ -1498,8 +1498,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "stones": 1.2
         }
@@ -1580,8 +1580,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           },
           "flower_boxes": 0.45
         }
@@ -1652,8 +1652,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           }
         }
       },
@@ -1723,8 +1723,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           }
         }
       },
@@ -2095,8 +2095,8 @@
           "$library": {
             "id": "asset-tooling.geometry-nodes",
             "version": 1,
-            "sha256": "eb9b54ea2ee448485426215b64295d071e3f479ab4745e1b08792c6d6055f3f6",
-            "digest": "cb84e929a64b20ace2bea24a92ee8efe8b60cc55da597aa0066887e4d11f5b2d"
+            "sha256": "e81c7cc8bf052c99a2c5e013860f15470a5d71d9eaa1644ad5b0dab7d8d6eaab",
+            "digest": "aa63d0c8b83e38ab8c88555a4f6ae5e52976bfa288bb36bca91f7a1922e51466"
           }
         }
       }

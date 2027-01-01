@@ -13,7 +13,7 @@ const read = async (path: string) => JSON.parse(await readFile(path, 'utf8'));
 type Mesh = ReturnType<typeof measure>;
 /** The pieces of the saved graphs that the first test measures, by their key in the kit. */
 type Piece = 'infinigen-bench' | 'infinigen-chair' | 'infinigen-flower' | 'infinigen-plant' | 'infinigen-sofa' | 'infinigen-table' | 'street-path' | 'street-sweep'
-  | 'canyon' | 'mesa' | 'volcano' | 'french-house' | 'mtree' | 'boulder' | 'river' | 'terrain' | 'cliff';
+  | 'canyon' | 'mesa' | 'volcano' | 'french-house' | 'tree' | 'boulder' | 'river' | 'terrain' | 'cliff';
 
 function measure(bytes: Uint8Array) {
   const triangles = glbTriangles(bytes);
@@ -73,7 +73,7 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
   const out = await mkdtemp(join(tmpdir(), 'world-geometry-'));
   try {
     // `only` bakes the named nodes alone, for a control that needs one piece and not its neighbours.
-    async function bake(name: string, edits: Partial<Record<Piece, object>> = {}, only: readonly string[] | null = null) {
+    async function bake(name: string, edits: Partial<Record<Piece | 'grown', object>> = {}, only: readonly string[] | null = null) {
       const file: SavedFile = await read(join(root, 'projects/geometry', name + '.workflow.json'));
       if (only) {
         file.document.nodes = file.document.nodes.filter(node => only.includes(node.id));
@@ -198,10 +198,13 @@ test('Studio world meshes replay from fresh caches and follow edits in metres', 
     expect(await bake('hamlet')).toEqual(original);
     const roof = original['french-house'].materials['House Roof']!;
     expect(roof[0]!).toBeGreaterThan(roof[1]!);
-    expect(original.mtree.materials.Leaves![1]!).toBeGreaterThan(original.mtree.materials.Leaves![0]!);
-    const changed = await bake('hamlet', { 'french-house': { floors: 3 }, mtree: { height: 5 }, boulder: { width: 4 } });
+    // The tree is one piece. Its bare wood and its plain and dressed leaves live on in it: Worldgen lays every piece out by
+    // itself, and would heap the leaves beside the trunk.
+    expect(Object.keys(original).sort()).toEqual(['boulder', 'french-house', 'tree']);
+    expect(Object.keys(original.tree.materials)).toEqual(['Bark', 'Oak Sprig']);
+    const changed = await bake('hamlet', { 'french-house': { floors: 3 }, grown: { height: 5 }, boulder: { width: 4 } });
     expect(changed['french-house'].height).toBeGreaterThan(original['french-house'].height + 1);
-    expect(changed.mtree.height).toBeLessThan(original.mtree.height - 1);
+    expect(changed.tree.height).toBeLessThan(original.tree.height - 1);
     const checkWidth = (model: Mesh) => {
       if (Math.abs(model.width - 4) > 0.001) throw new Error('Boulder width edit was ignored');
     };
